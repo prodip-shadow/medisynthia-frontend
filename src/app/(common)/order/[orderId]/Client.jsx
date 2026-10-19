@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,11 @@ import {
   Edit2,
   Save,
   X,
+  Download,
+  Key,
+  Copy,
+  ShieldCheck,
+  ExternalLink,
 } from "lucide-react";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
@@ -36,7 +41,7 @@ export default function OrderDetailsClient({ orderId }) {
     city: "",
     state: "",
     zipCode: "",
-    country: ""
+    country: "",
   });
   const [editItems, setEditItems] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -44,32 +49,44 @@ export default function OrderDetailsClient({ orderId }) {
   const fetchOrderDetails = async () => {
     try {
       setLoading(true);
-      const res = await axiosClient.get(`/order/orders/${orderId}`);
-      if (res.data.success) {
+      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+      let res;
+      try {
+        if (token) {
+          res = await axiosClient.get(`/order/orders/${orderId}`);
+        } else {
+          res = await axiosClient.get(`/order/track/${orderId}`);
+        }
+      } catch (firstErr) {
+        // Fallback to public order tracking endpoint for guest or shared order link
+        res = await axiosClient.get(`/order/track/${orderId}`);
+      }
+
+      if (res?.data?.success) {
         setOrder(res.data.order);
         setEditData({
           street: res.data.order.shippingAddress?.street || "",
           city: res.data.order.shippingAddress?.city || "",
           state: res.data.order.shippingAddress?.state || "",
           zipCode: res.data.order.shippingAddress?.zipCode || "",
-          country: res.data.order.shippingAddress?.country || ""
+          country: res.data.order.shippingAddress?.country || "",
         });
-        setEditItems(res.data.order.items?.map(item => ({
-          _id: item._id,
-          productId: item.productId,
-          name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-          image: item.image
-        })) || []);
+        setEditItems(
+          res.data.order.items?.map((item) => ({
+            _id: item._id,
+            productId: item.productId,
+            name: item.name,
+            quantity: item.quantity,
+            price: item.price,
+            image: item.image,
+          })) || [],
+        );
       } else {
-        toast.error(res.data.message || "Failed to fetch order details");
-        router.push("/profile");
+        toast.error(res?.data?.message || "Failed to fetch order details");
       }
     } catch (err) {
       if (err.response?.status === 404) {
         toast.error("Order not found");
-        router.push("/profile");
       } else {
         toast.error("Failed to load order details");
       }
@@ -86,7 +103,7 @@ export default function OrderDetailsClient({ orderId }) {
     try {
       setCancelling(true);
       const res = await axiosClient.put(`/order/orders/${orderId}`, {
-        orderStatus: "Cancelled"
+        orderStatus: "Cancelled",
       });
       if (res.data.success) {
         toast.success("Order cancelled successfully");
@@ -104,14 +121,20 @@ export default function OrderDetailsClient({ orderId }) {
 
   const handleEditChange = (e) => {
     const { name, value } = e.target;
-    setEditData(prev => ({
+    setEditData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
   const handleSaveAddress = async () => {
-    if (!editData.street || !editData.city || !editData.state || !editData.zipCode || !editData.country) {
+    if (
+      !editData.street ||
+      !editData.city ||
+      !editData.state ||
+      !editData.zipCode ||
+      !editData.country
+    ) {
       toast.error("All address fields are required");
       return;
     }
@@ -124,10 +147,10 @@ export default function OrderDetailsClient({ orderId }) {
           city: editData.city,
           state: editData.state,
           zipCode: editData.zipCode,
-          country: editData.country
-        }
+          country: editData.country,
+        },
       });
-      
+
       if (res.data.success) {
         setOrder(res.data.order);
         toast.success("Shipping address updated successfully");
@@ -148,14 +171,14 @@ export default function OrderDetailsClient({ orderId }) {
       city: order.shippingAddress?.city || "",
       state: order.shippingAddress?.state || "",
       zipCode: order.shippingAddress?.zipCode || "",
-      country: order.shippingAddress?.country || ""
+      country: order.shippingAddress?.country || "",
     });
     setIsAddressEditing(false);
   };
 
   const handleItemQuantityChange = (index, newQuantity) => {
     const qty = Math.max(1, parseInt(newQuantity) || 1);
-    setEditItems(prev => {
+    setEditItems((prev) => {
       const updated = [...prev];
       updated[index] = { ...updated[index], quantity: qty };
       return updated;
@@ -163,7 +186,7 @@ export default function OrderDetailsClient({ orderId }) {
   };
 
   const handleRemoveItem = (index) => {
-    setEditItems(prev => prev.filter((_, i) => i !== index));
+    setEditItems((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSaveItems = async () => {
@@ -175,9 +198,9 @@ export default function OrderDetailsClient({ orderId }) {
     try {
       setSaving(true);
       const res = await axiosClient.put(`/order/orders/${orderId}/items`, {
-        items: editItems
+        items: editItems,
       });
-      
+
       if (res.data.success) {
         setOrder(res.data.order);
         toast.success("Order items updated successfully");
@@ -193,14 +216,16 @@ export default function OrderDetailsClient({ orderId }) {
   };
 
   const handleCancelItemsEdit = () => {
-    setEditItems(order.items?.map(item => ({
-      _id: item._id,
-      productId: item.productId,
-      name: item.name,
-      quantity: item.quantity,
-      price: item.price,
-      image: item.image
-    })) || []);
+    setEditItems(
+      order.items?.map((item) => ({
+        _id: item._id,
+        productId: item.productId,
+        name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+        image: item.image,
+      })) || [],
+    );
     setIsItemsEditing(false);
   };
 
@@ -210,7 +235,7 @@ export default function OrderDetailsClient({ orderId }) {
       month: "long",
       day: "numeric",
       hour: "2-digit",
-      minute: "2-digit"
+      minute: "2-digit",
     });
   };
 
@@ -231,12 +256,19 @@ export default function OrderDetailsClient({ orderId }) {
 
   const canEdit = order?.orderStatus?.toLowerCase() === "pending";
 
+  const handleDownloadInvoice = () => {
+    const url = `${BACKEND_URL}/order/orders/${orderId}/invoice?format=html`;
+    window.open(url, "_blank");
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 text-sm sm:text-base">Loading order details...</p>
+          <p className="text-gray-600 text-sm sm:text-base">
+            Loading order details...
+          </p>
         </div>
       </div>
     );
@@ -244,48 +276,282 @@ export default function OrderDetailsClient({ orderId }) {
 
   if (!order) return null;
 
-  return (
-    <PrivateRoute>
-      <div className="min-h-screen bg-gray-50 py-4 sm:py-8 lg:py-12 px-3 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="mb-4 sm:mb-6">
-            <button
-              onClick={() => router.push("/profile")}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-600 hover:text-emerald-600 transition"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to My Orders
-            </button>
-          </div>
+  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
 
-          <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm overflow-hidden mb-6">
-            <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold font-mono">{order.orderId}</h1>
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(order.orderStatus)}`}>
-                      {order.orderStatus?.charAt(0).toUpperCase() + order.orderStatus?.slice(1)}
-                    </span>
-                  </div>
-                  <p className="text-emerald-100 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5" />
-                    Ordered on {formatDate(order.createdAt)}
-                  </p>
+  const deliverySteps = [
+    { title: "Order Placed", desc: "Received", statusKey: "pending" },
+    { title: "Confirmed", desc: "Pharmacy Verified", statusKey: "confirmed" },
+    { title: "Packed", desc: "Sealed & Inspected", statusKey: "processing" },
+    { title: "Out for Delivery", desc: "Rider on the way", statusKey: "shipped" },
+    { title: "Delivered", desc: "Handover Complete", statusKey: "delivered" },
+  ];
+
+  const getStepIndex = (status) => {
+    switch (status?.toLowerCase()) {
+      case "delivered": return 4;
+      case "shipped": return 3;
+      case "processing": return 2;
+      case "confirmed": return 1;
+      case "cancelled": return -1;
+      case "pending":
+      default: return 0;
+    }
+  };
+
+  const currentStep = getStepIndex(order.orderStatus);
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-4 sm:py-8 lg:py-12 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-4 sm:mb-6 flex items-center justify-between">
+          <button
+            onClick={() => router.push(token ? "/profile?tab=orders" : "/")}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-600 hover:text-emerald-600 transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {token ? "Back to My Orders" : "Back to Home"}
+          </button>
+
+          {order.isGuestOrder && (
+            <span className="text-xs bg-amber-100 text-amber-800 font-medium px-3 py-1 rounded-full">
+              Guest Order Tracking
+            </span>
+          )}
+        </div>
+
+        <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm overflow-hidden mb-6">
+          <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold font-mono">
+                    {order.orderId}
+                  </h1>
+                  <span
+                    className={`px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(order.orderStatus)}`}
+                  >
+                    {order.orderStatus?.charAt(0).toUpperCase() +
+                      order.orderStatus?.slice(1)}
+                  </span>
                 </div>
+                <p className="text-emerald-100 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Ordered on {formatDate(order.createdAt)}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={handleDownloadInvoice}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg backdrop-blur-sm transition shadow-sm"
+                  title="Download Printable Invoice"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download Invoice</span>
+                </button>
 
                 {canEdit && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setShowCancelModal(true)}
-                      className="px-3 sm:px-4 py-2 bg-red-500/80 hover:bg-red-600 text-white text-xs sm:text-sm rounded-lg transition"
-                    >
-                      Cancel Order
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => setShowCancelModal(true)}
+                    className="px-3 sm:px-4 py-2 bg-red-500/80 hover:bg-red-600 text-white text-xs sm:text-sm rounded-lg transition"
+                  >
+                    Cancel Order
+                  </button>
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Delivery Timeline Stepper (#6 & #9) */}
+          {order.orderStatus?.toLowerCase() === "cancelled" ? (
+            <div className="p-4 bg-red-50 border-b border-red-200 flex items-center gap-3 text-red-800">
+              <XCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
+              <div>
+                <h4 className="font-bold text-sm">Order Cancelled</h4>
+                <p className="text-xs text-red-700">This order has been cancelled and is no longer being processed.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 sm:p-6 bg-white border-b border-gray-100">
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-500 mb-4 flex items-center gap-2">
+                <Truck className="w-4 h-4 text-emerald-600" />
+                Live Delivery Tracking
+              </h3>
+
+              <div className="relative">
+                {/* Horizontal Progress Bar */}
+                <div className="hidden sm:block absolute top-1/2 left-0 w-full h-1 bg-gray-200 -translate-y-1/2 z-0">
+                  <div
+                    className="h-full bg-emerald-600 transition-all duration-500"
+                    style={{
+                      width: `${(Math.max(0, currentStep) / (deliverySteps.length - 1)) * 100}%`,
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 relative z-10">
+                  {deliverySteps.map((step, idx) => {
+                    const isDone = idx <= currentStep;
+                    const isCurrent = idx === currentStep;
+
+                    return (
+                      <div key={idx} className="flex sm:flex-col items-center gap-3 sm:gap-2 text-left sm:text-center">
+                        <div
+                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-sm ${
+                            isDone
+                              ? "bg-emerald-600 text-white ring-4 ring-emerald-50"
+                              : "bg-white border-2 border-gray-300 text-gray-400"
+                          } ${isCurrent ? "ring-emerald-200 scale-110" : ""}`}
+                        >
+                          {isDone ? <Check className="w-4 h-4 sm:w-5 sm:h-5" /> : idx + 1}
+                        </div>
+                        <div>
+                          <p className={`text-xs sm:text-sm font-semibold ${isDone ? "text-gray-900" : "text-gray-400"}`}>
+                            {step.title}
+                          </p>
+                          <p className="text-[11px] text-gray-500 hidden sm:block">{step.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Courier Partner & Rider Info Card (#6 & #9) */}
+          {order.orderStatus?.toLowerCase() !== "cancelled" && (
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-50/50 via-teal-50/30 to-blue-50/50 border-b border-gray-100">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+                <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500 block text-xs">Courier Partner / Carrier</span>
+                    {order.deliveryPartner?.deliveryStatus && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 uppercase tracking-wider">
+                        {order.deliveryPartner.deliveryStatus.replace(/_/g, " ")}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-bold text-gray-800 text-sm mt-0.5 flex items-center gap-1.5">
+                    <Truck className="w-4 h-4 text-emerald-600" />
+                    {order.deliveryPartner?.partnerName || order.carrier || "MediSynthia Rider Express"}
+                  </p>
+                  {order.deliveryPartner?.weight && (
+                    <span className="text-[11px] text-gray-400 mt-0.5 block">
+                      Parcel Weight: {order.deliveryPartner.weight} kg
+                    </span>
+                  )}
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
+                  <span className="text-gray-500 block text-xs">Tracking / Consignment ID</span>
+                  <div className="flex items-center justify-between mt-0.5">
+                    <span className="font-mono font-bold text-gray-800 truncate">
+                      {order.deliveryPartner?.trackingCode || order.trackingNumber || order.orderId}
+                    </span>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(
+                          order.deliveryPartner?.trackingCode || order.trackingNumber || order.orderId
+                        );
+                        toast.success("Tracking number copied!");
+                      }}
+                      className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600 transition"
+                      title="Copy Tracking ID"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {order.deliveryPartner?.consignmentId && order.deliveryPartner.consignmentId !== (order.deliveryPartner?.trackingCode || order.trackingNumber) && (
+                    <span className="text-[10px] font-mono text-gray-400 block mt-0.5 truncate">
+                      Consignment: {order.deliveryPartner.consignmentId}
+                    </span>
+                  )}
+                </div>
+
+                <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <span className="text-gray-500 block text-xs">Estimated Delivery</span>
+                    <p className="font-semibold text-emerald-700 text-xs sm:text-sm mt-0.5">
+                      {order.deliveryPartner?.estimatedDeliveryDate
+                        ? formatDate(order.deliveryPartner.estimatedDeliveryDate)
+                        : order.deliveryDate
+                        ? formatDate(order.deliveryDate)
+                        : "Within 24–48 Hours"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
+                    {order.deliveryPartner?.trackingUrl ? (
+                      <a
+                        href={order.deliveryPartner.trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1 shadow-sm transition"
+                      >
+                        <ExternalLink className="w-3 h-3" /> Track on Courier
+                      </a>
+                    ) : null}
+                    <a
+                      href="tel:+8801800633479"
+                      className="py-1.5 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition"
+                      title="Call Delivery Support"
+                    >
+                      Call Support
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {(order.deliveryNotes || order.deliveryPartner?.courierNotes) && (
+                <p className="text-xs text-gray-600 mt-3 bg-white/80 p-2.5 rounded-lg border border-gray-200">
+                  <strong>Delivery Instruction:</strong>{" "}
+                  {order.deliveryPartner?.courierNotes || order.deliveryNotes}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Delivery Confirmation OTP & Courier Security Code (#23) */}
+          {order.deliveryOtp && order.orderStatus !== "Cancelled" && (
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-emerald-600 text-white flex-shrink-0 shadow-sm">
+                  <Key className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-gray-900">
+                      Delivery Confirmation Code (OTP)
+                    </h3>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+                      {order.orderStatus === "Delivered" ? "Verified" : "Share with Rider"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    {order.orderStatus === "Delivered"
+                      ? "Order delivery was verified and confirmed with this security code."
+                      : "Share this 6-digit verification code with the delivery rider upon receiving your parcel."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                <div className="px-4 py-2 rounded-xl bg-white border-2 border-dashed border-emerald-500 font-mono text-lg sm:text-xl font-bold tracking-widest text-emerald-700 shadow-sm">
+                  {order.deliveryOtp}
+                </div>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(order.deliveryOtp);
+                    toast.success("Delivery code copied!");
+                  }}
+                  className="p-2 rounded-lg bg-white border border-gray-200 text-gray-600 hover:text-emerald-600 hover:border-emerald-300 transition shadow-sm"
+                  title="Copy Code"
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
             <div className="p-4 sm:p-6 lg:p-8 space-y-6">
               <div>
@@ -308,20 +574,33 @@ export default function OrderDetailsClient({ orderId }) {
 
                 {isItemsEditing ? (
                   <div className="space-y-4 bg-gray-50 p-4 rounded-xl border">
-                    <p className="text-xs text-gray-500">Modify quantity or remove items before processing</p>
+                    <p className="text-xs text-gray-500">
+                      Modify quantity or remove items before processing
+                    </p>
 
                     <div className="divide-y bg-white rounded-lg border">
                       {editItems.map((item, index) => (
-                        <div key={index} className="p-3 flex items-center justify-between gap-3">
+                        <div
+                          key={index}
+                          className="p-3 flex items-center justify-between gap-3"
+                        >
                           <div className="flex items-center gap-3 min-w-0">
                             <img
-                              src={item.image?.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`}
+                              src={
+                                item.image?.startsWith("http")
+                                  ? item.image
+                                  : `${BACKEND_URL}${item.image}`
+                              }
                               alt={item.name}
                               className="w-12 h-12 object-cover rounded border flex-shrink-0"
                             />
                             <div className="min-w-0">
-                              <h4 className="font-medium text-gray-800 text-sm truncate">{item.name}</h4>
-                              <p className="text-xs text-emerald-600 font-semibold">৳{item.price?.toFixed(2)} each</p>
+                              <h4 className="font-medium text-gray-800 text-sm truncate">
+                                {item.name}
+                              </h4>
+                              <p className="text-xs text-emerald-600 font-semibold">
+                                ৳{item.price?.toFixed(2)} each
+                              </p>
                             </div>
                           </div>
 
@@ -329,15 +608,27 @@ export default function OrderDetailsClient({ orderId }) {
                             <div className="flex items-center gap-1 border rounded bg-gray-50">
                               <button
                                 type="button"
-                                onClick={() => handleItemQuantityChange(index, item.quantity - 1)}
+                                onClick={() =>
+                                  handleItemQuantityChange(
+                                    index,
+                                    item.quantity - 1,
+                                  )
+                                }
                                 className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-200 rounded-l"
                               >
                                 -
                               </button>
-                              <span className="w-8 text-center text-xs font-semibold">{item.quantity}</span>
+                              <span className="w-8 text-center text-xs font-semibold">
+                                {item.quantity}
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => handleItemQuantityChange(index, item.quantity + 1)}
+                                onClick={() =>
+                                  handleItemQuantityChange(
+                                    index,
+                                    item.quantity + 1,
+                                  )
+                                }
                                 className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-200 rounded-r"
                               >
                                 +
@@ -377,18 +668,28 @@ export default function OrderDetailsClient({ orderId }) {
                 ) : (
                   <div className="divide-y border rounded-xl overflow-hidden">
                     {order.items?.map((item, idx) => (
-                      <div key={idx} className="p-3 sm:p-4 flex items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors">
+                      <div
+                        key={idx}
+                        className="p-3 sm:p-4 flex items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
+                      >
                         <div className="flex items-center gap-3 min-w-0">
                           <img
-                            src={item.image?.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`}
+                            src={
+                              item.image?.startsWith("http")
+                                ? item.image
+                                : `${BACKEND_URL}${item.image}`
+                            }
                             alt={item.name}
                             className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded-lg border flex-shrink-0"
                             onError={(e) => {
-                              e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
+                              e.target.src =
+                                'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
                             }}
                           />
                           <div className="min-w-0">
-                            <h4 className="font-semibold text-gray-800 text-sm sm:text-base truncate">{item.name}</h4>
+                            <h4 className="font-semibold text-gray-800 text-sm sm:text-base truncate">
+                              {item.name}
+                            </h4>
                             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                               Qty: {item.quantity} × ৳{item.price?.toFixed(2)}
                             </p>
@@ -427,7 +728,9 @@ export default function OrderDetailsClient({ orderId }) {
                   {isAddressEditing ? (
                     <div className="space-y-3 bg-gray-50 p-4 rounded-xl border">
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">Street Address</label>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Street Address
+                        </label>
                         <input
                           type="text"
                           name="street"
@@ -438,7 +741,9 @@ export default function OrderDetailsClient({ orderId }) {
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">City</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            City
+                          </label>
                           <input
                             type="text"
                             name="city"
@@ -448,7 +753,9 @@ export default function OrderDetailsClient({ orderId }) {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">District/State</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            District/State
+                          </label>
                           <input
                             type="text"
                             name="state"
@@ -460,7 +767,9 @@ export default function OrderDetailsClient({ orderId }) {
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Postal Code</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Postal Code
+                          </label>
                           <input
                             type="text"
                             name="zipCode"
@@ -470,7 +779,9 @@ export default function OrderDetailsClient({ orderId }) {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Country</label>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Country
+                          </label>
                           <input
                             type="text"
                             name="country"
@@ -500,8 +811,14 @@ export default function OrderDetailsClient({ orderId }) {
                     </div>
                   ) : (
                     <div className="bg-gray-50 p-4 rounded-xl text-xs sm:text-sm text-gray-600 space-y-1">
-                      <p className="font-medium text-gray-800">{order.shippingAddress?.street}</p>
-                      <p>{order.shippingAddress?.city}, {order.shippingAddress?.state} {order.shippingAddress?.zipCode}</p>
+                      <p className="font-medium text-gray-800">
+                        {order.shippingAddress?.street}
+                      </p>
+                      <p>
+                        {order.shippingAddress?.city},{" "}
+                        {order.shippingAddress?.state}{" "}
+                        {order.shippingAddress?.zipCode}
+                      </p>
                       <p>{order.shippingAddress?.country || "Bangladesh"}</p>
                     </div>
                   )}
@@ -516,7 +833,8 @@ export default function OrderDetailsClient({ orderId }) {
                     <div className="flex justify-between">
                       <span>Payment Method:</span>
                       <span className="font-semibold text-gray-800 capitalize">
-                        {order.paymentMethod?.replace(/_/g, ' ') || "Cash on Delivery"}
+                        {order.paymentMethod?.replace(/_/g, " ") ||
+                          "Cash on Delivery"}
                       </span>
                     </div>
                     <div className="flex justify-between border-t pt-2 mt-2">
@@ -537,9 +855,13 @@ export default function OrderDetailsClient({ orderId }) {
                 <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
                   <AlertCircle className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-800">Cancel Order?</h3>
+                <h3 className="text-lg font-bold text-gray-800">
+                  Cancel Order?
+                </h3>
                 <p className="text-xs sm:text-sm text-gray-500">
-                  Are you sure you want to cancel order <strong>{order.orderId}</strong>? This action cannot be undone.
+                  Are you sure you want to cancel order{" "}
+                  <strong>{order.orderId}</strong>? This action cannot be
+                  undone.
                 </p>
                 <div className="flex gap-3 pt-2">
                   <button
@@ -561,6 +883,5 @@ export default function OrderDetailsClient({ orderId }) {
           )}
         </div>
       </div>
-    </PrivateRoute>
   );
 }

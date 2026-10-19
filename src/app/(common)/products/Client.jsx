@@ -1,28 +1,26 @@
-'use client';
+"use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axiosClient from "@/api/axiosClient.js";
 import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ProductCard.jsx";
-import { Filter, X } from "lucide-react";
+import { Filter, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { trackSearch, trackCategoryView } from "@/utils/interestTracker";
 
 const ITEMS_PER_PAGE = 20;
 
 export default function ProductsClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  
+
   const [allProducts, setAllProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
   const [totalProducts, setTotalProducts] = useState(0);
   const [categories, setCategories] = useState([]);
-  const observerRef = useRef(null);
-  const loadMoreRef = useRef(null);
+  const productsTopRef = useRef(null);
 
   const category = searchParams.get("category");
   const subcategory = searchParams.get("sub");
@@ -42,8 +40,10 @@ export default function ProductsClient() {
   const fetchAllProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axiosClient.get(`/product/getproduct?page=1&limit=1000`);
-      
+      const res = await axiosClient.get(
+        `/product/getproduct?page=1&limit=1000`,
+      );
+
       if (res.data.success) {
         const products = res.data.products || [];
         setAllProducts(products);
@@ -65,7 +65,11 @@ export default function ProductsClient() {
       await fetchAllProducts();
     };
     init();
-  }, [fetchCategories, fetchAllProducts]);
+
+    if (searchQuery && searchQuery.trim()) {
+      trackSearch(searchQuery.trim());
+    }
+  }, [fetchCategories, fetchAllProducts, searchQuery]);
 
   useEffect(() => {
     if (allProducts.length === 0) return;
@@ -74,25 +78,31 @@ export default function ProductsClient() {
 
     if (category) {
       const categoryFromUrl = decodeURIComponent(category).trim().toLowerCase();
-      result = result.filter(p => {
-        if (p.category && typeof p.category === 'object') {
-          const catName = p.category.name?.trim().toLowerCase() || '';
-          return catName === categoryFromUrl || 
-                 catName.includes(categoryFromUrl) || 
-                 categoryFromUrl.includes(catName);
+      result = result.filter((p) => {
+        if (p.category && typeof p.category === "object") {
+          const catName = p.category.name?.trim().toLowerCase() || "";
+          return (
+            catName === categoryFromUrl ||
+            catName.includes(categoryFromUrl) ||
+            categoryFromUrl.includes(catName)
+          );
         }
         return false;
       });
     }
 
     if (subcategory) {
-      const subcategoryFromUrl = decodeURIComponent(subcategory).trim().toLowerCase();
-      result = result.filter(p => {
-        if (p.subCategory && typeof p.subCategory === 'object') {
-          const subCatName = p.subCategory.name?.trim().toLowerCase() || '';
-          return subCatName === subcategoryFromUrl || 
-                 subCatName.includes(subcategoryFromUrl) || 
-                 subcategoryFromUrl.includes(subCatName);
+      const subcategoryFromUrl = decodeURIComponent(subcategory)
+        .trim()
+        .toLowerCase();
+      result = result.filter((p) => {
+        if (p.subCategory && typeof p.subCategory === "object") {
+          const subCatName = p.subCategory.name?.trim().toLowerCase() || "";
+          return (
+            subCatName === subcategoryFromUrl ||
+            subCatName.includes(subcategoryFromUrl) ||
+            subcategoryFromUrl.includes(subCatName)
+          );
         }
         return false;
       });
@@ -100,55 +110,55 @@ export default function ProductsClient() {
 
     if (searchQuery) {
       const search = searchQuery.toLowerCase();
-      result = result.filter(p => 
-        p.productName?.toLowerCase().includes(search) ||
-        p.productGeneric?.toLowerCase().includes(search)
+      result = result.filter(
+        (p) =>
+          p.productName?.toLowerCase().includes(search) ||
+          p.productGeneric?.toLowerCase().includes(search),
       );
     }
 
     setFilteredProducts(result);
     setTotalProducts(result.length);
-    setHasMore(result.length > ITEMS_PER_PAGE);
     setPage(1);
   }, [category, subcategory, searchQuery, allProducts]);
-
-  const getPaginatedProducts = useCallback(() => {
-    const start = (page - 1) * ITEMS_PER_PAGE;
-    const end = start + ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, end);
-  }, [page, filteredProducts]);
 
   useEffect(() => {
     setPage(1);
   }, [category, subcategory, searchQuery]);
 
-  useEffect(() => {
-    if (loading || loadingMore || !hasMore || searchQuery) return;
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+  const startIndex = (page - 1) * ITEMS_PER_PAGE;
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredProducts.length);
+  const currentProducts = filteredProducts.slice(startIndex, endIndex);
 
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry.isIntersecting) {
-          setPage(prev => prev + 1);
-        }
-      },
-      {
-        root: null,
-        rootMargin: "100px",
-        threshold: 0.1
-      }
-    );
-
-    if (loadMoreRef.current) {
-      observerRef.current.observe(loadMoreRef.current);
+  const handlePageChange = (newPage) => {
+    if (newPage < 1 || newPage > totalPages) return;
+    setPage(newPage);
+    if (productsTopRef.current) {
+      productsTopRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+  };
 
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, [loading, loadingMore, hasMore, searchQuery]);
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (page <= 4) {
+      return [1, 2, 3, 4, 5, "...", totalPages];
+    }
+    if (page >= totalPages - 3) {
+      return [
+        1,
+        "...",
+        totalPages - 4,
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
+    }
+    return [1, "...", page - 1, page, page + 1, "...", totalPages];
+  };
 
   const clearFilters = () => {
     router.push("/products");
@@ -157,7 +167,7 @@ export default function ProductsClient() {
   const removeFilterParam = (key) => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete(key);
-    if (key === 'category') params.delete('sub');
+    if (key === "category") params.delete("sub");
     const queryString = params.toString();
     router.push(queryString ? `/products?${queryString}` : "/products");
   };
@@ -178,13 +188,8 @@ export default function ProductsClient() {
     return "Browse our complete collection of genuine medicines and healthcare products";
   };
 
-  const currentProducts = searchQuery ? filteredProducts : getPaginatedProducts();
-  const displayHasMore = searchQuery 
-    ? (page * ITEMS_PER_PAGE) < filteredProducts.length
-    : hasMore;
-
   return (
-    <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-8" ref={productsTopRef}>
       <div className="mb-8">
         <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
           {getPageTitle()}
@@ -248,17 +253,26 @@ export default function ProductsClient() {
       ) : filteredProducts.length === 0 ? (
         <div className="text-center py-20">
           <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            <svg
+              className="w-12 h-12 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+              />
             </svg>
           </div>
           <p className="text-gray-500 text-lg mb-4">
             {category || subcategory
               ? `No products found in this category`
-              : "No products available"
-            }
+              : "No products available"}
           </p>
-          <button 
+          <button
             onClick={clearFilters}
             className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
           >
@@ -267,31 +281,75 @@ export default function ProductsClient() {
         </div>
       ) : (
         <>
-          <p className="text-sm text-gray-500 mb-6">
-            Showing {currentProducts.length} of {filteredProducts.length} products
-          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <p className="text-sm text-gray-500">
+              Showing{" "}
+              <span className="font-semibold text-gray-700">
+                {filteredProducts.length > 0 ? startIndex + 1 : 0}–{endIndex}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-gray-700">
+                {filteredProducts.length}
+              </span>{" "}
+              products
+            </p>
+            {totalPages > 1 && (
+              <span className="text-xs text-gray-400">
+                Page {page} of {totalPages}
+              </span>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 md:gap-6">
             {currentProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
           </div>
 
-          {!searchQuery && (
-            <div ref={loadMoreRef} className="mt-8">
-              {loadingMore && (
-                <div className="flex items-center justify-center py-6">
-                  <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-                  <span className="ml-3 text-gray-600">Loading more products...</span>
-                </div>
-              )}
-              
-              {!displayHasMore && currentProducts.length > 0 && (
-                <div className="text-center py-6">
-                  <p className="text-gray-500">
-                    All products loaded
-                  </p>
-                </div>
-              )}
+          {totalPages > 1 && (
+            <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-200">
+              <button
+                onClick={() => handlePageChange(page - 1)}
+                disabled={page <= 1}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </button>
+
+              <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-center">
+                {getPageNumbers().map((item, idx) =>
+                  item === "..." ? (
+                    <span
+                      key={`dots-${idx}`}
+                      className="px-2 py-1 text-gray-400 text-sm font-medium"
+                    >
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      onClick={() => handlePageChange(item)}
+                      className={`min-w-[38px] h-[38px] px-3 flex items-center justify-center rounded-xl text-sm font-medium transition shadow-sm ${
+                        page === item
+                          ? "bg-emerald-600 text-white shadow-emerald-200"
+                          : "bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                onClick={() => handlePageChange(page + 1)}
+                disabled={page >= totalPages}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           )}
         </>

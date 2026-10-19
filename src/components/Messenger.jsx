@@ -31,7 +31,17 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
 
   useEffect(() => {
-    if (!token && typeof window !== "undefined") {
+    if (token) {
+      try {
+        const parts = token.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          const id = payload.id || payload._id || payload.userId;
+          if (id) setUserId(id);
+        }
+      } catch (e) {}
+    } else if (typeof window !== "undefined") {
+      setUserId("");
       setMessages([]);
       setUnreadMessages([]);
       setOfflineQueue([]);
@@ -119,6 +129,21 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   const initializeSocket = useCallback(() => {
     if (!isOpen || !token) return;
 
+    let currentUserId = userId;
+    if (!currentUserId && token) {
+      try {
+        const parts = token.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1]));
+          const id = payload.id || payload._id || payload.userId;
+          if (id) {
+            currentUserId = id;
+            setUserId(id);
+          }
+        }
+      } catch (e) {}
+    }
+
     const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
     const newSocket = io(BACKEND_URL, {
@@ -137,8 +162,9 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
       setIsConnected(true);
       setRetryCount(0);
 
-      if (userId) {
-        newSocket.emit("joinUser", userId);
+      const activeUserId = currentUserId || userId;
+      if (activeUserId) {
+        newSocket.emit("joinUser", activeUserId);
         newSocket.emit("checkAdminStatus");
       }
 
@@ -394,7 +420,12 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     e.preventDefault();
 
     const messageText = newMessage.trim();
-    if (!messageText || !userId) return;
+    if (!messageText) return;
+
+    if (!userId || !token) {
+      toast.error("Please login to send messages");
+      return;
+    }
 
     const messageData = {
       senderId: userId,

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -9,20 +9,26 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
+  LogOut,
+  Store,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axiosClient from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 import UploadPrescriptionModal from "./UploadPrescriptionModal";
+import NotificationPanel from "./NotificationPanel";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { trackSearch } from "@/utils/interestTracker";
 
 export default function Navbar() {
   const router = useRouter();
   const { cart } = useCart();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout, user, isRetailer } = useAuth();
+  const hasRetailerAccess = isRetailer || user?.role === "retailer" || user?.sellerType === "retailer" || user?.sellerType === "store_owner";
   const [mobileMenu, setMobileMenu] = useState(false);
+
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [categories, setCategories] = useState([]);
   const [subcategories, setSubcategories] = useState({});
@@ -36,13 +42,25 @@ export default function Navbar() {
   const searchTimeoutRef = useRef(null);
 
   const defaultAvatar = "https://i.pravatar.cc/40?img=68";
+  const profileAvatar =
+    (user?.photoURL?.startsWith("http")
+      ? user.photoURL
+      : user?.photoURL
+      ? `${axiosClient.defaults.baseURL || "http://localhost:8080"}${user.photoURL}`
+      : null) || defaultAvatar;
+
+  const handleLogout = () => {
+    logout();
+    toast.success("Logged out successfully");
+    router.push("/login");
+  };
 
   const scrollCategories = (direction) => {
     if (categoriesRef.current) {
       const scrollAmount = 200;
       categoriesRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
       });
     }
   };
@@ -69,12 +87,14 @@ export default function Navbar() {
 
     setLoadingSubs(true);
     try {
-      const res = await axiosClient.get(`/subcategory/by-category/${categoryId}`);
+      const res = await axiosClient.get(
+        `/subcategory/by-category/${categoryId}`,
+      );
       if (res.data.success) {
         const subs = res.data.subCategories || res.data.subcategories || [];
-        setSubcategories(prev => ({
+        setSubcategories((prev) => ({
           ...prev,
-          [categoryId]: subs
+          [categoryId]: subs,
         }));
       }
     } catch (err) {
@@ -94,7 +114,7 @@ export default function Navbar() {
       if (el) {
         document.documentElement.style.setProperty(
           "--navbar-height",
-          `${el.offsetHeight}px`
+          `${el.offsetHeight}px`,
         );
       }
     };
@@ -106,7 +126,10 @@ export default function Navbar() {
   const handleSearch = (e) => {
     e.preventDefault();
     const q = e.target.elements.search?.value?.trim();
-    if (q) router.push(`/products?search=${encodeURIComponent(q)}`);
+    if (q) {
+      trackSearch(q);
+      router.push(`/products?search=${encodeURIComponent(q)}`);
+    }
   };
 
   const handleSearchChange = (value) => {
@@ -122,8 +145,10 @@ export default function Navbar() {
     }
 
     searchTimeoutRef.current = setTimeout(() => {
-      if (value.trim()) {
-        router.push(`/products?search=${encodeURIComponent(value.trim())}`);
+      const trimmed = value.trim();
+      if (trimmed) {
+        trackSearch(trimmed);
+        router.push(`/products?search=${encodeURIComponent(trimmed)}`);
       }
     }, 500);
   };
@@ -134,11 +159,11 @@ export default function Navbar() {
 
   const handleMouseEnter = (categoryId, event) => {
     fetchSubcategories(categoryId);
-    
+
     const rect = event.currentTarget.getBoundingClientRect();
     setDropdownPosition({
       top: rect.bottom,
-      left: rect.left
+      left: rect.left,
     });
     setActiveDropdown(categoryId);
   };
@@ -188,10 +213,10 @@ export default function Navbar() {
             </form>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => setShowUploadModal(true)}
-              className="hidden lg:inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition"
+              className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition text-sm font-medium"
             >
               Upload Prescription
             </button>
@@ -199,6 +224,7 @@ export default function Navbar() {
             <Link
               href="/cart"
               className="relative p-2 rounded-md hover:bg-gray-100"
+              title="Cart"
             >
               <ShoppingCart className="w-6 h-6 text-gray-700" />
               {cart.length > 0 && (
@@ -208,18 +234,46 @@ export default function Navbar() {
               )}
             </Link>
 
-            {isAuthenticated ? (
-              <Link href="/profile">
-                <img
-                  src={defaultAvatar}
-                  alt="profile"
-                  className="w-9 h-9 rounded-full border-2 border-emerald-600 object-cover cursor-pointer hover:opacity-90 transition"
-                />
+            {isAuthenticated && (
+              <div className="hidden md:flex items-center">
+                <NotificationPanel />
+              </div>
+            )}
+
+            {isAuthenticated && hasRetailerAccess && (
+              <Link
+                href="/dashboard"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition"
+                title="Retailer Dashboard"
+              >
+                <Store className="w-4 h-4" />
+                <span>Dashboard</span>
               </Link>
+            )}
+
+            {isAuthenticated ? (
+              <div className="flex items-center gap-2.5">
+                <Link href="/profile" title="My Profile">
+                  <img
+                    src={profileAvatar}
+                    alt="profile"
+                    className="w-9 h-9 rounded-full border-2 border-emerald-600 object-cover cursor-pointer hover:opacity-90 transition"
+                  />
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 text-xs sm:text-sm font-medium transition"
+                  title="Logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Logout</span>
+                </button>
+              </div>
             ) : (
+
               <Link
                 href="/login"
-                className="px-5 py-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition text-base font-medium"
+                className="px-5 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition text-base font-medium"
               >
                 Login
               </Link>
@@ -229,17 +283,17 @@ export default function Navbar() {
 
         <div className="relative bg-emerald-50">
           <button
-            onClick={() => scrollCategories('left')}
+            onClick={() => scrollCategories("left")}
             className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white shadow-lg rounded-full p-1 hover:bg-gray-100 hover:shadow-xl transition-all hidden md:block"
-            style={{ marginLeft: '0.5rem' }}
+            style={{ marginLeft: "0.5rem" }}
           >
             <ChevronLeft className="w-5 h-5 text-emerald-600" />
           </button>
 
           <button
-            onClick={() => scrollCategories('right')}
+            onClick={() => scrollCategories("right")}
             className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white shadow-lg rounded-full p-1 hover:bg-gray-100 hover:shadow-xl transition-all hidden md:block"
-            style={{ marginRight: '0.5rem' }}
+            style={{ marginRight: "0.5rem" }}
           >
             <ChevronRight className="w-5 h-5 text-emerald-600" />
           </button>
@@ -250,7 +304,9 @@ export default function Navbar() {
           >
             <div className="flex items-center gap-3 py-3 min-w-max px-4">
               {loadingCats ? (
-                <span className="text-gray-500 text-sm">Loading categories...</span>
+                <span className="text-gray-500 text-sm">
+                  Loading categories...
+                </span>
               ) : categories.length === 0 ? (
                 <span className="text-gray-500 text-sm">No categories</span>
               ) : (
@@ -262,15 +318,17 @@ export default function Navbar() {
                     onMouseLeave={handleMouseLeave}
                   >
                     <Link
-                      href={`/products?category=${encodeURIComponent(cat.name)}`}
+                      href={`/category/${encodeURIComponent(cat.name)}`}
                       className="flex items-center gap-1 px-3 py-2 rounded-md text-gray-700 hover:bg-emerald-100 transition text-sm font-medium whitespace-nowrap"
                     >
                       <span>{cat.name}</span>
-                      <ChevronDown 
+                      <ChevronDown
                         className={`w-3 h-3 transition-all duration-200 ${
-                          (subcategories[cat._id] && subcategories[cat._id].length > 0) || loadingSubs
-                            ? 'opacity-100 visible text-gray-500'
-                            : 'opacity-0 invisible'
+                          (subcategories[cat._id] &&
+                            subcategories[cat._id].length > 0) ||
+                          loadingSubs
+                            ? "opacity-100 visible text-gray-500"
+                            : "opacity-0 invisible"
                         }`}
                       />
                     </Link>
@@ -280,39 +338,43 @@ export default function Navbar() {
             </div>
           </div>
 
-          {activeDropdown && subcategories[activeDropdown] && subcategories[activeDropdown].length > 0 && (
-            <div
-              className="fixed bg-white border rounded-lg shadow-xl z-50"
-              style={{
-                top: dropdownPosition.top,
-                left: dropdownPosition.left,
-                minWidth: '200px'
-              }}
-              onMouseEnter={() => setActiveDropdown(activeDropdown)}
-              onMouseLeave={handleMouseLeave}
-            >
-              <div className="py-2">
-                {subcategories[activeDropdown].map((sub) => {
-                  const cat = categories.find(c => c._id === activeDropdown);
-                  return (
-                    <Link
-                      key={sub._id}
-                      href={`/products?category=${encodeURIComponent(
-                        cat?.name || ''
-                      )}&sub=${encodeURIComponent(sub.name)}`}
-                      className="block px-4 py-2 text-sm text-gray-600 hover:bg-emerald-50 hover:text-emerald-700"
-                      onClick={() => {
-                        setActiveDropdown(null);
-                        setMobileMenu(false);
-                      }}
-                    >
-                      {sub.name}
-                    </Link>
-                  );
-                })}
+          {activeDropdown &&
+            subcategories[activeDropdown] &&
+            subcategories[activeDropdown].length > 0 && (
+              <div
+                className="fixed bg-white border rounded-lg shadow-xl z-50"
+                style={{
+                  top: dropdownPosition.top,
+                  left: dropdownPosition.left,
+                  minWidth: "200px",
+                }}
+                onMouseEnter={() => setActiveDropdown(activeDropdown)}
+                onMouseLeave={handleMouseLeave}
+              >
+                <div className="py-2">
+                  {subcategories[activeDropdown].map((sub) => {
+                    const cat = categories.find(
+                      (c) => c._id === activeDropdown,
+                    );
+                    return (
+                      <Link
+                        key={sub._id}
+                        href={`/category/${encodeURIComponent(
+                          cat?.name || "",
+                        )}/${encodeURIComponent(sub.name)}`}
+                        className="block px-4 py-2 text-sm text-gray-600 hover:bg-emerald-50 hover:text-emerald-700"
+                        onClick={() => {
+                          setActiveDropdown(null);
+                          setMobileMenu(false);
+                        }}
+                      >
+                        {sub.name}
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
         </div>
       </div>
 
@@ -326,8 +388,8 @@ export default function Navbar() {
             MediSynthia
           </Link>
 
-          <div className="flex items-center gap-3">
-            <Link href="/cart" className="relative">
+          <div className="flex items-center gap-2">
+            <Link href="/cart" className="relative p-1">
               <ShoppingCart className="w-6 h-6 text-gray-700" />
               {cart.length > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center rounded-full">
@@ -336,10 +398,12 @@ export default function Navbar() {
               )}
             </Link>
 
+            {isAuthenticated && <NotificationPanel />}
+
             {isAuthenticated ? (
               <Link href="/profile">
                 <img
-                  src={defaultAvatar}
+                  src={profileAvatar}
                   alt="profile"
                   className="w-8 h-8 rounded-full border-2 border-emerald-600 object-cover"
                 />
@@ -347,7 +411,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="w-full px-3 py-1 rounded-md bg-emerald-600 text-white text-center hover:bg-emerald-700 transition text-base font-medium"
+                className="px-3 py-1 rounded-md bg-emerald-600 text-white text-center hover:bg-emerald-700 transition text-sm font-medium"
               >
                 Login
               </Link>
@@ -410,31 +474,40 @@ export default function Navbar() {
                   const catSubcategories = subcategories[cat._id] || [];
                   return (
                     <div key={cat._id} className="mb-2">
-                      <button
-                        onClick={() => {
-                          setExpandedCategory(open ? null : cat._id);
-                          if (!open) fetchSubcategories(cat._id);
-                        }}
-                        className="w-full flex items-center justify-between px-2 py-2 rounded-md hover:bg-emerald-50"
-                      >
-                        <span className="text-gray-700 font-medium">
+                      <div className="w-full flex items-center justify-between px-2 py-2 rounded-md hover:bg-emerald-50">
+                        <Link
+                          href={`/category/${encodeURIComponent(cat.name)}`}
+                          onClick={() => setMobileMenu(false)}
+                          className="text-gray-700 font-medium hover:text-emerald-700 flex-1 text-left"
+                        >
                           {cat.name}
-                        </span>
+                        </Link>
                         {(catSubcategories.length > 0 || loadingSubs) && (
-                          <ChevronRight
-                            className={`w-5 h-5 text-gray-500 transition-transform ${open ? "rotate-90" : ""}`}
-                          />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedCategory(open ? null : cat._id);
+                              if (!open) fetchSubcategories(cat._id);
+                            }}
+                            className="p-1 hover:bg-emerald-100 rounded"
+                            aria-label="Toggle subcategories"
+                          >
+                            <ChevronRight
+                              className={`w-5 h-5 text-gray-500 transition-transform ${open ? "rotate-90" : ""}`}
+                            />
+                          </button>
                         )}
-                      </button>
+                      </div>
 
                       {open && catSubcategories.length > 0 && (
                         <div className="mt-2 ml-3 space-y-1">
                           {catSubcategories.map((sub) => (
                             <Link
                               key={sub._id}
-                              href={`/products?category=${encodeURIComponent(
-                                cat.name
-                              )}&sub=${encodeURIComponent(sub.name)}`}
+                              href={`/category/${encodeURIComponent(
+                                cat.name,
+                              )}/${encodeURIComponent(sub.name)}`}
                               onClick={() => setMobileMenu(false)}
                               className="block px-2 py-1 text-gray-600 hover:text-emerald-700"
                             >
@@ -448,6 +521,54 @@ export default function Navbar() {
                 })
               )}
             </nav>
+
+            {isAuthenticated ? (
+              <div className="mt-6 pt-4 border-t border-gray-200 space-y-2">
+                {hasRetailerAccess && (
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                  >
+                    <Store className="w-4 h-4 text-emerald-700" />
+                    <span>Retailer Dashboard</span>
+                  </Link>
+                )}
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileMenu(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-emerald-50 rounded-lg transition"
+                >
+
+                  <img
+                    src={profileAvatar}
+                    alt="profile"
+                    className="w-6 h-6 rounded-full border border-emerald-600 object-cover"
+                  />
+                  <span>My Profile</span>
+                </Link>
+                <button
+                  onClick={() => {
+                    setMobileMenu(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 pt-4 border-t border-gray-200">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenu(false)}
+                  className="block w-full py-2 bg-emerald-600 text-white text-center rounded-lg font-medium text-sm hover:bg-emerald-700 transition"
+                >
+                  Login / Register
+                </Link>
+              </div>
+            )}
           </aside>
         </>
       )}

@@ -46,22 +46,22 @@ export default function ConfirmationClient() {
     };
   }, [router, orderDetails]);
 
+  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+
   if (!orderDetails) {
     return (
-      <PrivateRoute>
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading order details...</p>
-            <button
-              onClick={() => router.push("/profile")}
-              className="mt-4 px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
-            >
-              Go to My Orders
-            </button>
-          </div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading order details...</p>
+          <button
+            onClick={() => router.push(token ? "/profile?tab=orders" : "/")}
+            className="mt-4 px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
+          >
+            {token ? "Go to My Orders" : "Back to Home"}
+          </button>
         </div>
-      </PrivateRoute>
+      </div>
     );
   }
 
@@ -69,8 +69,7 @@ export default function ConfirmationClient() {
   const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
   return (
-    <PrivateRoute>
-      <div className="pt-[var(--navbar-height)] min-h-screen bg-gradient-to-br from-emerald-50 via-white to-blue-50 py-6 md:py-12 px-4 sm:px-6 lg:px-8">
+    <div className="pt-[var(--navbar-height)] min-h-screen bg-gradient-to-br from-emerald-50 via-white to-blue-50 py-6 md:py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-8 md:mb-12">
             <div className="inline-flex items-center justify-center w-20 h-20 md:w-24 md:h-24 bg-emerald-100 rounded-full mb-4 md:mb-6 animate-bounce">
@@ -173,12 +172,20 @@ export default function ConfirmationClient() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => router.push("/profile")}
+              onClick={() => router.push(`/order/${orderId}`)}
               className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition font-semibold text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"
             >
-              View Order History
+              Track Order Status
               <ArrowRight className="w-4 h-4" />
             </button>
+            {token && (
+              <button
+                onClick={() => router.push("/profile?tab=orders")}
+                className="w-full sm:w-auto px-6 py-3.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition font-semibold text-sm flex items-center justify-center gap-2"
+              >
+                View Order History
+              </button>
+            )}
             <button
               onClick={() => router.push("/")}
               className="w-full sm:w-auto px-6 py-3.5 bg-white text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition font-semibold text-sm flex items-center justify-center"
@@ -188,6 +195,5 @@ export default function ConfirmationClient() {
           </div>
         </div>
       </div>
-    </PrivateRoute>
   );
 }

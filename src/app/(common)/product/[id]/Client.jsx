@@ -8,6 +8,7 @@ import { toast } from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import ProductCard from "@/components/ProductCard";
 import { FaBuilding } from "react-icons/fa";
+import { trackCategoryView } from "@/utils/interestTracker";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
@@ -46,13 +47,24 @@ export default function ProductDetailsClient({ id }) {
 
   const fetchProduct = async () => {
     try {
-      const res = await axiosClient.get(`/product/getproduct/${id}`);
-      if (res.data.success) {
-        setProduct(res.data.product);
-        setCurrentCategory(res.data.product.category?._id || res.data.product.category);
-        setCurrentSubCategory(res.data.product.subCategory?._id || res.data.product.subCategory);
+      let res;
+      try {
+        res = await axiosClient.get(`/product/slug/${id}`);
+      } catch (e) {
+        res = await axiosClient.get(`/product/getproduct/${id}`);
+      }
+
+      if (res.data?.success && res.data.product) {
+        const prod = res.data.product;
+        setProduct(prod);
+        const catId = prod.category?._id || prod.category;
+        const subId = prod.subCategory?._id || prod.subCategory;
+        setCurrentCategory(catId);
+        setCurrentSubCategory(subId);
+        trackCategoryView({ categoryId: catId, subCategoryId: subId });
+        fetchReviews(prod._id);
       } else {
-        toast.error(res.data.message || "Product not found");
+        toast.error(res.data?.message || "Product not found");
       }
     } catch (err) {
       toast.error("Failed to fetch product details");
@@ -61,11 +73,12 @@ export default function ProductDetailsClient({ id }) {
     }
   };
 
-  const fetchReviews = async () => {
+  const fetchReviews = async (realProdId) => {
+    const targetId = realProdId || product?._id || id;
     try {
-      const res = await axiosClient.get(`/user/comment/${id}`);
+      const res = await axiosClient.get(`/user/comment/${targetId}`);
       if (res.data.success) {
-        setReviews(res.data.data);
+        setReviews(res.data.data || []);
       }
     } catch (err) {
       console.error("Failed to fetch reviews");
@@ -81,7 +94,7 @@ export default function ProductDetailsClient({ id }) {
           : product.productGeneric;
 
         const relatedRes = await axiosClient.get(
-          `/product/getproduct?productGeneric=${genericId}&exclude=${id}&limit=10`
+          `/product/getproduct?productGeneric=${genericId}&exclude=${product._id}&limit=10`
         );
 
         if (relatedRes.data.success && relatedRes.data.products.length > 0) {
@@ -100,7 +113,6 @@ export default function ProductDetailsClient({ id }) {
   useEffect(() => {
     checkAuth();
     fetchProduct();
-    fetchReviews();
   }, [id]);
 
   useEffect(() => {
@@ -132,14 +144,14 @@ export default function ProductDetailsClient({ id }) {
     setIsSubmittingReview(true);
     try {
       const res = await axiosClient.post("/user/comment", {
-        productId: id,
+        productId: product._id,
         content: newReview.content,
         rating: newReview.rating,
       });
       if (res.data.success) {
         toast.success("Review submitted successfully");
         setNewReview({ content: "", rating: 5 });
-        fetchReviews();
+        fetchReviews(product._id);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to submit review");
@@ -247,12 +259,25 @@ export default function ProductDetailsClient({ id }) {
 
           <div className="flex items-center gap-2 mt-2 text-gray-700">
             <FaBuilding className="text-emerald-600 text-2xl" />
-            <span className="font-medium">{product.productSuplier}</span>
+            <span className="font-medium">{product.productSuplier || "Certified Supplier"}</span>
           </div>
 
+          {/* Desktop Pricing & Action Box */}
           <div className="hidden lg:block">
             <div className="border-t border-b py-4 my-4">
-              {product.discountPercentage > 0 ? (
+              {Number(product.productPrice) <= 0 ? (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                  <div className="flex items-center gap-2 text-amber-800 font-bold text-lg sm:text-xl">
+                    <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                    Call for Price
+                  </div>
+                  <p className="text-xs text-amber-700 mt-1">
+                    This medical item or kit requires quotation or prescription review. Please call our official hotline for price, availability, and instant booking.
+                  </p>
+                </div>
+              ) : product.discountPercentage > 0 ? (
                 <div className="flex items-center gap-4">
                   <div>
                     <p className="text-gray-500 text-xs">Original Price</p>
@@ -276,53 +301,98 @@ export default function ProductDetailsClient({ id }) {
               )}
             </div>
 
-            <div className="flex items-center gap-2 mt-4 bg-gray-100 rounded-lg p-1 w-fit">
-              <button
-                className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                aria-label="Decrease quantity"
-              >
-                −
-              </button>
-              <input
-                type="number"
-                value={quantity}
-                onChange={(e) => {
-                  const newQty = Math.max(1, parseInt(e.target.value) || 1);
-                  setQuantity(newQty);
-                }}
-                min="1"
-                className="w-12 text-center font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                aria-label="Item quantity"
-              />
-              <button
-                className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                onClick={() => setQuantity((q) => q + 1)}
-                aria-label="Increase quantity"
-              >
-                +
-              </button>
-            </div>
+            {Number(product.productPrice) <= 0 ? (
+              <div className="space-y-3">
+                <a
+                  href="tel:+8801800633479"
+                  className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-center"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                  Call Hotline: +880 1800-MEDISYNTHIA
+                </a>
+                <p className="text-xs text-gray-500 text-center">Available 9:00 AM – 11:00 PM for medical inquiries</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 mt-4 bg-gray-100 rounded-lg p-1 w-fit">
+                  <button
+                    className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    value={quantity}
+                    onChange={(e) => {
+                      const newQty = Math.max(1, parseInt(e.target.value) || 1);
+                      setQuantity(newQty);
+                    }}
+                    min="1"
+                    className="w-12 text-center font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    aria-label="Item quantity"
+                  />
+                  <button
+                    className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
 
-            <button
-              className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded transition-transform transform hover:scale-105"
-              onClick={() =>
-                addToCart({
-                  productId: product._id,
-                  quantity,
-                  price: product.productPrice,
-                  name: product.productName,
-                  image: product.productImgUrl,
-                })
-              }
-            >
-              Add to Cart
-            </button>
+                <button
+                  className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50"
+                  disabled={!product.isAvailable}
+                  onClick={() =>
+                    addToCart({
+                      productId: product._id,
+                      quantity,
+                      price: product.productPrice,
+                      name: product.productName,
+                      image: product.productImgUrl,
+                    })
+                  }
+                >
+                  {product.isAvailable ? "Add to Cart" : "Out of Stock"}
+                </button>
+              </>
+            )}
+
+            {/* Quick Trust Badges */}
+            <div className="grid grid-cols-2 gap-2 mt-6 pt-4 border-t text-xs text-gray-600">
+              <div className="flex items-center gap-2 bg-gray-50 p-2.5 rounded-lg">
+                <span className="text-emerald-600 font-bold">✓</span> 100% Genuine Certified
+              </div>
+              <div className="flex items-center gap-2 bg-gray-50 p-2.5 rounded-lg">
+                <span className="text-emerald-600 font-bold">⚡</span> Fast Doorstep Delivery
+              </div>
+              <div className="flex items-center gap-2 bg-gray-50 p-2.5 rounded-lg">
+                <span className="text-emerald-600 font-bold">🔒</span> Verified Pharmacist Check
+              </div>
+              <div className="flex items-center gap-2 bg-gray-50 p-2.5 rounded-lg">
+                <span className="text-emerald-600 font-bold">↺</span> 7-Day Easy Return
+              </div>
+            </div>
           </div>
         </div>
 
+        {/* Mobile Pricing & Actions */}
         <div className="border-t border-b py-4 my-4 lg:hidden">
-          {product.discountPercentage > 0 ? (
+          {Number(product.productPrice) <= 0 ? (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-3">
+              <p className="text-amber-800 font-bold text-base flex items-center gap-1.5">
+                <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+                Call for Price
+              </p>
+              <p className="text-xs text-amber-700 mt-0.5">Please contact hotline for quotation & ordering.</p>
+            </div>
+          ) : product.discountPercentage > 0 ? (
             <div className="flex items-center gap-4">
               <div>
                 <p className="text-gray-500 text-xs">Original Price</p>
@@ -344,94 +414,209 @@ export default function ProductDetailsClient({ id }) {
           ) : (
             <p className="text-xl sm:text-2xl font-semibold text-emerald-600">৳{product.productPrice}</p>
           )}
+
+          {Number(product.productPrice) <= 0 ? (
+            <a
+              href="tel:+8801800633479"
+              className="mt-3 w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2"
+            >
+              Call for Price (+880 1800-MEDISYNTHIA)
+            </a>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 mt-4 bg-gray-100 rounded-lg p-1 w-fit">
+                <button
+                  className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  value={quantity}
+                  onChange={(e) => {
+                    const newQty = Math.max(1, parseInt(e.target.value) || 1);
+                    setQuantity(newQty);
+                  }}
+                  min="1"
+                  className="w-12 text-center font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                  aria-label="Item quantity"
+                />
+                <button
+                  className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
+                  onClick={() => setQuantity((q) => q + 1)}
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl shadow transition disabled:opacity-50"
+                disabled={!product.isAvailable}
+                onClick={() =>
+                  addToCart({
+                    productId: product._id,
+                    quantity,
+                    price: product.productPrice,
+                    name: product.productName,
+                    image: product.productImgUrl,
+                  })
+                }
+              >
+                {product.isAvailable ? "Add to Cart" : "Out of Stock"}
+              </button>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 mt-4 bg-gray-100 rounded-lg p-1 w-fit lg:hidden">
-          <button
-            className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            aria-label="Decrease quantity"
-          >
-            −
-          </button>
-          <input
-            type="number"
-            value={quantity}
-            onChange={(e) => {
-              const newQty = Math.max(1, parseInt(e.target.value) || 1);
-              setQuantity(newQty);
-            }}
-            min="1"
-            className="w-12 text-center font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-            aria-label="Item quantity"
-          />
-          <button
-            className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-            onClick={() => setQuantity((q) => q + 1)}
-            aria-label="Increase quantity"
-          >
-            +
-          </button>
-        </div>
-
-        <button
-          className="mt-4   bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded transition-transform transform hover:scale-105 lg:hidden"
-          onClick={() =>
-            addToCart({
-              productId: product._id,
-              quantity,
-              price: product.productPrice,
-              name: product.productName,
-              image: product.productImgUrl,
-            })
-          }
-        >
-          Add to Cart
-        </button>
-
+        {/* Product Details Overview Header */}
         <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <h1 className="text-2xl sm:text-3xl font-bold">{product.productName}</h1>
-          <p className="text-gray-500 text-sm sm:text-base">{product.productGeneric}</p>
-          <p className={`text-sm sm:text-base font-semibold ${product.isAvailable ? "text-green-600" : "text-red-600"}`}>
-            {product.isAvailable ? "In Stock" : "Out of Stock"}
-          </p>
-
-          <p className="text-gray-500 text-sm sm:text-base">Strength: {product.strength}</p>
-          <p className="text-gray-500 text-sm sm:text-base">Dose: {product.dose}</p>
-          <div>
-            <p className="text-red-600 text-sm sm:text-base mb-2">Side effects:</p>
-            <p className="text-gray-700 text-sm sm:text-base">{product.sideEffect}</p>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-full">
+              {product.category?.name || "Healthcare"}
+            </span>
+            {product.subCategory?.name && (
+              <span className="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">
+                {product.subCategory.name}
+              </span>
+            )}
           </div>
+
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{product.productName}</h1>
+          
+          {product.productGeneric && (
+            <p className="text-emerald-700 font-medium text-sm sm:text-base">
+              Generic: <span className="font-semibold">{product.productGeneric}</span>
+            </p>
+          )}
+
+          <div className="flex items-center gap-3">
+            <span className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-full ${product.isAvailable ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+              <span className={`w-2 h-2 rounded-full ${product.isAvailable ? "bg-green-500" : "bg-red-500"}`} />
+              {product.isAvailable ? "In Stock & Available" : "Currently Out of Stock"}
+            </span>
+          </div>
+
+          {/* Differentiating Medicine vs Medical Tool / Kit */}
+          {(product.strength || product.dose) ? (
+            <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-100 text-xs sm:text-sm">
+              {product.strength && (
+                <div>
+                  <span className="text-gray-500 block">Strength / Potency</span>
+                  <span className="font-semibold text-gray-800">{product.strength}</span>
+                </div>
+              )}
+              {product.dose && (
+                <div>
+                  <span className="text-gray-500 block">Dosage Form</span>
+                  <span className="font-semibold text-gray-800">{product.dose}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-100 text-xs sm:text-sm space-y-1">
+              <p className="font-semibold text-emerald-900">Medical Kit & Equipment Details</p>
+              <p className="text-gray-600">
+                Brand/Manufacturer: <span className="font-medium text-gray-800">{product.productSuplier || "Certified Standard"}</span>
+              </p>
+              <p className="text-gray-600">
+                Sterility & Compliance: <span className="font-medium text-emerald-700">Hospital Grade & Certified</span>
+              </p>
+            </div>
+          )}
+
+          {product.sideEffect && (
+            <div className="bg-red-50/70 border border-red-200 rounded-xl p-3.5 text-xs sm:text-sm">
+              <p className="text-red-700 font-bold mb-1 flex items-center gap-1.5">
+                <span>⚠️</span> Precaution / Side Effects:
+              </p>
+              <p className="text-gray-700 leading-relaxed">{product.sideEffect}</p>
+            </div>
+          )}
         </div>
 
-        <div className="mt-4 border-t pt-4 lg:col-start-1 lg:col-end-2">
+        {/* Tabbed Specifications & Description Section */}
+        <div className="mt-6 border-t pt-6 lg:col-start-1 lg:col-end-2">
           <div className="flex gap-4 border-b">
             <button
-              className={`py-2 px-4 font-semibold ${selectedTab === "specs" ? "border-b-2 border-emerald-600" : "text-gray-500"
-                }`}
-              onClick={() => setSelectedTab("specs")}
-            >
-              Specifications
-            </button>
-            <button
-              className={`py-2 px-4 font-semibold ${selectedTab === "description" ? "border-b-2 border-emerald-600" : "text-gray-500"
-                }`}
+              className={`py-2.5 px-4 font-semibold text-sm transition-colors ${
+                selectedTab === "description"
+                  ? "border-b-2 border-emerald-600 text-emerald-700"
+                  : "text-gray-500 hover:text-gray-800"
+              }`}
               onClick={() => setSelectedTab("description")}
             >
-              Description
+              Description & Overview
+            </button>
+            <button
+              className={`py-2.5 px-4 font-semibold text-sm transition-colors ${
+                selectedTab === "specs"
+                  ? "border-b-2 border-emerald-600 text-emerald-700"
+                  : "text-gray-500 hover:text-gray-800"
+              }`}
+              onClick={() => setSelectedTab("specs")}
+            >
+              Detailed Specifications
             </button>
           </div>
+
           <div className="mt-4 text-gray-700">
-            {selectedTab === "description" && <p>{product.productDescription}</p>}
-            {selectedTab === "specs" && (
-              <div className="space-y-2">
-                <p>Generic: {product.productGeneric}</p>
-                <p>Strength: {product.strength}</p>
-                <p>Dose: {product.dose}</p>
-                <div>
-                  <p className="font-semibold">Side Effects:</p>
-                  <p>{product.sideEffect}</p>
+            {selectedTab === "description" && (
+              <div className="space-y-3 leading-relaxed text-sm sm:text-base">
+                <p>{product.productDescription || "No specific description provided for this product."}</p>
+                <div className="bg-gray-50 p-4 rounded-xl border space-y-2 mt-4 text-xs sm:text-sm">
+                  <h4 className="font-bold text-gray-900">Storage & Safe Handling</h4>
+                  <ul className="list-disc pl-5 text-gray-600 space-y-1">
+                    <li>Keep out of reach of children.</li>
+                    <li>Store in a cool, dry place away from direct sunlight (below 30°C).</li>
+                    <li>Verify seal and packaging integrity prior to use.</li>
+                  </ul>
                 </div>
+              </div>
+            )}
+
+            {selectedTab === "specs" && (
+              <div className="bg-white border rounded-xl overflow-hidden divide-y text-xs sm:text-sm">
+                <div className="p-3 flex justify-between bg-gray-50">
+                  <span className="text-gray-500 font-medium">Product Name</span>
+                  <span className="font-semibold text-gray-800 text-right">{product.productName}</span>
+                </div>
+                {product.productGeneric && (
+                  <div className="p-3 flex justify-between">
+                    <span className="text-gray-500 font-medium">Active Generic Component</span>
+                    <span className="font-semibold text-gray-800 text-right">{product.productGeneric}</span>
+                  </div>
+                )}
+                <div className="p-3 flex justify-between bg-gray-50">
+                  <span className="text-gray-500 font-medium">Supplier / Manufacturer</span>
+                  <span className="font-semibold text-gray-800 text-right">{product.productSuplier || "MediSynthia Certified"}</span>
+                </div>
+                {product.strength && (
+                  <div className="p-3 flex justify-between">
+                    <span className="text-gray-500 font-medium">Strength</span>
+                    <span className="font-semibold text-gray-800 text-right">{product.strength}</span>
+                  </div>
+                )}
+                {product.dose && (
+                  <div className="p-3 flex justify-between bg-gray-50">
+                    <span className="text-gray-500 font-medium">Dosage Formulation</span>
+                    <span className="font-semibold text-gray-800 text-right">{product.dose}</span>
+                  </div>
+                )}
+                <div className="p-3 flex justify-between">
+                  <span className="text-gray-500 font-medium">Stock Availability</span>
+                  <span className={`font-semibold ${product.isAvailable ? "text-green-600" : "text-red-600"}`}>
+                    {product.isAvailable ? "Available in Stock" : "Out of Stock"}
+                  </span>
+                </div>
+                {product.sideEffect && (
+                  <div className="p-3 flex flex-col gap-1 bg-red-50/50">
+                    <span className="text-red-700 font-medium">Side Effects & Contraindications</span>
+                    <span className="text-gray-700">{product.sideEffect}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

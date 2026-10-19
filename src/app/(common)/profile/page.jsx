@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ProfileClient from "./Client";
 
 export const metadata = {
@@ -6,5 +7,15 @@ export const metadata = {
 };
 
 export default function ProfilePage() {
-  return <ProfileClient />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" />
+        </div>
+      }
+    >
+      <ProfileClient />
+    </Suspense>
+  );
 }

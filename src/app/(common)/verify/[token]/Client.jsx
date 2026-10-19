@@ -24,7 +24,7 @@ export default function EmailVerifyClient() {
       }
 
       const res = await axiosClient.post(
-        "user/verify",
+        "/user/verify",
         {},
         {
           headers: {

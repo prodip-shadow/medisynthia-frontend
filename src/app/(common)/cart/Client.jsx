@@ -60,8 +60,7 @@ export default function CartClient() {
   };
 
   return (
-    <PrivateRoute>
-      <div className="pt-[var(--navbar-height)] min-h-screen bg-gray-50 px-3 md:px-6 lg:px-8 py-4 md:py-6 lg:py-8">
+    <div className="pt-[var(--navbar-height)] min-h-screen bg-gray-50 px-3 md:px-6 lg:px-8 py-4 md:py-6 lg:py-8">
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 md:mb-6">
             <div className="flex items-center gap-2 md:gap-3">
@@ -270,6 +269,5 @@ export default function CartClient() {
           </div>
         </div>
       </div>
-    </PrivateRoute>
   );
 }
