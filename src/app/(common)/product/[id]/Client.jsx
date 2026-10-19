@@ -220,6 +220,12 @@ export default function ProductDetailsClient({ id }) {
     arrows: true,
   };
 
+  const unitPrice = Number(product?.productPrice) || 0;
+  const effectiveUnitPrice = product?.discountPercentage > 0
+    ? Number((unitPrice * (1 - product.discountPercentage / 100)).toFixed(2))
+    : unitPrice;
+  const totalPrice = Number((effectiveUnitPrice * quantity).toFixed(2));
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -265,7 +271,7 @@ export default function ProductDetailsClient({ id }) {
           {/* Desktop Pricing & Action Box */}
           <div className="hidden lg:block">
             <div className="border-t border-b py-4 my-4">
-              {Number(product.productPrice) <= 0 ? (
+              {unitPrice <= 0 ? (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
                   <div className="flex items-center gap-2 text-amber-800 font-bold text-lg sm:text-xl">
                     <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -280,28 +286,31 @@ export default function ProductDetailsClient({ id }) {
               ) : product.discountPercentage > 0 ? (
                 <div className="flex items-center gap-4">
                   <div>
-                    <p className="text-gray-500 text-xs">Original Price</p>
-                    <p className="text-lg line-through text-gray-400">৳{product.productPrice}</p>
+                    <p className="text-gray-500 text-xs">Unit Price</p>
+                    <p className="text-lg line-through text-gray-400">৳{unitPrice}</p>
                   </div>
                   <div>
-                    <p className="text-gray-500 text-xs">Sale Price</p>
+                    <p className="text-gray-500 text-xs">Sale Price (Per Unit)</p>
                     <p className="text-2xl sm:text-3xl font-bold text-emerald-600">
-                      ৳{(product.productPrice * (1 - product.discountPercentage / 100)).toFixed(2)}
+                      ৳{effectiveUnitPrice.toFixed(2)}
                     </p>
                   </div>
-                  <div className="ml-auto">
-                    <p className="text-sm text-gray-500">Save</p>
-                    <p className="text-lg font-semibold text-red-600">
-                      ৳{(product.productPrice * product.discountPercentage / 100).toFixed(2)}
+                  <div className="ml-auto text-right">
+                    <p className="text-xs text-gray-500">You Save</p>
+                    <p className="text-base font-semibold text-red-600">
+                      ৳{((unitPrice - effectiveUnitPrice) * quantity).toFixed(2)}
                     </p>
                   </div>
                 </div>
               ) : (
-                <p className="text-xl sm:text-2xl font-semibold text-emerald-600">৳{product.productPrice}</p>
+                <div className="flex items-baseline gap-2">
+                  <p className="text-2xl sm:text-3xl font-bold text-emerald-600">৳{unitPrice}</p>
+                  <span className="text-xs text-gray-500 font-medium">/ unit</span>
+                </div>
               )}
             </div>
 
-            {Number(product.productPrice) <= 0 ? (
+            {unitPrice <= 0 ? (
               <div className="space-y-3">
                 <a
                   href="tel:+8801800633479"
@@ -316,48 +325,57 @@ export default function ProductDetailsClient({ id }) {
               </div>
             ) : (
               <>
-                <div className="flex items-center gap-2 mt-4 bg-gray-100 rounded-lg p-1 w-fit">
-                  <button
-                    className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    aria-label="Decrease quantity"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    value={quantity}
-                    onChange={(e) => {
-                      const newQty = Math.max(1, parseInt(e.target.value) || 1);
-                      setQuantity(newQty);
-                    }}
-                    min="1"
-                    className="w-12 text-center font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                    aria-label="Item quantity"
-                  />
-                  <button
-                    className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                    onClick={() => setQuantity((q) => q + 1)}
-                    aria-label="Increase quantity"
-                  >
-                    +
-                  </button>
+                <div className="flex items-center justify-between mt-4 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                  <div className="flex items-center gap-2 bg-white rounded-lg p-1 border border-gray-200 shadow-xs">
+                    <button
+                      className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 transition text-gray-700 font-bold"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      value={quantity}
+                      onChange={(e) => {
+                        const newQty = Math.max(1, parseInt(e.target.value) || 1);
+                        setQuantity(newQty);
+                      }}
+                      min="1"
+                      className="w-12 text-center font-bold text-gray-800 outline-none"
+                      aria-label="Item quantity"
+                    />
+                    <button
+                      className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 transition text-gray-700 font-bold"
+                      onClick={() => setQuantity((q) => q + 1)}
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-xs text-gray-500 font-medium">Total Price ({quantity} {quantity > 1 ? 'units' : 'unit'}):</p>
+                    <p className="text-xl font-bold text-emerald-700">৳{totalPrice.toFixed(2)}</p>
+                  </div>
                 </div>
 
                 <button
-                  className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50"
+                  className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 flex items-center justify-center gap-2 text-base"
                   disabled={!product.isAvailable}
                   onClick={() =>
                     addToCart({
                       productId: product._id,
                       quantity,
-                      price: product.productPrice,
+                      price: effectiveUnitPrice,
                       name: product.productName,
                       image: product.productImgUrl,
                     })
                   }
                 >
-                  {product.isAvailable ? "Add to Cart" : "Out of Stock"}
+                  {product.isAvailable
+                    ? `Add to Cart • ৳${totalPrice.toFixed(2)}`
+                    : "Out of Stock"}
                 </button>
               </>
             )}
@@ -382,7 +400,7 @@ export default function ProductDetailsClient({ id }) {
 
         {/* Mobile Pricing & Actions */}
         <div className="border-t border-b py-4 my-4 lg:hidden">
-          {Number(product.productPrice) <= 0 ? (
+          {unitPrice <= 0 ? (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-3">
               <p className="text-amber-800 font-bold text-base flex items-center gap-1.5">
                 <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -395,27 +413,30 @@ export default function ProductDetailsClient({ id }) {
           ) : product.discountPercentage > 0 ? (
             <div className="flex items-center gap-4">
               <div>
-                <p className="text-gray-500 text-xs">Original Price</p>
-                <p className="text-lg line-through text-gray-400">৳{product.productPrice}</p>
+                <p className="text-gray-500 text-xs">Unit Price</p>
+                <p className="text-lg line-through text-gray-400">৳{unitPrice}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs">Sale Price</p>
-                <p className="text-2xl sm:text-3xl font-bold text-emerald-600">
-                  ৳{(product.productPrice * (1 - product.discountPercentage / 100)).toFixed(2)}
+                <p className="text-gray-500 text-xs">Sale Price (Per Unit)</p>
+                <p className="text-2xl font-bold text-emerald-600">
+                  ৳{effectiveUnitPrice.toFixed(2)}
                 </p>
               </div>
-              <div className="ml-auto">
-                <p className="text-sm text-gray-500">Save</p>
-                <p className="text-lg font-semibold text-red-600">
-                  ৳{(product.productPrice * product.discountPercentage / 100).toFixed(2)}
+              <div className="ml-auto text-right">
+                <p className="text-xs text-gray-500">You Save</p>
+                <p className="text-base font-semibold text-red-600">
+                  ৳{((unitPrice - effectiveUnitPrice) * quantity).toFixed(2)}
                 </p>
               </div>
             </div>
           ) : (
-            <p className="text-xl sm:text-2xl font-semibold text-emerald-600">৳{product.productPrice}</p>
+            <div className="flex items-baseline gap-2">
+              <p className="text-2xl font-bold text-emerald-600">৳{unitPrice}</p>
+              <span className="text-xs text-gray-500 font-medium">/ unit</span>
+            </div>
           )}
 
-          {Number(product.productPrice) <= 0 ? (
+          {unitPrice <= 0 ? (
             <a
               href="tel:+8801800633479"
               className="mt-3 w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2"
@@ -424,48 +445,57 @@ export default function ProductDetailsClient({ id }) {
             </a>
           ) : (
             <>
-              <div className="flex items-center gap-2 mt-4 bg-gray-100 rounded-lg p-1 w-fit">
-                <button
-                  className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Decrease quantity"
-                >
-                  −
-                </button>
-                <input
-                  type="number"
-                  value={quantity}
-                  onChange={(e) => {
-                    const newQty = Math.max(1, parseInt(e.target.value) || 1);
-                    setQuantity(newQty);
-                  }}
-                  min="1"
-                  className="w-12 text-center font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                  aria-label="Item quantity"
-                />
-                <button
-                  className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  aria-label="Increase quantity"
-                >
-                  +
-                </button>
+              <div className="flex items-center justify-between mt-4 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                <div className="flex items-center gap-2 bg-white rounded-lg p-1 border border-gray-200 shadow-xs">
+                  <button
+                    className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 transition text-gray-700 font-bold"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    value={quantity}
+                    onChange={(e) => {
+                      const newQty = Math.max(1, parseInt(e.target.value) || 1);
+                      setQuantity(newQty);
+                    }}
+                    min="1"
+                    className="w-12 text-center font-bold text-gray-800 outline-none"
+                    aria-label="Item quantity"
+                  />
+                  <button
+                    className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 transition text-gray-700 font-bold"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="text-right">
+                  <p className="text-xs text-gray-500 font-medium">Total ({quantity} {quantity > 1 ? 'units' : 'unit'}):</p>
+                  <p className="text-lg font-bold text-emerald-700">৳{totalPrice.toFixed(2)}</p>
+                </div>
               </div>
 
               <button
-                className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl shadow transition disabled:opacity-50"
+                className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl shadow transition disabled:opacity-50 flex items-center justify-center gap-2 text-base"
                 disabled={!product.isAvailable}
                 onClick={() =>
                   addToCart({
                     productId: product._id,
                     quantity,
-                    price: product.productPrice,
+                    price: effectiveUnitPrice,
                     name: product.productName,
                     image: product.productImgUrl,
                   })
                 }
               >
-                {product.isAvailable ? "Add to Cart" : "Out of Stock"}
+                {product.isAvailable
+                  ? `Add to Cart • ৳${totalPrice.toFixed(2)}`
+                  : "Out of Stock"}
               </button>
             </>
           )}

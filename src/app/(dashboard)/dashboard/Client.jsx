@@ -10,6 +10,7 @@ import {
   Store,
   Plus,
   Trash2,
+  Pencil,
   CheckCircle,
   Clock,
   AlertTriangle,
@@ -35,7 +36,7 @@ import {
 } from "lucide-react";
 
 export default function RetailerDashboardClient() {
-  const { user, isAuthenticated, isRetailer, retailerData, retailerStatus, refreshRetailerStatus } = useAuth();
+  const { user, isAuthenticated, isInitialized, loadingRetailerStatus, isRetailer, retailerData, retailerStatus, refreshRetailerStatus } = useAuth();
 
   // Navigation tabs
   const [activeTab, setActiveTab] = useState("overview");
@@ -81,6 +82,13 @@ export default function RetailerDashboardClient() {
   ]);
   const [createReqNotes, setCreateReqNotes] = useState("");
   const [submittingCreateReq, setSubmittingCreateReq] = useState(false);
+
+  // Edit Requisition Modal State
+  const [editingRequisition, setEditingRequisition] = useState(null);
+  const [editReqItems, setEditReqItems] = useState([]);
+  const [editReqNotes, setEditReqNotes] = useState("");
+  const [submittingEditReq, setSubmittingEditReq] = useState(false);
+  const [deletingRequisitionId, setDeletingRequisitionId] = useState(null);
 
   // Apply as Retailer Form State (for unverified users)
   const [applyForm, setApplyForm] = useState({
@@ -323,6 +331,126 @@ export default function RetailerDashboardClient() {
     }
   };
 
+  // Handle Edit Requisition
+  const handleOpenEditRequisition = (reqItem) => {
+    setEditingRequisition(reqItem);
+    setEditReqNotes(reqItem.notes || "");
+    setEditReqItems(
+      (reqItem.items || []).map((it) => ({
+        medicineName: it.medicineName || "",
+        genericName: it.genericName || "",
+        strength: it.strength || "",
+        quantityRequired: it.quantityRequired || 1,
+        quantitySupplied: it.quantitySupplied || 0,
+        unit: it.unit || "box",
+        urgency: it.urgency || "normal",
+        notes: it.notes || "",
+      }))
+    );
+  };
+
+  const handleAddEditReqItem = () => {
+    setEditReqItems([
+      ...editReqItems,
+      {
+        medicineName: "",
+        genericName: "",
+        strength: "",
+        quantityRequired: 1,
+        quantitySupplied: 0,
+        unit: "box",
+        urgency: "normal",
+        notes: "",
+      },
+    ]);
+  };
+
+  const handleRemoveEditReqItem = (index) => {
+    const item = editReqItems[index];
+    if (item.quantitySupplied > 0) {
+      toast.error(`Cannot remove "${item.medicineName}" because it has already been partially supplied.`);
+      return;
+    }
+    if (editReqItems.length === 1) {
+      toast.error("Requisition must have at least one medicine item.");
+      return;
+    }
+    setEditReqItems(editReqItems.filter((_, i) => i !== index));
+  };
+
+  const handleEditReqItemChange = (index, field, value) => {
+    const updated = [...editReqItems];
+    updated[index][field] = value;
+    setEditReqItems(updated);
+  };
+
+  const handleEditRequisitionSubmit = async (e) => {
+    e.preventDefault();
+    if (!editingRequisition) return;
+
+    for (let i = 0; i < editReqItems.length; i++) {
+      if (!editReqItems[i].medicineName?.trim()) {
+        toast.error(`Please enter medicine name for item #${i + 1}`);
+        return;
+      }
+      if (Number(editReqItems[i].quantityRequired) <= 0) {
+        toast.error(`Quantity for item #${i + 1} must be at least 1`);
+        return;
+      }
+      if (
+        editReqItems[i].quantitySupplied > 0 &&
+        Number(editReqItems[i].quantityRequired) < editReqItems[i].quantitySupplied
+      ) {
+        toast.error(
+          `Quantity for "${editReqItems[i].medicineName}" cannot be less than ${editReqItems[i].quantitySupplied} (already supplied)`
+        );
+        return;
+      }
+    }
+
+    setSubmittingEditReq(true);
+    try {
+      const res = await axiosClient.put(`/requisition/${editingRequisition._id}`, {
+        items: editReqItems,
+        notes: editReqNotes,
+      });
+
+      if (res.data?.success) {
+        toast.success(res.data.message || "Requisition updated successfully!");
+        setEditingRequisition(null);
+        fetchMyRequisitions();
+        fetchOpenFeed();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update requisition");
+    } finally {
+      setSubmittingEditReq(false);
+    }
+  };
+
+  const handleDeleteRequisition = async (reqItem) => {
+    const hasFulfillments = reqItem.fulfillments && reqItem.fulfillments.length > 0;
+    const confirmMessage = hasFulfillments
+      ? `This requisition has ${reqItem.fulfillments.length} fulfilled challan(s). Cancelling it will close the requisition while preserving existing challans. Do you want to cancel?`
+      : `Are you sure you want to delete requisition ${reqItem.requisitionId}? This action cannot be undone.`;
+
+    if (!window.confirm(confirmMessage)) return;
+
+    setDeletingRequisitionId(reqItem._id);
+    try {
+      const res = await axiosClient.delete(`/requisition/${reqItem._id}`);
+      if (res.data?.success) {
+        toast.success(res.data.message || "Requisition removed successfully!");
+        fetchMyRequisitions();
+        fetchOpenFeed();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to delete requisition");
+    } finally {
+      setDeletingRequisitionId(null);
+    }
+  };
+
   // Open Fulfill Modal
   const openFulfillModal = (reqItem) => {
     setFulfillingRequisition(reqItem);
@@ -518,6 +646,27 @@ export default function RetailerDashboardClient() {
 
   // Filtered Feed
   const filteredFeed = openFeed.filter((item) => {
+    // Exclude own store's requisitions from market feed
+    const myStoreId = retailerData?._id ? String(retailerData._id) : null;
+    const itemStoreId = item.requestingStore?._id
+      ? String(item.requestingStore._id)
+      : item.requestingStore
+        ? String(item.requestingStore)
+        : null;
+    if (myStoreId && itemStoreId && myStoreId === itemStoreId) {
+      return false;
+    }
+
+    const myUserId = user?._id ? String(user._id) : null;
+    const itemUserId = item.requestedBy?._id
+      ? String(item.requestedBy._id)
+      : item.requestedBy
+        ? String(item.requestedBy)
+        : null;
+    if (myUserId && itemUserId && myUserId === itemUserId) {
+      return false;
+    }
+
     const matchesSearch =
       !feedSearch.trim() ||
       (item.requestingStore?.storeName || "").toLowerCase().includes(feedSearch.toLowerCase()) ||
@@ -532,6 +681,24 @@ export default function RetailerDashboardClient() {
   });
 
   // ================= RENDER GUARDS =================
+  // Loading & Verification Guard: Prevent flash of registration form while checking credentials
+  if (!isInitialized || (isAuthenticated && loadingRetailerStatus && !isRetailer && !retailerData)) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-4 shadow-sm">
+          <Store className="w-8 h-8 animate-pulse text-emerald-600" />
+        </div>
+        <h3 className="text-lg font-bold text-gray-900">Loading Pharmacy Portal...</h3>
+        <p className="text-xs text-gray-500 mt-1 max-w-sm">
+          Verifying pharmacy store credentials and connecting to MediSynthia B2B network...
+        </p>
+        <div className="mt-4 flex items-center gap-2 text-xs text-emerald-600 font-semibold bg-emerald-50/80 px-3 py-1.5 rounded-full border border-emerald-100">
+          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+          Synchronizing portal
+        </div>
+      </div>
+    );
+  }
 
   // Not logged in guard
   if (!isAuthenticated) {
@@ -1026,7 +1193,7 @@ export default function RetailerDashboardClient() {
             <div className="space-y-4">
               {myRequisitions.map((req) => (
                 <div key={req._id} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-sm text-gray-900">{req.requisitionId}</span>
@@ -1036,6 +1203,8 @@ export default function RetailerDashboardClient() {
                               ? "bg-green-100 text-green-800"
                               : req.status === "partially_fulfilled"
                               ? "bg-amber-100 text-amber-800"
+                              : req.status === "cancelled"
+                              ? "bg-red-100 text-red-800"
                               : "bg-blue-100 text-blue-800"
                           }`}
                         >
@@ -1048,11 +1217,46 @@ export default function RetailerDashboardClient() {
                       </p>
                     </div>
 
-                    {req.notes && (
-                      <p className="text-xs text-gray-600 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                        <strong>Note:</strong> {req.notes}
-                      </p>
-                    )}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {req.notes && (
+                        <p className="text-xs text-gray-600 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 max-w-xs truncate" title={req.notes}>
+                          <strong>Note:</strong> {req.notes}
+                        </p>
+                      )}
+
+                      {/* Edit Requisition Button */}
+                      {req.status !== "fulfilled" && req.status !== "cancelled" && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditRequisition(req)}
+                          className="px-2.5 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                          title="Edit Requisition details"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                      )}
+
+                      {/* Delete / Cancel Requisition Button */}
+                      {req.status !== "fulfilled" && req.status !== "cancelled" && (
+                        <button
+                          type="button"
+                          disabled={deletingRequisitionId === req._id}
+                          onClick={() => handleDeleteRequisition(req)}
+                          className="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
+                          title={req.fulfillments?.length > 0 ? "Cancel Requisition" : "Delete Requisition"}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>
+                            {deletingRequisitionId === req._id
+                              ? "Removing..."
+                              : req.fulfillments?.length > 0
+                              ? "Cancel Req"
+                              : "Delete"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Requested Items Table */}
@@ -1780,23 +1984,59 @@ export default function RetailerDashboardClient() {
             </div>
 
             {/* From & To Stores Grid */}
-            <div className="grid grid-cols-2 gap-4 text-xs bg-gray-50 p-4 rounded-xl border border-gray-100">
-              <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block">Supplied By:</span>
-                <p className="font-bold text-gray-900 mt-0.5">{selectedChallan.supplyingStore?.storeName}</p>
-                <p className="text-gray-600">Owner: {selectedChallan.supplyingStore?.ownerName}</p>
-                <p className="text-gray-600">Trade Lic: {selectedChallan.supplyingStore?.tradeLicenseNo}</p>
-                <p className="text-gray-600">Phone: {selectedChallan.supplyingStore?.phone}</p>
-              </div>
+            {(() => {
+              const supplying = selectedChallan.challan?.supplyingStore || selectedChallan.supplyingStore;
+              const requesting = selectedChallan.challan?.requestingStore || selectedChallan.requestingStore;
+              const formatAddr = (addr) => {
+                if (!addr) return null;
+                if (typeof addr === "string") return addr;
+                return [addr.street, addr.city, addr.state, addr.country].filter(Boolean).join(", ");
+              };
 
-              <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block">Supplied To:</span>
-                <p className="font-bold text-gray-900 mt-0.5">{selectedChallan.requestingStore?.storeName}</p>
-                <p className="text-gray-600">Owner: {selectedChallan.requestingStore?.ownerName}</p>
-                <p className="text-gray-600">Trade Lic: {selectedChallan.requestingStore?.tradeLicenseNo}</p>
-                <p className="text-gray-600">Phone: {selectedChallan.requestingStore?.phone}</p>
-              </div>
-            </div>
+              return (
+                <div className="grid grid-cols-2 gap-4 text-xs bg-gray-50 p-4 rounded-xl border border-gray-100">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-emerald-700 block">Supplied By (Issuing Store):</span>
+                    <p className="font-bold text-gray-900 mt-0.5 text-sm">
+                      {supplying?.storeName || selectedChallan.challan?.supplyingStoreName || "Pharmacy Partner"}
+                    </p>
+                    <p className="text-gray-600">Owner: {supplying?.ownerName || "Platform Administrator"}</p>
+                    <p className="text-gray-600">Phone: {supplying?.phone || "N/A"}</p>
+                    {supplying?.tradeLicenseNo && (
+                      <p className="text-gray-600">Trade Lic: {supplying.tradeLicenseNo}</p>
+                    )}
+                    {supplying?.drugLicenseNo && (
+                      <p className="text-gray-600">Drug Lic: {supplying.drugLicenseNo}</p>
+                    )}
+                    {formatAddr(supplying?.storeAddress) && (
+                      <p className="text-gray-500 text-[11px] mt-1">
+                        📍 {formatAddr(supplying.storeAddress)}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-teal-700 block">Supplied To (Receiving Store):</span>
+                    <p className="font-bold text-gray-900 mt-0.5 text-sm">
+                      {requesting?.storeName || "Receiving Pharmacy"}
+                    </p>
+                    <p className="text-gray-600">Owner: {requesting?.ownerName || "N/A"}</p>
+                    <p className="text-gray-600">Phone: {requesting?.phone || "N/A"}</p>
+                    {requesting?.tradeLicenseNo && (
+                      <p className="text-gray-600">Trade Lic: {requesting.tradeLicenseNo}</p>
+                    )}
+                    {requesting?.drugLicenseNo && (
+                      <p className="text-gray-600">Drug Lic: {requesting.drugLicenseNo}</p>
+                    )}
+                    {formatAddr(requesting?.storeAddress) && (
+                      <p className="text-gray-500 text-[11px] mt-1">
+                        📍 {formatAddr(requesting.storeAddress)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Items Table */}
             <div>
@@ -1810,7 +2050,7 @@ export default function RetailerDashboardClient() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200/70 text-gray-800">
-                  {selectedChallan.challan?.items?.map((it, idx) => (
+                  {(selectedChallan.challan?.items || selectedChallan.fulfillment?.items)?.map((it, idx) => (
                     <tr key={idx}>
                       <td className="p-2.5 font-bold">{it.medicineName}</td>
                       <td className="p-2.5 font-mono">{it.quantitySupplied}</td>
@@ -1823,7 +2063,7 @@ export default function RetailerDashboardClient() {
                   <tr className="border-t-2 border-gray-300 font-bold text-xs bg-gray-50">
                     <td colSpan={3} className="p-2.5 text-right">Grand Total:</td>
                     <td className="p-2.5 text-right text-emerald-800">
-                      ৳{selectedChallan.challan?.totalAmount?.toFixed(2)}
+                      ৳{(selectedChallan.challan?.totalAmount ?? selectedChallan.fulfillment?.totalAmount ?? 0).toFixed(2)}
                     </td>
                   </tr>
                 </tfoot>
@@ -1835,13 +2075,13 @@ export default function RetailerDashboardClient() {
               <div className="flex items-center gap-2">
                 <span className="text-gray-500">Delivery Status:</span>
                 <span className="font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-                  {selectedChallan.fulfillment?.deliveryStatus?.replace(/_/g, " ") || "Delivered"}
+                  {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus)?.replace(/_/g, " ") || "Delivered"}
                 </span>
               </div>
 
-              {selectedChallan.fulfillment?.deliveryStatus !== "received" && (
+              {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus) !== "received" && (
                 <button
-                  onClick={() => handleUpdateChallanStatus(selectedChallan.challan?.challanNumber, "received")}
+                  onClick={() => handleUpdateChallanStatus(selectedChallan.challan?.challanNumber || selectedChallan.fulfillment?.challanNumber, "received")}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow"
                 >
                   Confirm Goods Received
@@ -2145,6 +2385,179 @@ export default function RetailerDashboardClient() {
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow"
                 >
                   {submittingMedicineApp ? "Submitting..." : "Submit Application"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: EDIT REQUISITION ================= */}
+      {editingRequisition && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto border border-gray-200">
+            <div className="flex items-center justify-between pb-3 border-b">
+              <div>
+                <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
+                  <Pencil className="w-5 h-5 text-emerald-600" />
+                  Edit Requisition ({editingRequisition.requisitionId})
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Update quantities, medicines, or instructions for this requisition
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingRequisition(null)}
+                className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditRequisitionSubmit} className="space-y-4 text-xs">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-gray-700">Requested Medicines</label>
+                  <button
+                    type="button"
+                    onClick={handleAddEditReqItem}
+                    className="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-bold flex items-center gap-1 transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Another Medicine
+                  </button>
+                </div>
+
+                {editReqItems.map((item, idx) => (
+                  <div key={idx} className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-gray-700 text-[11px]">
+                        Medicine #{idx + 1}
+                        {item.quantitySupplied > 0 && (
+                          <span className="ml-2 text-emerald-700 font-semibold text-[10px] bg-emerald-100 px-2 py-0.5 rounded-full">
+                            {item.quantitySupplied} already supplied
+                          </span>
+                        )}
+                      </span>
+                      {editReqItems.length > 1 && item.quantitySupplied === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveEditReqItem(idx)}
+                          className="text-red-500 hover:text-red-700 p-1"
+                          title="Remove item"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Medicine Name *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Napa Extra 500mg"
+                          value={item.medicineName}
+                          onChange={(e) => handleEditReqItemChange(idx, "medicineName", e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Generic Name</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Paracetamol"
+                          value={item.genericName}
+                          onChange={(e) => handleEditReqItemChange(idx, "genericName", e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Strength</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 500mg"
+                          value={item.strength}
+                          onChange={(e) => handleEditReqItemChange(idx, "strength", e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">
+                          Quantity Required *
+                          {item.quantitySupplied > 0 && ` (Min: ${item.quantitySupplied})`}
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={item.quantitySupplied > 0 ? item.quantitySupplied : 1}
+                          value={item.quantityRequired}
+                          onChange={(e) => handleEditReqItemChange(idx, "quantityRequired", Number(e.target.value))}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Packaging Unit</label>
+                        <select
+                          value={item.unit}
+                          onChange={(e) => handleEditReqItemChange(idx, "unit", e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                        >
+                          <option value="box">Box</option>
+                          <option value="strip">Strip</option>
+                          <option value="bottle">Bottle</option>
+                          <option value="vial">Vial</option>
+                          <option value="tube">Tube</option>
+                          <option value="piece">Piece</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Urgency</label>
+                        <select
+                          value={item.urgency}
+                          onChange={(e) => handleEditReqItemChange(idx, "urgency", e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                        >
+                          <option value="normal">Normal</option>
+                          <option value="urgent">Urgent</option>
+                          <option value="emergency">Emergency</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Special Notes / Delivery Instructions</label>
+                <textarea
+                  rows={2}
+                  placeholder="Additional notes for supplying pharmacies..."
+                  value={editReqNotes}
+                  onChange={(e) => setEditReqNotes(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2 border-t">
+                <button
+                  type="button"
+                  onClick={() => setEditingRequisition(null)}
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingEditReq}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow flex items-center gap-1.5"
+                >
+                  {submittingEditReq ? "Saving Changes..." : "Save Changes"}
                 </button>
               </div>
             </form>

@@ -8,6 +8,7 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [loadingRetailerStatus, setLoadingRetailerStatus] = useState(true);
   const [user, setUser] = useState(null);
   const [isRetailer, setIsRetailer] = useState(false);
   const [retailerData, setRetailerData] = useState(null);
@@ -18,6 +19,7 @@ export const AuthProvider = ({ children }) => {
       setIsRetailer(false);
       setRetailerData(null);
       setRetailerStatus(null);
+      setLoadingRetailerStatus(false);
       return;
     }
     try {
@@ -25,6 +27,10 @@ export const AuthProvider = ({ children }) => {
       if (res.data?.success && res.data?.isSeller) {
         setRetailerStatus(res.data.verificationStatus);
         setRetailerData(res.data.retailer);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("retailerStatus", res.data.verificationStatus || "");
+          localStorage.setItem("retailerData", JSON.stringify(res.data.retailer || {}));
+        }
         if (res.data.verificationStatus === "approved") {
           setIsRetailer(true);
         } else {
@@ -34,11 +40,23 @@ export const AuthProvider = ({ children }) => {
         setIsRetailer(false);
         setRetailerData(null);
         setRetailerStatus(null);
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("retailerStatus");
+          localStorage.removeItem("retailerData");
+        }
       }
     } catch (err) {
-      setIsRetailer(false);
-      setRetailerData(null);
-      setRetailerStatus(null);
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        setIsRetailer(false);
+        setRetailerData(null);
+        setRetailerStatus(null);
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("retailerStatus");
+          localStorage.removeItem("retailerData");
+        }
+      }
+    } finally {
+      setLoadingRetailerStatus(false);
     }
   }, []);
 
@@ -59,7 +77,25 @@ export const AuthProvider = ({ children }) => {
             console.error("Failed to parse user data", e);
           }
         }
+
+        // Restore cached retailer info immediately to avoid flash of registration form
+        const cachedStatus = localStorage.getItem("retailerStatus");
+        const cachedData = localStorage.getItem("retailerData");
+        if (cachedStatus) {
+          setRetailerStatus(cachedStatus);
+          if (cachedStatus === "approved") {
+            setIsRetailer(true);
+          }
+        }
+        if (cachedData) {
+          try {
+            setRetailerData(JSON.parse(cachedData));
+          } catch (e) {}
+        }
+
         checkRetailerStatus(token);
+      } else {
+        setLoadingRetailerStatus(false);
       }
     }
     setIsInitialized(true);
@@ -80,6 +116,7 @@ export const AuthProvider = ({ children }) => {
     if (userInfo.role === "retailer") {
       setIsRetailer(true);
     }
+    setLoadingRetailerStatus(true);
     checkRetailerStatus(accessToken);
   };
 
@@ -88,11 +125,14 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    localStorage.removeItem("retailerStatus");
+    localStorage.removeItem("retailerData");
     setIsAuthenticated(false);
     setUser(null);
     setIsRetailer(false);
     setRetailerData(null);
     setRetailerStatus(null);
+    setLoadingRetailerStatus(false);
   };
 
   const refreshRetailerStatus = () => {
@@ -103,6 +143,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     isAuthenticated,
     isInitialized,
+    loadingRetailerStatus,
     user,
     isRetailer,
     retailerData,
