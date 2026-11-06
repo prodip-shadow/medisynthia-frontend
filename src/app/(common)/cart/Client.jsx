@@ -16,15 +16,20 @@ export default function CartClient() {
 
   useEffect(() => {
     fetchCart();
-    setSelected(new Set());
   }, [fetchCart]);
+
+  useEffect(() => {
+    if (cart && cart.length > 0) {
+      setSelected(new Set(cart.map(it => it._id || it.id)));
+    }
+  }, [cart]);
 
   const subtotal = useMemo(
     () => cart.filter(it => selected.has(it._id || it.id)).reduce((s, it) => s + Number(it.price || 0) * (it.quantity || 1), 0),
     [cart, selected]
   );
 
-  const shipping = selected.size > 0 ? 120 : 0;
+  const shipping = selected.size > 0 ? 120 : (cart.length > 0 ? 120 : 0);
   const total = selected.size > 0 ? +(subtotal + shipping).toFixed(2) : 0;
 
   const toggleSelected = (itemId) => {
@@ -48,13 +53,16 @@ export default function CartClient() {
   };
 
   const handleCheckout = () => {
-    if (selected.size === 0) {
+    let itemsToCheckout = cart.filter(it => selected.has(it._id || it.id));
+    if (itemsToCheckout.length === 0 && cart.length > 0) {
+      itemsToCheckout = cart;
+    }
+    if (itemsToCheckout.length === 0) {
       alert("Please select at least one item to checkout");
       return;
     }
-    const selectedItems = cart.filter(it => selected.has(it._id || it.id));
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("checkout_selected_items", JSON.stringify(selectedItems));
+      sessionStorage.setItem("checkout_selected_items", JSON.stringify(itemsToCheckout));
     }
     router.push("/checkout");
   };
@@ -247,14 +255,14 @@ export default function CartClient() {
 
                 <button
                   onClick={handleCheckout}
-                  disabled={cart.length === 0 || selected.size === 0}
+                  disabled={cart.length === 0}
                   className={`w-full py-3 md:py-4 rounded-xl text-white font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
-                    cart.length === 0 || selected.size === 0
+                    cart.length === 0
                       ? "bg-gray-300 cursor-not-allowed"
                       : "bg-emerald-600 hover:bg-emerald-700 hover:shadow-lg active:scale-[0.98]"
                   }`}
                 >
-                  Proceed to Checkout ({selected.size})
+                  Proceed to Checkout {selected.size > 0 ? `(${selected.size})` : ""}
                   <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
                 </button>
 

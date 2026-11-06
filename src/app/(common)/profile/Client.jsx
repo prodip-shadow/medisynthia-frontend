@@ -30,14 +30,32 @@ import {
   Trash2,
   CheckCheck,
   Store,
+  CreditCard,
+  Clock,
+  CheckCircle,
+  XCircle,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
-function OrdersSection({ navigate }) {
+function OrdersSection({ navigate, initialView = "orders" }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState(initialView);
+  const [retryingId, setRetryingId] = useState(null);
+  const [copiedTxn, setCopiedTxn] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+
+  useEffect(() => {
+    if (initialView) {
+      setViewMode(initialView);
+    }
+  }, [initialView]);
 
   const fetchOrders = async () => {
     try {
@@ -57,11 +75,32 @@ function OrdersSection({ navigate }) {
     fetchOrders();
   }, []);
 
+  const totalPages = Math.ceil(orders.length / ITEMS_PER_PAGE) || 1;
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const currentOrders = orders.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [orders.length, totalPages, currentPage]);
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
+    });
+  };
+
+  const formatDateTime = (dateString) => {
+    if (!dateString) return "—";
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
@@ -78,6 +117,57 @@ function OrdersSection({ navigate }) {
       default:
         return "bg-yellow-100 text-yellow-700";
     }
+  };
+
+  const getPaymentStatusBadge = (status) => {
+    switch (status?.toLowerCase()) {
+      case "completed":
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
+            <CheckCircle className="w-3 h-3 text-emerald-600" /> Paid
+          </span>
+        );
+      case "failed":
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+            <XCircle className="w-3 h-3 text-red-600" /> Failed
+          </span>
+        );
+      case "pending":
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+            <Clock className="w-3 h-3 text-amber-600" /> Pending
+          </span>
+        );
+    }
+  };
+
+  const handlePayNow = async (e, orderId) => {
+    e.stopPropagation();
+    try {
+      setRetryingId(orderId);
+      const res = await axiosClient.post(`/payment/sslcommerz/init/${orderId}`);
+      if (res.data?.success && res.data.paymentUrl) {
+        toast.success("Redirecting to SSLCOMMERZ gateway...");
+        window.location.href = res.data.paymentUrl;
+      } else {
+        toast.error(res.data?.message || "Failed to initialize payment");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to initialize payment gateway");
+    } finally {
+      setRetryingId(null);
+    }
+  };
+
+  const copyToClipboard = (e, text) => {
+    e.stopPropagation();
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedTxn(text);
+    toast.success("Transaction ID copied to clipboard!");
+    setTimeout(() => setCopiedTxn(null), 2500);
   };
 
   if (loading) {
@@ -112,97 +202,315 @@ function OrdersSection({ navigate }) {
   }
 
   return (
-    <div className="bg-white rounded-lg sm:rounded-xl shadow-sm overflow-hidden">
-      <div className="p-4 sm:p-6 border-b bg-gray-50">
-        <h2 className="text-lg sm:text-xl font-semibold text-gray-800">
-          My Orders
-        </h2>
-        <p className="text-gray-500 text-xs sm:text-sm mt-1">
-          {orders.length} order{orders.length !== 1 ? "s" : ""}
-        </p>
-      </div>
+    <div className="bg-white rounded-lg sm:rounded-xl shadow-sm overflow-hidden border border-gray-100">
+      {/* Header with View Mode Switcher */}
+      <div className="p-4 sm:p-6 border-b bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2">
+            {viewMode === "payments" ? (
+              <>
+                <CreditCard className="w-5 h-5 text-emerald-600" />
+                Payment History
+              </>
+            ) : (
+              <>
+                <Package className="w-5 h-5 text-emerald-600" />
+                My Orders
+              </>
+            )}
+          </h2>
+          <p className="text-gray-500 text-xs sm:text-sm mt-1">
+            {orders.length} order{orders.length !== 1 ? "s" : ""} recorded
+          </p>
+        </div>
 
-      <div className="divide-y">
-        {orders.map((order) => (
-          <div
-            key={order._id}
-            onClick={() => navigate(`/order/${order.orderId}`)}
-            className="p-3 sm:p-4 lg:p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+        {/* View Switcher Tabs */}
+        <div className="inline-flex p-1 bg-gray-200/80 rounded-xl self-start sm:self-auto">
+          <button
+            onClick={() => setViewMode("orders")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 ${
+              viewMode === "orders"
+                ? "bg-white text-gray-900 shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                  <h3 className="font-semibold text-gray-800 text-sm sm:text-base truncate">
-                    {order.orderId}
-                  </h3>
-                  <span
-                    className={`px-2 sm:px-3 py-1 text-xs font-semibold rounded-full whitespace-nowrap ${getStatusColor(order.orderStatus)}`}
-                  >
-                    {order.orderStatus?.charAt(0).toUpperCase() +
-                      order.orderStatus?.slice(1)}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                  Ordered on {formatDate(order.createdAt)}
-                </p>
-              </div>
-              <div className="text-right sm:text-right">
-                <p className="text-base sm:text-lg font-semibold text-emerald-600">
-                  ৳{order.totalAmount?.toFixed(2)}
-                </p>
-                <p className="text-xs sm:text-sm text-gray-500">
-                  {order.items?.length} item
-                  {order.items?.length !== 1 ? "s" : ""}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-2 -mx-3 sm:-mx-4 px-3 sm:px-4">
-              {order.items?.slice(0, 5).map((item, idx) => (
-                <img
-                  key={idx}
-                  src={
-                    item.image?.startsWith("http")
-                      ? item.image
-                      : `${BACKEND_URL}${item.image}`
-                  }
-                  alt={item.name}
-                  className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded border flex-shrink-0"
-                  onError={(e) => {
-                    e.target.src =
-                      'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
-                  }}
-                />
-              ))}
-              {order.items?.length > 5 && (
-                <div className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded border bg-gray-100 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs sm:text-sm text-gray-500">
-                    +{order.items.length - 5}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-xs sm:text-sm">
-              <div>
-                <p className="text-gray-500 font-medium">Shipping Address</p>
-                <p className="text-gray-700 mt-0.5">
-                  {order.shippingAddress?.street}, {order.shippingAddress?.city}
-                </p>
-              </div>
-              <div>
-                <p className="text-gray-500 font-medium">Payment</p>
-                <p className="text-gray-700 mt-0.5 capitalize">
-                  {order.paymentMethod?.replace(/_/g, " ")}
-                </p>
-              </div>
-            </div>
-            <p className="text-xs text-emerald-600 mt-1">
-              Click for more order details
-            </p>
-          </div>
-        ))}
+            <Package className="w-3.5 h-3.5" />
+            Order Cards
+          </button>
+          <button
+            onClick={() => setViewMode("payments")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 ${
+              viewMode === "payments"
+                ? "bg-white text-emerald-700 shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <CreditCard className="w-3.5 h-3.5" />
+            Payment History (Table)
+          </button>
+        </div>
       </div>
+
+      {/* Mode 1: Payment History Table */}
+      {viewMode === "payments" ? (
+        <div className="w-full">
+          <table className="w-full text-left text-xs sm:text-sm table-fixed border-collapse">
+            <thead className="bg-gray-50/90 border-b border-gray-200 text-gray-600 uppercase text-[11px] font-semibold tracking-wider">
+              <tr>
+                <th className="py-3 px-3 sm:px-4 w-[28%] sm:w-[24%]">Order & Date</th>
+                <th className="py-3 px-2 sm:px-3 w-[16%] sm:w-[15%]">Amount</th>
+                <th className="py-3 px-2 sm:px-4 w-[28%] sm:w-[26%]">Payment & Trx</th>
+                <th className="py-3 px-2 sm:px-3 w-[14%] sm:w-[14%]">Payment</th>
+                <th className="py-3 px-2 sm:px-3 w-[10%] hidden md:table-cell">Order</th>
+                <th className="py-3 px-2 sm:px-3 text-right w-[14%] sm:w-[11%]">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {currentOrders.map((order) => {
+                const isSSL = order.paymentMethod === "sslcommerz";
+                const isPaid = order.paymentStatus === "completed";
+                const txnId = order.transactionId || order.bankTranId || null;
+
+                return (
+                  <tr key={order._id} className="hover:bg-gray-50/80 transition-colors">
+                    {/* Order & Date */}
+                    <td className="py-3 px-3 sm:px-4">
+                      <button
+                        onClick={() => navigate(`/order/${order.orderId}`)}
+                        className="font-mono font-semibold text-emerald-700 hover:underline flex items-center gap-1 truncate max-w-full"
+                        title={order.orderId}
+                      >
+                        <span className="truncate">{order.orderId}</span>
+                        <ExternalLink className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                      </button>
+                      <p className="text-[11px] text-gray-500 mt-0.5 leading-tight">
+                        {formatDateTime(order.createdAt)}
+                      </p>
+                    </td>
+
+                    {/* Amount */}
+                    <td className="py-3 px-2 sm:px-3 font-bold text-gray-900">
+                      ৳{order.totalAmount?.toFixed(2)}
+                    </td>
+
+                    {/* Payment Method & Transaction ID */}
+                    <td className="py-3 px-2 sm:px-4">
+                      {isSSL ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <CreditCard className="w-3 h-3 text-blue-600 flex-shrink-0" />
+                          <span className="truncate">SSLCOMMERZ {order.cardType ? `(${order.cardType})` : ""}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <Truck className="w-3 h-3 text-emerald-600 flex-shrink-0" />
+                          <span>Cash on Delivery</span>
+                        </span>
+                      )}
+
+                      {txnId ? (
+                        <div className="flex items-center gap-1 text-[11px] font-mono text-gray-500 mt-1">
+                          <span className="truncate max-w-[110px]" title={txnId}>{txnId}</span>
+                          <button
+                            onClick={(e) => copyToClipboard(e, txnId)}
+                            className="text-gray-400 hover:text-emerald-600 transition p-0.5 flex-shrink-0"
+                            title="Copy Transaction ID"
+                          >
+                            {copiedTxn === txnId ? (
+                              <Check className="w-3 h-3 text-emerald-600" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
+                        </div>
+                      ) : null}
+                    </td>
+
+                    {/* Payment Status */}
+                    <td className="py-3 px-2 sm:px-3">
+                      {getPaymentStatusBadge(order.paymentStatus)}
+                    </td>
+
+                    {/* Order Status (hidden on very small screens, visible on md+) */}
+                    <td className="py-3 px-2 sm:px-3 hidden md:table-cell">
+                      <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${getStatusColor(order.orderStatus)}`}>
+                        {order.orderStatus}
+                      </span>
+                    </td>
+
+                    {/* Action */}
+                    <td className="py-3 px-2 sm:px-3 text-right space-y-1">
+                      {isSSL && !isPaid && (
+                        <button
+                          onClick={(e) => handlePayNow(e, order.orderId)}
+                          disabled={retryingId === order.orderId}
+                          className="w-full px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] font-semibold transition shadow-sm flex items-center justify-center gap-1"
+                          title="Pay now with SSLCommerz"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${retryingId === order.orderId ? "animate-spin" : ""}`} />
+                          {retryingId === order.orderId ? "..." : "Pay Now"}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => navigate(`/order/${order.orderId}`)}
+                        className="w-full px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[11px] font-medium transition"
+                      >
+                        Details
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="p-3 sm:p-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 bg-gray-50/60">
+              <p className="text-xs text-gray-500">
+                Showing <span className="font-semibold text-gray-800">{startIndex + 1}</span> to{" "}
+                <span className="font-semibold text-gray-800">
+                  {Math.min(startIndex + ITEMS_PER_PAGE, orders.length)}
+                </span>{" "}
+                of <span className="font-semibold text-gray-800">{orders.length}</span> transactions
+              </p>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Prev</span>
+                </button>
+
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    onClick={() => setCurrentPage(pageNum)}
+                    className={`w-7 h-7 sm:w-8 sm:h-8 text-xs font-semibold rounded-lg transition ${
+                      currentPage === pageNum
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
+                >
+                  <span className="hidden sm:inline">Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Mode 2: Order Cards View */
+        <div className="divide-y">
+          {orders.map((order) => (
+            <div
+              key={order._id}
+              onClick={() => navigate(`/order/${order.orderId}`)}
+              className="p-3 sm:p-4 lg:p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <h3 className="font-semibold text-gray-800 text-sm sm:text-base truncate">
+                      {order.orderId}
+                    </h3>
+                    <span
+                      className={`px-2 sm:px-3 py-1 text-xs font-semibold rounded-full whitespace-nowrap ${getStatusColor(order.orderStatus)}`}
+                    >
+                      {order.orderStatus?.charAt(0).toUpperCase() + order.orderStatus?.slice(1)}
+                    </span>
+                    {getPaymentStatusBadge(order.paymentStatus)}
+                  </div>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                    Ordered on {formatDate(order.createdAt)}
+                  </p>
+                </div>
+                <div className="text-right sm:text-right">
+                  <p className="text-base sm:text-lg font-semibold text-emerald-600">
+                    ৳{order.totalAmount?.toFixed(2)}
+                  </p>
+                  <p className="text-xs sm:text-sm text-gray-500">
+                    {order.items?.length} item{order.items?.length !== 1 ? "s" : ""}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-2 -mx-3 sm:-mx-4 px-3 sm:px-4">
+                {order.items?.slice(0, 5).map((item, idx) => (
+                  <img
+                    key={idx}
+                    src={
+                      item.image?.startsWith("http")
+                        ? item.image
+                        : `${BACKEND_URL}${item.image}`
+                    }
+                    alt={item.name}
+                    className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded border flex-shrink-0"
+                    onError={(e) => {
+                      e.target.src =
+                        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
+                    }}
+                  />
+                ))}
+                {order.items?.length > 5 && (
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded border bg-gray-100 flex items-center justify-center flex-shrink-0">
+                    <span className="text-xs sm:text-sm text-gray-500">
+                      +{order.items.length - 5}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-xs sm:text-sm">
+                <div>
+                  <p className="text-gray-500 font-medium">Shipping Address</p>
+                  <p className="text-gray-700 mt-0.5">
+                    {order.shippingAddress?.street}, {order.shippingAddress?.city}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-500 font-medium">Payment</p>
+                  <p className="text-gray-700 mt-0.5 capitalize flex items-center gap-1.5">
+                    {order.paymentMethod === "sslcommerz" ? "SSLCOMMERZ" : order.paymentMethod?.replace(/_/g, " ")}
+                    {order.transactionId && (
+                      <span className="text-[11px] text-gray-400 font-mono font-normal">
+                        (Txn: {order.transactionId})
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between">
+                <p className="text-xs text-emerald-600">
+                  Click for more order details →
+                </p>
+                {order.paymentMethod === "sslcommerz" && order.paymentStatus !== "completed" && (
+                  <button
+                    onClick={(e) => handlePayNow(e, order.orderId)}
+                    disabled={retryingId === order.orderId}
+                    className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition shadow-sm inline-flex items-center gap-1"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${retryingId === order.orderId ? "animate-spin" : ""}`} />
+                    {retryingId === order.orderId ? "Connecting..." : "Pay Now via SSLCOMMERZ"}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -571,6 +879,13 @@ export default function ProfileClient() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState(searchParams?.get("tab") || "profile");
+
+  useEffect(() => {
+    const tabParam = searchParams?.get("tab");
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
   const [copiedToDelivery, setCopiedToDelivery] = useState(false);
   const [useHomeAsDelivery, setUseHomeAsDelivery] = useState(false);
 
@@ -1050,6 +1365,17 @@ export default function ProfileClient() {
               Order History
             </button>
             <button
+              onClick={() => setActiveTab("payment_history")}
+              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+                activeTab === "payment_history" || activeTab === "payments"
+                  ? "border-emerald-600 text-emerald-600 font-semibold"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <CreditCard className="w-4 h-4" />
+              Payment History
+            </button>
+            <button
               onClick={() => setActiveTab("loyalty")}
               className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
                 activeTab === "loyalty"
@@ -1430,8 +1756,11 @@ export default function ProfileClient() {
             </div>
           )}
 
-          {activeTab === "orders" && (
-            <OrdersSection navigate={(url) => router.push(url)} />
+          {(activeTab === "orders" || activeTab === "payment_history" || activeTab === "payments") && (
+            <OrdersSection
+              navigate={(url) => router.push(url)}
+              initialView={activeTab === "payment_history" || activeTab === "payments" ? "payments" : "orders"}
+            />
           )}
 
           {activeTab === "loyalty" && (

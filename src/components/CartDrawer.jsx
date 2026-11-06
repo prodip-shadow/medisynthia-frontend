@@ -348,6 +348,9 @@ export default function CartDrawer() {
 
             <button
               onClick={() => {
+                if (typeof window !== "undefined" && cart.length > 0) {
+                  sessionStorage.setItem("checkout_selected_items", JSON.stringify(cart));
+                }
                 setIsOpen(false);
                 router.push("/checkout");
               }}

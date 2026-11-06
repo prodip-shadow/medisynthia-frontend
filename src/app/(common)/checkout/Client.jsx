@@ -255,6 +255,37 @@ export default function CheckoutClient() {
     }
   };
 
+  const handlePlaceOrderClick = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+    const currentIsGuest = isGuest || !token;
+
+    if (currentIsGuest) {
+      if (!guestInfo.name.trim()) {
+        toast.error("Please enter your full name for guest delivery");
+        return;
+      }
+      if (!guestInfo.phone.trim()) {
+        toast.error("Please enter your contact mobile number");
+        return;
+      }
+      if (!newAddress.street.trim() || !newAddress.city.trim() || !newAddress.state.trim()) {
+        toast.error("Please provide street address, city, and district");
+        return;
+      }
+    } else {
+      if (!selectedAddress) {
+        toast.error("Please select or create a delivery address");
+        return;
+      }
+    }
+
+    if (paymentMethod === "cash_on_delivery") {
+      setShowConfirm(true);
+    } else {
+      handlePlaceOrder();
+    }
+  };
+
   const handlePlaceOrder = async () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
     const currentIsGuest = isGuest || !token;
@@ -383,6 +414,14 @@ export default function CheckoutClient() {
         }
         
         setShowConfirm(false);
+
+        // If SSLCommerz returned payment gateway URL, redirect to SSLCommerz
+        if (res.data.paymentUrl) {
+          toast.success("Order created! Redirecting to SSLCOMMERZ payment gateway...");
+          window.location.href = res.data.paymentUrl;
+          return;
+        }
+
         toast.success("Order placed successfully!");
         router.push("/confirmation");
       } else {
@@ -757,17 +796,18 @@ export default function CheckoutClient() {
                   Select Payment Method
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Cash on Delivery */}
                   <div
                     onClick={() => setPaymentMethod("cash_on_delivery")}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                       paymentMethod === "cash_on_delivery"
-                        ? "border-emerald-500 bg-emerald-50/40"
+                        ? "border-emerald-500 bg-emerald-50/50 shadow-sm"
                         : "border-gray-200 hover:border-gray-300 bg-white"
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
                         COD
                       </div>
                       {paymentMethod === "cash_on_delivery" && (
@@ -775,60 +815,44 @@ export default function CheckoutClient() {
                       )}
                     </div>
                     <div>
-                      <h4 className="font-semibold text-gray-800 text-sm">Cash on Delivery</h4>
-                      <p className="text-gray-500 text-xs mt-0.5">Pay upon parcel arrival</p>
+                      <h4 className="font-bold text-gray-800 text-base">Cash on Delivery</h4>
+                      <p className="text-gray-500 text-xs mt-1">Pay with cash when your parcel arrives</p>
                     </div>
                   </div>
 
+                  {/* SSLCOMMERZ */}
                   <div
-                    onClick={() => setPaymentMethod("credit_card")}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
-                      paymentMethod === "credit_card"
-                        ? "border-emerald-500 bg-emerald-50/40"
+                    onClick={() => setPaymentMethod("sslcommerz")}
+                    className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                      paymentMethod === "sslcommerz"
+                        ? "border-emerald-500 bg-emerald-50/50 shadow-sm"
                         : "border-gray-200 hover:border-gray-300 bg-white"
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
-                        CARD
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
+                        SSL
                       </div>
-                      {paymentMethod === "credit_card" && (
+                      {paymentMethod === "sslcommerz" && (
                         <CheckCircle className="w-5 h-5 text-emerald-600" />
                       )}
                     </div>
                     <div>
-                      <h4 className="font-semibold text-gray-800 text-sm">Debit / Credit Card</h4>
-                      <p className="text-gray-500 text-xs mt-0.5">Visa, Mastercard, Amex</p>
-                    </div>
-                  </div>
-
-                  <div
-                    onClick={() => setPaymentMethod("paypal")}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
-                      paymentMethod === "paypal"
-                        ? "border-emerald-500 bg-emerald-50/40"
-                        : "border-gray-200 hover:border-gray-300 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="w-9 h-9 rounded-full bg-pink-100 text-pink-700 font-bold flex items-center justify-center text-xs">
-                        MFS
-                      </div>
-                      {paymentMethod === "paypal" && (
-                        <CheckCircle className="w-5 h-5 text-emerald-600" />
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-gray-800 text-sm">bKash / Nagad / MFS</h4>
-                      <p className="text-gray-500 text-xs mt-0.5">Instant mobile payment</p>
+                      <h4 className="font-bold text-gray-800 text-base">SSLCOMMERZ</h4>
+                      <p className="text-gray-500 text-xs mt-1">Cards, bKash, Nagad, Rocket, Net Banking</p>
                     </div>
                   </div>
                 </div>
 
-                {paymentMethod !== "cash_on_delivery" && (
-                  <p className="text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-lg mt-3 flex items-center gap-1.5">
-                    <CheckCircle className="w-4 h-4 flex-shrink-0" />
-                    Online payment selected. Your transaction will be processed securely.
+                {paymentMethod === "sslcommerz" ? (
+                  <p className="text-xs text-blue-700 bg-blue-50 border border-blue-200 p-3 rounded-xl mt-4 flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 flex-shrink-0 text-blue-600" />
+                    You will be securely redirected to SSLCOMMERZ gateway to complete your payment with cards, mobile banking (bKash/Nagad) or net banking.
+                  </p>
+                ) : (
+                  <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 p-3 rounded-xl mt-4 flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+                    Cash on Delivery selected. You will pay in cash upon receiving your order.
                   </p>
                 )}
               </div>
@@ -939,7 +963,7 @@ export default function CheckoutClient() {
                 </div>
 
                 <button
-                  onClick={() => setShowConfirm(true)}
+                  onClick={handlePlaceOrderClick}
                   disabled={
                     placingOrder ||
                     (isGuest
@@ -955,7 +979,13 @@ export default function CheckoutClient() {
                       : "bg-emerald-600 hover:bg-emerald-700 hover:shadow-emerald-200"
                   }`}
                 >
-                  {placingOrder ? "Placing Order..." : isGuest ? "Place Guest Order" : "Place Order"}
+                  {placingOrder
+                    ? (paymentMethod === "sslcommerz" ? "Connecting to SSLCOMMERZ..." : "Placing Order...")
+                    : paymentMethod === "sslcommerz"
+                    ? `Pay ৳${total.toFixed(2)} via SSLCOMMERZ`
+                    : isGuest
+                    ? "Place Guest Order (COD)"
+                    : "Place Order (COD)"}
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
@@ -963,12 +993,17 @@ export default function CheckoutClient() {
           </div>
 
           {showConfirm && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-              <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+              <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-gray-100">
                 <h3 className="text-lg font-bold text-gray-900">Confirm Order Placement</h3>
                 <p className="text-sm text-gray-600">
-                  Are you sure you want to place this order of ৳{total.toFixed(2)} with {paymentMethod.replace(/_/g, " ")}?
+                  Are you sure you want to place this order of <strong className="text-emerald-700">৳{total.toFixed(2)}</strong> with <strong>Cash on Delivery</strong>?
                 </p>
+                <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-100 text-xs text-emerald-800 space-y-1">
+                  <p>• Delivery Address: <strong>{selectedAddress?.street || newAddress.street}, {selectedAddress?.city || newAddress.city}</strong></p>
+                  <p>• Payment Method: <strong>Cash on Delivery</strong></p>
+                  <p>• Total Amount: <strong>৳{total.toFixed(2)}</strong></p>
+                </div>
                 <div className="flex justify-end gap-3 pt-2">
                   <button
                     onClick={() => setShowConfirm(false)}
@@ -981,7 +1016,7 @@ export default function CheckoutClient() {
                     disabled={placingOrder}
                     className="px-5 py-2 text-sm font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
                   >
-                    Confirm & Place Order
+                    {placingOrder ? "Placing..." : "Confirm & Place Order"}
                   </button>
                 </div>
               </div>
