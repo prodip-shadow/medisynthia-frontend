@@ -8,8 +8,7 @@ import toast from "react-hot-toast";
 import axiosClient from "@/api/axiosClient";
 import { setupTokenRefresh, clearTokenRefresh } from "@/utils/tokenManager";
 import { useAuth } from "@/context/AuthContext";
-import { auth, googleProvider } from "@/firebase";
-import { signInWithPopup } from "firebase/auth";
+import { getGoogleAuthCode } from "@/utils/googleOAuth";
 
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -187,16 +186,9 @@ export default function LoginClient() {
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const googleUser = result.user;
-      const idToken = await googleUser.getIdToken();
+      const code = await getGoogleAuthCode();
 
-      const res = await axiosClient.post("/user/google-auth", {
-        idToken,
-        name: googleUser.displayName || googleUser.email?.split("@")[0] || "User",
-        email: googleUser.email,
-        photoURL: googleUser.photoURL || null,
-      });
+      const res = await axiosClient.post("/user/google-auth", { code });
 
       if (!res.data.success) {
         toast.error(res.data.message || "Google authentication failed!");
@@ -215,9 +207,9 @@ export default function LoginClient() {
       login({
         accessToken,
         refreshToken,
-        email: googleUser.email,
-        username: backendUser?.username || googleUser.displayName,
-        photoURL: backendUser?.photoURL || googleUser.photoURL,
+        email: backendUser?.email,
+        username: backendUser?.username,
+        photoURL: backendUser?.photoURL,
         _id: backendUser?.id || backendUser?._id,
         role: backendUser?.role,
       });
@@ -239,10 +231,8 @@ export default function LoginClient() {
       handlePostLoginRedirect(backendUser);
     } catch (err) {
       console.error("Google sign-in error:", err);
-      if (err.code === "auth/popup-closed-by-user") {
+      if (err.code === "popup_closed" || err.code === "access_denied") {
         toast.error("Google login popup was closed");
-      } else if (err.code === "auth/cancelled-popup-request") {
-        // cancelled
       } else {
         const errorMsg =
           err.response?.data?.message || err.message || "Google login failed!";
