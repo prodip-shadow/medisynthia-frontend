@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { io } from "socket.io-client";
-import { Send, X, User, RefreshCw, MessageCircle, Wifi } from "lucide-react";
-import { chatApi } from "../api/axiosClient";
+import { Send, X, User, RefreshCw, MessageCircle, Wifi, Paperclip, File, ExternalLink } from "lucide-react";
+import axiosClient, { chatApi } from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 
 const STORAGE_KEY = "medisynthia_chat_messages";
@@ -17,11 +17,13 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   const [isConnected, setIsConnected] = useState(false);
   const [isAdminOnline, setIsAdminOnline] = useState(false);
   const [sending, setSending] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [offlineQueue, setOfflineQueue] = useState([]);
   const [unreadMessages, setUnreadMessages] = useState([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
   const shownToastIdsRef = useRef(new Set());
   const hasLoadedUnreadRef = useRef(false);
   const initialUnreadCountRef = useRef(null);
@@ -486,6 +488,41 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     return groups;
   }, {});
 
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!userId) {
+      toast.error("Please login to send files");
+      return;
+    }
+
+    setUploadingFile(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("senderId", userId);
+      formData.append("receiverId", adminId || "admin");
+      formData.append("senderType", "user");
+      if (newMessage.trim()) formData.append("message", newMessage.trim());
+
+      const res = await axiosClient.post("/upload", formData);
+      const json = res.data;
+      if (json?.success && json?.data) {
+        setMessages((prev) => [...prev, json.data]);
+        setNewMessage("");
+        toast.success("File sent!");
+      } else {
+        toast.error(json?.error || json?.message || "Failed to send file");
+      }
+    } catch (err) {
+      console.error("File upload error:", err);
+      toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to send file");
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   if (!token || !userId) {
@@ -629,6 +666,38 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                             : "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-br-sm shadow-lg shadow-emerald-500/20"
                           : "bg-white text-gray-800 rounded-bl-sm shadow-lg border border-gray-100"
                         }`}>
+                        {msg.fileUrl && (() => {
+                          const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
+                          const fullUrl = msg.fileUrl.startsWith("http") ? msg.fileUrl : `${BACKEND_URL}${msg.fileUrl}`;
+                          const isImg = msg.fileType?.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(msg.fileUrl);
+                          return isImg ? (
+                            <a href={fullUrl} target="_blank" rel="noopener noreferrer" className="block mb-1.5">
+                              <img
+                                src={fullUrl}
+                                alt={msg.fileName || "Attachment"}
+                                className="max-w-full max-h-56 rounded-xl object-cover border border-black/10 hover:opacity-95 transition"
+                              />
+                            </a>
+                          ) : (
+                            <a
+                              href={fullUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`flex items-center gap-2.5 p-2 rounded-xl mb-1.5 transition ${isUser ? "bg-white/15 hover:bg-white/25" : "bg-gray-50 hover:bg-gray-100 border border-gray-200"}`}
+                            >
+                              <File className="w-5 h-5 shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium truncate">{msg.fileName || "Document"}</p>
+                                {msg.fileSize && (
+                                  <p className={`text-[10px] ${isUser ? "text-emerald-100" : "text-gray-400"}`}>
+                                    {Math.round(msg.fileSize / 1024)}KB
+                                  </p>
+                                )}
+                              </div>
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                            </a>
+                          );
+                        })()}
                         {msg.message && <p className="text-sm leading-relaxed">{msg.message}</p>}
 
                         <div className={`flex items-center gap-2 mt-1.5 ${isUser ? "justify-end" : "justify-start"}`}>
@@ -652,8 +721,28 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={sendMessage} className="p-4 bg-white border-t border-gray-100">
+      <form onSubmit={sendMessage} className="p-3 sm:p-4 bg-white border-t border-gray-100">
         <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,.pdf,.doc,.docx,.txt"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={uploadingFile}
+            onClick={() => fileInputRef.current?.click()}
+            title="Attach image or document"
+            className="p-2.5 rounded-full text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 transition disabled:opacity-50"
+          >
+            {uploadingFile ? (
+              <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Paperclip className="w-5 h-5" />
+            )}
+          </button>
           <div className="flex-1 relative">
             <input
               type="text"

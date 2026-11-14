@@ -8,17 +8,15 @@ import ProductCard from "@/components/ProductCard";
 import { toast } from "react-hot-toast";
 import {
   ChevronRight,
-  Home,
-  SlidersHorizontal,
   ChevronLeft,
   ArrowUpDown,
-  CheckCircle2,
   Package,
-  Layers,
-  Sparkles,
+  Filter,
+  X,
 } from "lucide-react";
 import { trackCategoryView } from "@/utils/interestTracker";
 
+const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 const ITEMS_PER_PAGE = 20;
 
 export default function CategoryDetailsClient({ categorySlug, subcategorySlug }) {
@@ -187,134 +185,139 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
   }, [categorySlug, subcategorySlug, sortBy, inStockOnly]);
 
   return (
-    <div className="pt-[var(--navbar-height)] min-h-screen bg-gray-50 pb-16">
-      {/* Category Hero Banner */}
-      <div className="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white py-8 sm:py-12 px-4 sm:px-6 lg:px-8 shadow-sm">
-        <div className="max-w-7xl mx-auto">
-          {/* Breadcrumb Navigation */}
-          <nav className="flex items-center gap-2 text-xs sm:text-sm text-emerald-100 mb-4 flex-wrap">
-            <Link href="/" className="hover:text-white flex items-center gap-1 transition">
-              <Home className="w-3.5 h-3.5" />
-              <span>Home</span>
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-emerald-300" />
-            <Link href="/products" className="hover:text-white transition">
-              Categories
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-emerald-300" />
-            {decodedSubcategory ? (
-              <>
-                <Link
-                  href={`/category/${encodeURIComponent(categorySlug)}`}
-                  className="hover:text-white capitalize transition"
-                >
-                  {decodedCategory}
-                </Link>
-                <ChevronRight className="w-3.5 h-3.5 text-emerald-300" />
-                <span className="text-white font-semibold capitalize">{decodedSubcategory}</span>
-              </>
-            ) : (
-              <span className="text-white font-semibold capitalize">{decodedCategory}</span>
-            )}
-          </nav>
+    <div className="min-h-screen bg-[#f8fafc] pb-16">
+      {/* Category Banner (matches Homepage Banner proportions, right below Navbar) */}
+      {currentCategoryObj?.bannerUrl && (
+        <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 pt-4">
+          <div className="relative w-full aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-2xl shadow-md border border-gray-100 bg-gray-50">
+            <img
+              src={
+                currentCategoryObj.bannerUrl.startsWith("http")
+                  ? currentCategoryObj.bannerUrl
+                  : `${BACKEND_URL}${currentCategoryObj.bannerUrl.startsWith("/") ? "" : "/"}${currentCategoryObj.bannerUrl}`
+              }
+              alt={decodedSubcategory || decodedCategory}
+              className="w-full h-full object-cover block"
+            />
+          </div>
+        </div>
+      )}
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-white/10 backdrop-blur-sm text-emerald-100">
-                  <Layers className="w-6 h-6" />
-                </span>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold capitalize">
-                  {decodedSubcategory || decodedCategory}
-                </h1>
-              </div>
-              <p className="text-emerald-100 text-xs sm:text-sm mt-2 max-w-xl">
-                Explore authentic medicines, medical equipment, and healthcare essentials verified by certified pharmacists.
-              </p>
+      <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 pt-5">
+        {/* Clean Category Header (matching reference layout) */}
+        <div className="mb-5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 capitalize">
+            {decodedSubcategory || decodedCategory}
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">
+            Products in {decodedSubcategory || decodedCategory} category
+          </p>
+
+          {/* Filter Chips & Controls Row */}
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 font-medium">
+                <Filter className="w-3.5 h-3.5 text-gray-400" />
+                Filters:
+              </span>
+
+              <button
+                type="button"
+                onClick={() => router.push("/products")}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-medium hover:bg-emerald-200 transition"
+                title="Remove category filter"
+              >
+                <span className="capitalize">Category: {decodedCategory}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+
+              {decodedSubcategory && (
+                <button
+                  type="button"
+                  onClick={() => router.push(`/category/${encodeURIComponent(categorySlug)}`)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-medium hover:bg-emerald-200 transition"
+                  title="Remove subcategory filter"
+                >
+                  <span className="capitalize">Subcategory: {decodedSubcategory}</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <Link
+                href="/products"
+                className="text-xs sm:text-sm font-medium text-red-500 hover:text-red-600 ml-1 transition"
+              >
+                Clear all
+              </Link>
             </div>
 
-            <div className="flex items-center gap-2 self-start md:self-auto bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20 text-xs sm:text-sm">
-              <Package className="w-4 h-4 text-emerald-200" />
-              <span>
-                <strong>{filteredProducts.length}</strong> Products Found
-              </span>
+            <div className="flex items-center gap-3 flex-wrap">
+              <label className="flex items-center gap-1.5 cursor-pointer select-none text-xs sm:text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={inStockOnly}
+                  onChange={(e) => setInStockOnly(e.target.checked)}
+                  className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span>In-Stock Only</span>
+              </label>
+
+              <div className="flex items-center gap-1.5">
+                <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="text-xs sm:text-sm bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-700 cursor-pointer"
+                >
+                  <option value="default">Default</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="discount">Biggest Discount</option>
+                  <option value="name">Product Name (A-Z)</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          {/* Subcategory Pill Filters */}
+          {/* Subcategory Pills (if any) */}
           {subcategories.length > 0 && (
-            <div className="mt-6 pt-6 border-t border-white/15">
-              <p className="text-xs font-semibold text-emerald-100 uppercase tracking-wider mb-2.5">
-                Subcategories in {decodedCategory}:
-              </p>
-              <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
-                <Link
-                  href={`/category/${encodeURIComponent(categorySlug)}`}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition shadow-sm ${
-                    !decodedSubcategory
-                      ? "bg-white text-emerald-800 font-bold shadow-md"
-                      : "bg-white/15 text-white hover:bg-white/25"
-                  }`}
-                >
-                  All {decodedCategory}
-                </Link>
-                {subcategories.map((sub) => {
-                  const isActive =
-                    decodedSubcategory.toLowerCase().trim() === sub.name?.toLowerCase().trim();
-                  return (
-                    <Link
-                      key={sub._id}
-                      href={`/category/${encodeURIComponent(categorySlug)}/${encodeURIComponent(
-                        sub.name
-                      )}`}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition shadow-sm ${
-                        isActive
-                          ? "bg-white text-emerald-800 font-bold shadow-md"
-                          : "bg-white/15 text-white hover:bg-white/25"
-                      }`}
-                    >
-                      {sub.name}
-                    </Link>
-                  );
-                })}
-              </div>
+            <div className="mt-3 flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
+              <Link
+                href={`/category/${encodeURIComponent(categorySlug)}`}
+                className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                  !decodedSubcategory
+                    ? "bg-emerald-600 text-white border-emerald-600"
+                    : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300"
+                }`}
+              >
+                All {decodedCategory}
+              </Link>
+              {subcategories.map((sub) => {
+                const isActive =
+                  decodedSubcategory.toLowerCase().trim() === sub.name?.toLowerCase().trim();
+                return (
+                  <Link
+                    key={sub._id}
+                    href={`/category/${encodeURIComponent(categorySlug)}/${encodeURIComponent(
+                      sub.name
+                    )}`}
+                    className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                      isActive
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300"
+                    }`}
+                  >
+                    {sub.name}
+                  </Link>
+                );
+              })}
             </div>
           )}
-        </div>
-      </div>
 
-      {/* Main Products Grid & Toolbar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        {/* Filter / Sort Control Bar */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm text-gray-700">
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
-                className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer"
-              />
-              <span className="font-medium">In-Stock Only</span>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <span className="text-xs text-gray-500 flex items-center gap-1">
-              <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" /> Sort:
-            </span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-700 cursor-pointer"
-            >
-              <option value="default">Default / Recommended</option>
-              <option value="price-low">Price: Low to High</option>
-              <option value="price-high">Price: High to Low</option>
-              <option value="discount">Biggest Discount</option>
-              <option value="name">Product Name (A-Z)</option>
-            </select>
-          </div>
+          {/* Product Count */}
+          <p className="text-xs sm:text-sm text-gray-500 mt-4">
+            Showing {paginatedProducts.length} of {sortedProducts.length} products
+          </p>
         </div>
 
         {/* Product Cards Grid */}
@@ -341,7 +344,7 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {paginatedProducts.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}

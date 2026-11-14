@@ -1,17 +1,22 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from "react";
-import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import axiosClient from "@/api/axiosClient";
 import PrivateRoute from "@/components/PrivateRoute";
+import { toast } from "react-hot-toast";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
 export default function CartClient() {
   const { cart, updateQuantity, removeFromCart, clearCart, fetchCart } = useCart();
   const [selected, setSelected] = useState(new Set());
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -30,7 +35,47 @@ export default function CartClient() {
   );
 
   const shipping = selected.size > 0 ? 120 : (cart.length > 0 ? 120 : 0);
-  const total = selected.size > 0 ? +(subtotal + shipping).toFixed(2) : 0;
+  const total = selected.size > 0 ? Math.max(0, +(subtotal + shipping - couponDiscount).toFixed(2)) : 0;
+
+  const handleApplyCoupon = async (e) => {
+    e.preventDefault();
+    if (!couponCode.trim()) {
+      toast.error("Please enter a coupon code");
+      return;
+    }
+    try {
+      setApplyingCoupon(true);
+      const res = await axiosClient.post("/cart/apply-coupon", {
+        code: couponCode.trim(),
+      });
+      if (res.data?.success) {
+        setAppliedCoupon(res.data.appliedCoupon);
+        setCouponDiscount(Number(res.data.discountAmount || 0));
+        toast.success(res.data.message || "Coupon applied!");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to apply coupon");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    try {
+      setApplyingCoupon(true);
+      const res = await axiosClient.delete("/cart/remove-coupon");
+      if (res.data?.success) {
+        setAppliedCoupon(null);
+        setCouponDiscount(0);
+        setCouponCode("");
+        toast.success(res.data.message || "Coupon removed");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to remove coupon");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const toggleSelected = (itemId) => {
     setSelected(prev => {
@@ -294,7 +339,52 @@ export default function CartClient() {
                     <span>Delivery charge</span>
                     <span className="font-medium text-gray-800">৳{shipping.toFixed(2)}</span>
                   </div>
+                  {couponDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-medium">
+                      <span>Coupon ({appliedCoupon?.code})</span>
+                      <span>-৳{couponDiscount.toFixed(2)}</span>
+                    </div>
+                  )}
                 </div>
+
+                {/* Cart Coupon Box */}
+                {cart.length > 0 && (
+                  <div className="py-3 border-b">
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs">
+                        <span className="font-semibold text-emerald-800 flex items-center gap-1.5">
+                          <Tag className="w-3.5 h-3.5" /> {appliedCoupon.code} applied
+                        </span>
+                        <button
+                          type="button"
+                          disabled={applyingCoupon}
+                          onClick={handleRemoveCoupon}
+                          className="text-red-500 hover:text-red-700 p-0.5"
+                          title="Remove coupon"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value)}
+                          placeholder="Coupon code"
+                          className="flex-1 px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                        <button
+                          type="submit"
+                          disabled={applyingCoupon}
+                          className="px-3 py-2 bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold rounded-lg transition disabled:opacity-50"
+                        >
+                          {applyingCoupon ? "..." : "Apply"}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex justify-between items-center py-4">
                   <span className="text-base font-semibold text-gray-800">Total</span>

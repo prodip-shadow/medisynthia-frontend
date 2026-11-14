@@ -5,6 +5,7 @@ import Link from "next/link";
 import axiosClient from "@/api/axiosClient";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import {
   Building2,
   Store,
@@ -57,6 +58,8 @@ export default function RetailerDashboardClient() {
   // Search & Filter
   const [feedSearch, setFeedSearch] = useState("");
   const [feedUrgency, setFeedUrgency] = useState("all");
+  const [feedTargetFilter, setFeedTargetFilter] = useState("all");
+  const [myReqTargetFilter, setMyReqTargetFilter] = useState("all");
 
   // Selected Challan for Modal View
   const [selectedChallan, setSelectedChallan] = useState(null);
@@ -81,6 +84,7 @@ export default function RetailerDashboardClient() {
     },
   ]);
   const [createReqNotes, setCreateReqNotes] = useState("");
+  const [createReqTargetType, setCreateReqTargetType] = useState("store_owner");
   const [submittingCreateReq, setSubmittingCreateReq] = useState(false);
 
   // Edit Requisition Modal State
@@ -305,6 +309,7 @@ export default function RetailerDashboardClient() {
     setSubmittingCreateReq(true);
     try {
       const res = await axiosClient.post("/requisition/create", {
+        targetType: createReqTargetType,
         items: createReqItems,
         notes: createReqNotes,
       });
@@ -435,13 +440,31 @@ export default function RetailerDashboardClient() {
       ? `This requisition has ${reqItem.fulfillments.length} fulfilled challan(s). Cancelling it will close the requisition while preserving existing challans. Do you want to cancel?`
       : `Are you sure you want to delete requisition ${reqItem.requisitionId}? This action cannot be undone.`;
 
-    if (!window.confirm(confirmMessage)) return;
+    const result = await Swal.fire({
+      title: hasFulfillments ? "Cancel Requisition?" : "Delete Requisition?",
+      text: confirmMessage,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#6b7280",
+      confirmButtonText: hasFulfillments ? "Yes, Cancel" : "Yes, Delete",
+      cancelButtonText: "Keep It",
+    });
+
+    if (!result.isConfirmed) return;
 
     setDeletingRequisitionId(reqItem._id);
     try {
       const res = await axiosClient.delete(`/requisition/${reqItem._id}`);
       if (res.data?.success) {
-        toast.success(res.data.message || "Requisition removed successfully!");
+        await Swal.fire({
+          title: hasFulfillments ? "Cancelled!" : "Deleted!",
+          text: res.data.message || "Requisition removed successfully!",
+          icon: "success",
+          confirmButtonColor: "#10b981",
+          timer: 1800,
+          showConfirmButton: false,
+        });
         fetchMyRequisitions();
         fetchOpenFeed();
       }
@@ -486,7 +509,7 @@ export default function RetailerDashboardClient() {
       });
 
       if (res.data?.success) {
-        toast.success(res.data.message || "Medicines fulfilled and Challan generated!");
+        toast.success(res.data.message || "Medicines fulfilled and Invoice generated!");
         setFulfillingRequisition(null);
         fetchOpenFeed();
         fetchMyRequisitions();
@@ -523,7 +546,7 @@ export default function RetailerDashboardClient() {
         deliveryStatus: newStatus,
       });
       if (res.data?.success) {
-        toast.success(`Challan #${challanNumber} status updated to ${newStatus}!`);
+        toast.success(`Invoice #${String(challanNumber).replace(/^CHAL-/i, "INV-")} status updated to ${newStatus}!`);
         fetchMyRequisitions();
         if (selectedChallan && selectedChallan.challan?.challanNumber === challanNumber) {
           setSelectedChallan({
@@ -659,11 +682,30 @@ export default function RetailerDashboardClient() {
 
   // Delete Product
   const handleDeleteProduct = async (id) => {
-    if (!window.confirm("Are you sure you want to remove this product from your store?")) return;
+    const result = await Swal.fire({
+      title: "Remove Product?",
+      text: "Are you sure you want to remove this product from your store?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#6b7280",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    });
+
+    if (!result.isConfirmed) return;
+
     try {
       const res = await axiosClient.delete(`/store-owner-product/delete/${id}`);
       if (res.data?.success) {
-        toast.success("Product removed from store");
+        await Swal.fire({
+          title: "Deleted!",
+          text: "Product removed from your store.",
+          icon: "success",
+          confirmButtonColor: "#10b981",
+          timer: 1800,
+          showConfirmButton: false,
+        });
         fetchMyProducts();
       }
     } catch (err) {
@@ -704,7 +746,15 @@ export default function RetailerDashboardClient() {
       );
     const matchesUrgency =
       feedUrgency === "all" || (item.items || []).some((it) => it.urgency === feedUrgency);
-    return matchesSearch && matchesUrgency;
+    const effectiveTarget = item.targetType || "store_owner";
+    const matchesTarget = feedTargetFilter === "all" || effectiveTarget === feedTargetFilter;
+    return matchesSearch && matchesUrgency && matchesTarget;
+  });
+
+  const filteredMyRequisitions = myRequisitions.filter((req) => {
+    if (myReqTargetFilter === "all") return true;
+    const effectiveTarget = req.targetType || "store_owner";
+    return effectiveTarget === myReqTargetFilter;
   });
 
   // ================= RENDER GUARDS =================
@@ -1066,7 +1116,7 @@ export default function RetailerDashboardClient() {
 
             <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase">Challan History</p>
+                <p className="text-xs font-semibold text-gray-500 uppercase">Invoice History</p>
                 <p className="text-2xl font-black text-gray-900 mt-1">
                   {myRequisitions.reduce((acc, r) => acc + (r.fulfillments?.length || 0), 0)}
                 </p>
@@ -1187,27 +1237,47 @@ export default function RetailerDashboardClient() {
       {/* ================= TAB 2: MY REQUISITIONS ================= */}
       {activeTab === "my-requests" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <FileText className="w-5 h-5 text-emerald-600" />
               My Medicine Requisitions
             </h2>
-            <button
-              onClick={fetchMyRequisitions}
-              disabled={loadingRequests}
-              className="p-2 hover:bg-white rounded-lg text-gray-600 border border-gray-200 transition"
-              title="Refresh"
-            >
-              <RefreshCw className={`w-4 h-4 ${loadingRequests ? "animate-spin" : ""}`} />
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: "all", label: "All" },
+                { id: "retailer", label: "Retailer → Retailer" },
+                { id: "store_owner", label: "Retailer → Store Owner" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setMyReqTargetFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    myReqTargetFilter === opt.id
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+              <button
+                onClick={fetchMyRequisitions}
+                disabled={loadingRequests}
+                className="p-2 hover:bg-white rounded-lg text-gray-600 border border-gray-200 transition"
+                title="Refresh"
+              >
+                <RefreshCw className={`w-4 h-4 ${loadingRequests ? "animate-spin" : ""}`} />
+              </button>
+            </div>
           </div>
 
           {loadingRequests ? (
             <div className="text-center py-12 text-gray-500">Loading requisitions...</div>
-          ) : myRequisitions.length === 0 ? (
+          ) : filteredMyRequisitions.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-500">
               <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="font-semibold text-gray-700">No requisitions created yet</p>
+              <p className="font-semibold text-gray-700">No requisitions found</p>
               <p className="text-xs text-gray-500 mt-1">Need medicines for your store? Broadcast a requisition to the network.</p>
               <button
                 onClick={() => setActiveTab("new-request")}
@@ -1218,12 +1288,21 @@ export default function RetailerDashboardClient() {
             </div>
           ) : (
             <div className="space-y-4">
-              {myRequisitions.map((req) => (
+              {filteredMyRequisitions.map((req) => (
                 <div key={req._id} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono font-bold text-sm text-gray-900">{req.requisitionId}</span>
+                        <span
+                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                            req.targetType === "retailer"
+                              ? "bg-purple-100 text-purple-800"
+                              : "bg-teal-100 text-teal-800"
+                          }`}
+                        >
+                          {req.targetType === "retailer" ? "Retailer → Retailer" : "Retailer → Store Owner"}
+                        </span>
                         <span
                           className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                             req.status === "fulfilled"
@@ -1334,7 +1413,7 @@ export default function RetailerDashboardClient() {
                     <div className="pt-3 border-t border-gray-100">
                       <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <CheckCircle className="w-4 h-4 text-emerald-600" />
-                        Supplied Challans ({req.fulfillments.length})
+                        Supplied Invoices ({req.fulfillments.length})
                       </h4>
                       <div className="space-y-2">
                         {req.fulfillments.map((ful) => (
@@ -1348,7 +1427,7 @@ export default function RetailerDashboardClient() {
                                   Supplied by: {ful.supplyingStore?.storeName || "Pharmacy Partner"}
                                 </span>
                                 <span className="font-mono text-emerald-800 font-bold bg-white px-2 py-0.5 rounded border border-emerald-200">
-                                  #{ful.challanNumber}
+                                  #{String(ful.challanNumber || "").replace(/^CHAL-/i, "INV-")}
                                 </span>
                               </div>
                               <p className="text-gray-600 mt-0.5">
@@ -1365,7 +1444,7 @@ export default function RetailerDashboardClient() {
                                 className="px-3 py-1.5 bg-white hover:bg-gray-50 border border-emerald-200 text-emerald-800 font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition"
                               >
                                 <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                                View Challan
+                                View Invoice
                               </button>
 
                               {ful.deliveryStatus !== "received" && (
@@ -1404,6 +1483,54 @@ export default function RetailerDashboardClient() {
           </div>
 
           <form onSubmit={handleCreateRequisitionSubmit} className="space-y-6">
+            {/* Separate Request Type Selector */}
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-2">
+                Select Medicine Request Type *
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setCreateReqTargetType("retailer")}
+                  className={`p-4 rounded-xl border-2 text-left transition ${
+                    createReqTargetType === "retailer"
+                      ? "border-purple-600 bg-purple-50/70 shadow-sm"
+                      : "border-gray-200 hover:border-purple-300 bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-sm text-gray-900">Retailer → Retailer</span>
+                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${createReqTargetType === "retailer" ? "border-purple-600" : "border-gray-300"}`}>
+                      {createReqTargetType === "retailer" && <span className="w-2 h-2 rounded-full bg-purple-600" />}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Request medicines directly from other verified Retailers.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCreateReqTargetType("store_owner")}
+                  className={`p-4 rounded-xl border-2 text-left transition ${
+                    createReqTargetType === "store_owner"
+                      ? "border-emerald-600 bg-emerald-50/70 shadow-sm"
+                      : "border-gray-200 hover:border-emerald-300 bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-sm text-gray-900">Retailer → Store Owner</span>
+                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${createReqTargetType === "store_owner" ? "border-emerald-600" : "border-gray-300"}`}>
+                      {createReqTargetType === "store_owner" && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Request medicines from verified Store Owners / Pharmacies.
+                  </p>
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-4">
               {createReqItems.map((item, index) => (
                 <div key={index} className="p-4 rounded-xl border border-gray-200 bg-gray-50/50 space-y-3 relative">
@@ -1543,11 +1670,29 @@ export default function RetailerDashboardClient() {
                 Pharmacy Exchange Market Feed
               </h2>
               <p className="text-xs text-gray-500">
-                Browse open medicine requisitions from other pharmacies. Supply medicines from your store stock and generate automated Challans.
+                Browse open medicine requisitions from other pharmacies. Supply medicines from your store stock and generate automated Invoices.
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: "all", label: "All" },
+                { id: "retailer", label: "Retailer → Retailer" },
+                { id: "store_owner", label: "Retailer → Store Owner" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setFeedTargetFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    feedTargetFilter === opt.id
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
               <input
                 type="text"
                 placeholder="Search medicine or store..."
@@ -1600,9 +1745,20 @@ export default function RetailerDashboardClient() {
                         </p>
                       </div>
 
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-700">
-                        {req.requisitionId}
-                      </span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-700">
+                          {req.requisitionId}
+                        </span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                            req.targetType === "retailer"
+                              ? "bg-purple-100 text-purple-800"
+                              : "bg-teal-100 text-teal-800"
+                          }`}
+                        >
+                          {req.targetType === "retailer" ? "Retailer → Retailer" : "Retailer → Store Owner"}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Items requested summary */}
@@ -1956,7 +2112,7 @@ export default function RetailerDashboardClient() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Challan Notes / Remarks (Optional)</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Invoice Notes / Remarks (Optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. Dispatched via courier or rider express"
@@ -1988,7 +2144,7 @@ export default function RetailerDashboardClient() {
                     disabled={submittingFulfillment}
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow flex items-center gap-1.5"
                   >
-                    {submittingFulfillment ? "Generating Challan..." : "Confirm & Issue Challan"}
+                    {submittingFulfillment ? "Generating Invoice..." : "Confirm & Issue Invoice"}
                   </button>
                 </div>
               </div>
@@ -1997,149 +2153,180 @@ export default function RetailerDashboardClient() {
         </div>
       )}
 
-      {/* ================= MODAL: DIGITAL CHALLAN VIEWER ================= */}
+      {/* ================= MODAL: DIGITAL INVOICE VIEWER (A4) ================= */}
       {selectedChallan && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[95vh] overflow-y-auto border border-gray-200">
-            {/* Header */}
-            <div className="flex items-start justify-between border-b pb-4">
-              <div>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div
+            id="b2b-a4-invoice"
+            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-10 space-y-8 max-h-[95vh] overflow-y-auto border border-gray-200 flex flex-col justify-between"
+          >
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex items-start justify-between border-b-2 border-emerald-600 pb-5">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-800">
+                      MediSynthia
+                    </span>
+                    <span className="text-xs uppercase font-bold tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-md">
+                      B2B Pharmacy Invoice
+                    </span>
+                  </div>
+                  <p className="font-mono font-bold text-lg sm:text-xl text-gray-900 mt-2">
+                    Invoice #{String(selectedChallan.challan?.challanNumber || "").replace(/^CHAL-/i, "INV-")}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-0.5">
+                    Issued on: {new Date(selectedChallan.challan?.createdAt || Date.now()).toLocaleDateString()}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 print:hidden">
+                  <button
+                    onClick={() => {
+                      document.body.classList.add("printing-b2b-invoice");
+                      window.print();
+                      setTimeout(() => {
+                        document.body.classList.remove("printing-b2b-invoice");
+                      }, 500);
+                    }}
+                    className="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-bold flex items-center gap-1.5 shadow-sm"
+                    title="Print A4 Invoice"
+                  >
+                    <Printer className="w-4 h-4" />
+                    Print A4
+                  </button>
+                  <button
+                    onClick={() => setSelectedChallan(null)}
+                    className="p-2 text-gray-400 hover:text-gray-700 rounded-lg"
+                    title="Close"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* From & To Stores Grid */}
+              {(() => {
+                const supplying = selectedChallan.challan?.supplyingStore || selectedChallan.supplyingStore;
+                const requesting = selectedChallan.challan?.requestingStore || selectedChallan.requestingStore;
+                const formatAddr = (addr) => {
+                  if (!addr) return null;
+                  if (typeof addr === "string") return addr;
+                  return [addr.street, addr.city, addr.state, addr.country].filter(Boolean).join(", ");
+                };
+
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm bg-gray-50 p-5 sm:p-6 rounded-xl border border-gray-200">
+                    <div>
+                      <span className="text-xs uppercase font-bold text-emerald-700 block mb-1">
+                        Supplied By (Issuing Store):
+                      </span>
+                      <p className="font-bold text-gray-900 text-base">
+                        {supplying?.storeName || selectedChallan.challan?.supplyingStoreName || "Pharmacy Partner"}
+                      </p>
+                      <p className="text-gray-700 mt-1">Owner: {supplying?.ownerName || "Platform Administrator"}</p>
+                      <p className="text-gray-700">Phone: {supplying?.phone || "N/A"}</p>
+                      {supplying?.tradeLicenseNo && (
+                        <p className="text-gray-700">Trade Lic: {supplying.tradeLicenseNo}</p>
+                      )}
+                      {supplying?.drugLicenseNo && (
+                        <p className="text-gray-700">Drug Lic: {supplying.drugLicenseNo}</p>
+                      )}
+                      {formatAddr(supplying?.storeAddress) && (
+                        <p className="text-gray-600 text-xs mt-1.5">
+                          📍 {formatAddr(supplying.storeAddress)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-xs uppercase font-bold text-teal-700 block mb-1">
+                        Supplied To (Receiving Store):
+                      </span>
+                      <p className="font-bold text-gray-900 text-base">
+                        {requesting?.storeName || "Receiving Pharmacy"}
+                      </p>
+                      <p className="text-gray-700 mt-1">Owner: {requesting?.ownerName || "N/A"}</p>
+                      <p className="text-gray-700">Phone: {requesting?.phone || "N/A"}</p>
+                      {requesting?.tradeLicenseNo && (
+                        <p className="text-gray-700">Trade Lic: {requesting.tradeLicenseNo}</p>
+                      )}
+                      {requesting?.drugLicenseNo && (
+                        <p className="text-gray-700">Drug Lic: {requesting.drugLicenseNo}</p>
+                      )}
+                      {formatAddr(requesting?.storeAddress) && (
+                        <p className="text-gray-600 text-xs mt-1.5">
+                          📍 {formatAddr(requesting.storeAddress)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Items Table */}
+              <div className="border border-gray-200 rounded-xl overflow-hidden">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-gray-100 text-gray-700 uppercase font-bold text-xs border-b border-gray-200">
+                    <tr>
+                      <th className="p-3.5 w-12">#</th>
+                      <th className="p-3.5">Medicine</th>
+                      <th className="p-3.5">Qty Supplied</th>
+                      <th className="p-3.5">Unit Price</th>
+                      <th className="p-3.5 text-right">Total (৳)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 text-gray-800">
+                    {(selectedChallan.challan?.items || selectedChallan.fulfillment?.items)?.map((it, idx) => (
+                      <tr key={idx}>
+                        <td className="p-3.5 text-gray-500 font-mono">{idx + 1}</td>
+                        <td className="p-3.5 font-bold">{it.medicineName}</td>
+                        <td className="p-3.5 font-mono">{it.quantitySupplied}</td>
+                        <td className="p-3.5">৳{it.unitPrice}</td>
+                        <td className="p-3.5 font-bold text-right">৳{it.totalPrice}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 border-gray-300 font-bold text-base bg-emerald-50/50">
+                      <td colSpan={4} className="p-3.5 text-right text-gray-900">Grand Total:</td>
+                      <td className="p-3.5 text-right text-emerald-800 text-lg">
+                        ৳{(selectedChallan.challan?.totalAmount ?? selectedChallan.fulfillment?.totalAmount ?? 0).toFixed(2)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            {/* Status & A4 Signature Footer */}
+            <div className="space-y-8 pt-6 border-t border-gray-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-black tracking-tight text-emerald-800">MediSynthia</span>
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-gray-500">
-                    B2B Delivery Challan
+                  <span className="text-gray-500 font-medium">Delivery Status:</span>
+                  <span className="font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-3 py-1 rounded-md border border-emerald-200">
+                    {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus)?.replace(/_/g, " ") || "Delivered"}
                   </span>
                 </div>
-                <p className="font-mono font-bold text-base text-gray-900 mt-1">
-                  Challan #{selectedChallan.challan?.challanNumber}
-                </p>
-                <p className="text-xs text-gray-500">
-                  Issued on: {new Date(selectedChallan.challan?.createdAt || Date.now()).toLocaleDateString()}
-                </p>
+
+                {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus) !== "received" && (
+                  <button
+                    onClick={() => handleUpdateChallanStatus(selectedChallan.challan?.challanNumber || selectedChallan.fulfillment?.challanNumber, "received")}
+                    className="print:hidden px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow"
+                  >
+                    Confirm Goods Received
+                  </button>
+                )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="p-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm"
-                  title="Print Challan"
-                >
-                  <Printer className="w-4 h-4" />
-                  Print
-                </button>
-                <button
-                  onClick={() => setSelectedChallan(null)}
-                  className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* From & To Stores Grid */}
-            {(() => {
-              const supplying = selectedChallan.challan?.supplyingStore || selectedChallan.supplyingStore;
-              const requesting = selectedChallan.challan?.requestingStore || selectedChallan.requestingStore;
-              const formatAddr = (addr) => {
-                if (!addr) return null;
-                if (typeof addr === "string") return addr;
-                return [addr.street, addr.city, addr.state, addr.country].filter(Boolean).join(", ");
-              };
-
-              return (
-                <div className="grid grid-cols-2 gap-4 text-xs bg-gray-50 p-4 rounded-xl border border-gray-100">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-emerald-700 block">Supplied By (Issuing Store):</span>
-                    <p className="font-bold text-gray-900 mt-0.5 text-sm">
-                      {supplying?.storeName || selectedChallan.challan?.supplyingStoreName || "Pharmacy Partner"}
-                    </p>
-                    <p className="text-gray-600">Owner: {supplying?.ownerName || "Platform Administrator"}</p>
-                    <p className="text-gray-600">Phone: {supplying?.phone || "N/A"}</p>
-                    {supplying?.tradeLicenseNo && (
-                      <p className="text-gray-600">Trade Lic: {supplying.tradeLicenseNo}</p>
-                    )}
-                    {supplying?.drugLicenseNo && (
-                      <p className="text-gray-600">Drug Lic: {supplying.drugLicenseNo}</p>
-                    )}
-                    {formatAddr(supplying?.storeAddress) && (
-                      <p className="text-gray-500 text-[11px] mt-1">
-                        📍 {formatAddr(supplying.storeAddress)}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-teal-700 block">Supplied To (Receiving Store):</span>
-                    <p className="font-bold text-gray-900 mt-0.5 text-sm">
-                      {requesting?.storeName || "Receiving Pharmacy"}
-                    </p>
-                    <p className="text-gray-600">Owner: {requesting?.ownerName || "N/A"}</p>
-                    <p className="text-gray-600">Phone: {requesting?.phone || "N/A"}</p>
-                    {requesting?.tradeLicenseNo && (
-                      <p className="text-gray-600">Trade Lic: {requesting.tradeLicenseNo}</p>
-                    )}
-                    {requesting?.drugLicenseNo && (
-                      <p className="text-gray-600">Drug Lic: {requesting.drugLicenseNo}</p>
-                    )}
-                    {formatAddr(requesting?.storeAddress) && (
-                      <p className="text-gray-500 text-[11px] mt-1">
-                        📍 {formatAddr(requesting.storeAddress)}
-                      </p>
-                    )}
-                  </div>
+              <div className="grid grid-cols-2 gap-8 pt-8 text-xs text-gray-500">
+                <div className="border-t border-gray-300 pt-2 text-center">
+                  Authorized Signature (Issuing Store)
                 </div>
-              );
-            })()}
-
-            {/* Items Table */}
-            <div>
-              <table className="w-full text-xs text-left">
-                <thead className="bg-gray-100 text-gray-600 uppercase font-bold text-[10px]">
-                  <tr>
-                    <th className="p-2.5">Medicine</th>
-                    <th className="p-2.5">Qty Supplied</th>
-                    <th className="p-2.5">Unit Price</th>
-                    <th className="p-2.5 text-right">Total (৳)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200/70 text-gray-800">
-                  {(selectedChallan.challan?.items || selectedChallan.fulfillment?.items)?.map((it, idx) => (
-                    <tr key={idx}>
-                      <td className="p-2.5 font-bold">{it.medicineName}</td>
-                      <td className="p-2.5 font-mono">{it.quantitySupplied}</td>
-                      <td className="p-2.5">৳{it.unitPrice}</td>
-                      <td className="p-2.5 font-bold text-right">৳{it.totalPrice}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t-2 border-gray-300 font-bold text-xs bg-gray-50">
-                    <td colSpan={3} className="p-2.5 text-right">Grand Total:</td>
-                    <td className="p-2.5 text-right text-emerald-800">
-                      ৳{(selectedChallan.challan?.totalAmount ?? selectedChallan.fulfillment?.totalAmount ?? 0).toFixed(2)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            {/* Status Footer */}
-            <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-500">Delivery Status:</span>
-                <span className="font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-                  {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus)?.replace(/_/g, " ") || "Delivered"}
-                </span>
+                <div className="border-t border-gray-300 pt-2 text-center">
+                  Receiver Signature &amp; Stamp (Receiving Store)
+                </div>
               </div>
-
-              {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus) !== "received" && (
-                <button
-                  onClick={() => handleUpdateChallanStatus(selectedChallan.challan?.challanNumber || selectedChallan.fulfillment?.challanNumber, "received")}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow"
-                >
-                  Confirm Goods Received
-                </button>
-              )}
             </div>
           </div>
         </div>

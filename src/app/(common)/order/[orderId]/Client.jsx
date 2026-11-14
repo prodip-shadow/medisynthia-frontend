@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   ExternalLink,
   RefreshCw,
+  Eye,
+  Printer,
 } from "lucide-react";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
@@ -34,6 +36,10 @@ export default function OrderDetailsClient({ orderId }) {
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [invoiceHtml, setInvoiceHtml] = useState("");
+  const [loadingInvoice, setLoadingInvoice] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const [isAddressEditing, setIsAddressEditing] = useState(false);
   const [isItemsEditing, setIsItemsEditing] = useState(false);
@@ -293,9 +299,73 @@ export default function OrderDetailsClient({ orderId }) {
 
   const canEdit = order?.orderStatus?.toLowerCase() === "pending";
 
-  const handleDownloadInvoice = () => {
-    const url = `${BACKEND_URL}/order/orders/${orderId}/invoice?format=html`;
-    window.open(url, "_blank");
+  const fetchInvoiceHtml = async () => {
+    if (invoiceHtml) return invoiceHtml;
+    const res = await axiosClient.get(`/order/orders/${orderId}/invoice`);
+    const html = res.data?.invoiceHtml || "";
+    setInvoiceHtml(html);
+    return html;
+  };
+
+  const handleViewInvoice = async () => {
+    try {
+      setLoadingInvoice(true);
+      await fetchInvoiceHtml();
+      setShowInvoiceModal(true);
+    } catch (error) {
+      toast.error("Failed to load invoice preview");
+    } finally {
+      setLoadingInvoice(false);
+    }
+  };
+
+  const handleDownloadInvoice = async () => {
+    try {
+      setDownloadingPdf(true);
+      const html = await fetchInvoiceHtml();
+      if (!html) {
+        toast.error("Invoice content not available");
+        return;
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, "text/html");
+      const invoiceCard = doc.querySelector(".invoice-card") || doc.body;
+
+      // Render off-screen at exact A4 width so html2canvas captures crisp A4 proportions
+      const container = document.createElement("div");
+      container.style.position = "fixed";
+      container.style.left = "-9999px";
+      container.style.top = "0";
+      container.style.width = "210mm";
+      container.style.background = "#ffffff";
+      const styleEl = doc.querySelector("style");
+      if (styleEl) container.appendChild(styleEl.cloneNode(true));
+      container.appendChild(invoiceCard.cloneNode(true));
+      document.body.appendChild(container);
+
+      const html2pdf = (await import("html2pdf.js")).default;
+      const targetEl = container.querySelector(".invoice-card") || container;
+
+      await html2pdf()
+        .set({
+          margin: [8, 8, 8, 8],
+          filename: `Invoice-${orderId}.pdf`,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        })
+        .from(targetEl)
+        .save();
+
+      document.body.removeChild(container);
+      toast.success("Invoice PDF downloaded (A4)");
+    } catch (error) {
+      console.error("PDF generation failed:", error);
+      toast.error("Failed to download PDF invoice");
+    } finally {
+      setDownloadingPdf(false);
+    }
   };
 
   if (loading) {
@@ -379,12 +449,23 @@ export default function OrderDetailsClient({ orderId }) {
 
               <div className="flex items-center gap-2 flex-wrap">
                 <button
+                  onClick={handleViewInvoice}
+                  disabled={loadingInvoice}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg backdrop-blur-sm transition shadow-sm disabled:opacity-60"
+                  title="View A4 Invoice"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>{loadingInvoice ? "Loading..." : "View Invoice"}</span>
+                </button>
+
+                <button
                   onClick={handleDownloadInvoice}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg backdrop-blur-sm transition shadow-sm"
-                  title="Download Printable Invoice"
+                  disabled={downloadingPdf}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold rounded-lg transition shadow-sm disabled:opacity-60"
+                  title="Download A4 PDF Invoice"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Invoice</span>
+                  <span>{downloadingPdf ? "Generating PDF..." : "Download PDF"}</span>
                 </button>
 
                 {canEdit && (
@@ -893,6 +974,59 @@ export default function OrderDetailsClient({ orderId }) {
               </div>
             </div>
           </div>
+
+          {showInvoiceModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6 backdrop-blur-sm">
+              <div className="bg-gray-100 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-white border-b border-gray-200">
+                  <div className="flex items-center gap-2">
+                    <Eye className="w-5 h-5 text-emerald-600" />
+                    <h3 className="font-bold text-gray-800 text-sm sm:text-base">
+                      Invoice Preview (A4) — #{order.orderId}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        const iframe = document.getElementById("a4-invoice-iframe");
+                        if (iframe?.contentWindow) {
+                          iframe.contentWindow.focus();
+                          iframe.contentWindow.print();
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
+                    >
+                      <Printer className="w-4 h-4" />
+                      Print A4
+                    </button>
+                    <button
+                      onClick={handleDownloadInvoice}
+                      disabled={downloadingPdf}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition disabled:opacity-60"
+                    >
+                      <Download className="w-4 h-4" />
+                      {downloadingPdf ? "Generating..." : "Download PDF"}
+                    </button>
+                    <button
+                      onClick={() => setShowInvoiceModal(false)}
+                      className="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition"
+                      aria-label="Close invoice preview"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-auto p-3 sm:p-6 flex justify-center">
+                  <iframe
+                    id="a4-invoice-iframe"
+                    title={`Invoice ${order.orderId}`}
+                    srcDoc={invoiceHtml}
+                    className="w-[210mm] min-h-[297mm] bg-white shadow-lg border border-gray-200 rounded"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           {showCancelModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">

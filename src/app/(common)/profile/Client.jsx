@@ -875,7 +875,7 @@ function NotificationsSection() {
 export default function ProfileClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { logout } = useAuth();
+  const { logout, isRetailer } = useAuth();
   const fileInputRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
@@ -1327,15 +1327,17 @@ export default function ProfileClient() {
                   </div>
                 ))}
 
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-emerald-100 transition font-semibold"
-                title="Pharmacy Retailer Portal"
-              >
+              {user?.role !== "user" && (isRetailer || user?.role === "retailer") && (
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-emerald-100 transition font-semibold"
+                  title="Pharmacy Retailer Portal"
+                >
 
-                <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
-                <span>Pharmacy Portal</span>
-              </Link>
+                  <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
+                  <span>Pharmacy Portal</span>
+                </Link>
+              )}
 
               <button
                 onClick={handleLogout}

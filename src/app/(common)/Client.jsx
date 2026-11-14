@@ -6,7 +6,6 @@ import Link from "next/link";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ProductCard";
-import { getTrackedInterests } from "@/utils/interestTracker";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 const ITEMS_PER_PAGE = 24;
@@ -64,42 +63,6 @@ export default function HomeClient() {
 
   useEffect(() => {
     fetchCategories();
-  }, []);
-
-  // Personalized recommendations (#18)
-  const [recommended, setRecommended] = useState([]);
-  const [isPersonalized, setIsPersonalized] = useState(false);
-  const [userInterests, setUserInterests] = useState(null);
-  const [loadingRecommended, setLoadingRecommended] = useState(true);
-
-  const fetchRecommended = async () => {
-    try {
-      const interests = getTrackedInterests();
-      const params = new URLSearchParams();
-      params.set("limit", "10");
-
-      if (interests.searchHistory && interests.searchHistory.length > 0) {
-        params.set("search", interests.searchHistory[0]);
-      }
-      if (interests.categoryIds && interests.categoryIds.length > 0) {
-        params.set("category", interests.categoryIds[0]);
-      }
-
-      const res = await axiosClient.get(`/recommendation/products?${params.toString()}`);
-      if (res.data?.success) {
-        setRecommended(res.data.products || []);
-        setIsPersonalized(Boolean(res.data.isPersonalized));
-        setUserInterests(res.data.userInterests || null);
-      }
-    } catch (err) {
-      // silent
-    } finally {
-      setLoadingRecommended(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchRecommended();
   }, []);
 
   const [products, setProducts] = useState([]);
@@ -275,16 +238,16 @@ export default function HomeClient() {
               <Link
                 href={`/category/${encodeURIComponent(cat.name)}`}
                 key={cat._id}
-                className="group flex flex-col items-center p-3 rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-200 hover:-translate-y-1 transition-all duration-200 text-center"
+                className="flex flex-col items-center text-center"
               >
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-50 flex items-center justify-center p-2 mb-2 group-hover:bg-emerald-100 transition">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center mb-2 border border-emerald-100 shadow-sm">
                   <img
                     src={`${BACKEND_URL}${cat.imageUrl}`}
                     alt={cat.name}
-                    className="w-full h-full object-contain rounded-xl"
+                    className="w-full h-full object-cover rounded-full"
                   />
                 </div>
-                <span className="text-xs sm:text-sm font-semibold text-gray-800 group-hover:text-emerald-600 line-clamp-1 transition">
+                <span className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-1">
                   {cat.name}
                 </span>
               </Link>
@@ -292,124 +255,6 @@ export default function HomeClient() {
           </div>
         )}
       </section>
-
-      {/* Featured Promotions & Healthcare Partner Advertisements (#14) */}
-      {ads?.length > 1 && (
-        <section className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 mt-10">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-gray-800 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                Special Campaigns & Partner Offers
-              </h2>
-              <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                Exclusive health packages and seasonal discounts from verified clinics and pharmacies
-              </p>
-            </div>
-            <Link
-              href="/products"
-              className="text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 group"
-            >
-              Browse Deals
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {ads.slice(0, 3).map((ad, idx) => (
-              <div
-                key={ad._id || idx}
-                className="group relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-lg hover:border-emerald-200 transition-all duration-300 flex flex-col justify-between"
-              >
-                <div className="relative aspect-[16/8] w-full overflow-hidden bg-gray-50">
-                  <img
-                    src={`${BACKEND_URL}${ad.addImgUrl}`}
-                    alt={ad.addDescription || `Promo ${idx + 1}`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-2.5 left-2.5 bg-emerald-600/90 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow">
-                    Verified Offer
-                  </div>
-                </div>
-
-                <div className="p-3.5 flex items-center justify-between gap-3 bg-white">
-                  <div className="min-w-0">
-                    <h3 className="text-xs sm:text-sm font-bold text-gray-900 truncate">
-                      {ad.addDescription || "Special Healthcare Campaign"}
-                    </h3>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
-                      Hotline: <span className="font-semibold text-emerald-700">{ad.addNumber || "Available"}</span>
-                    </p>
-                  </div>
-                  <Link
-                    href="/products"
-                    className="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold border border-emerald-200 hover:border-transparent transition-all flex items-center gap-1 shrink-0"
-                  >
-                    View
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Recommended For You Section (#18) */}
-      {recommended.length > 0 && (
-        <section className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 mt-10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="p-1 rounded-lg bg-emerald-100 text-emerald-600">
-                  <Sparkles className="w-4 h-4" />
-                </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
-                  {isPersonalized ? "Recommended For You" : "Trending & Recommended Medicines"}
-                </h2>
-                {isPersonalized && (
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Personalized for You
-                  </span>
-                )}
-              </div>
-              <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                {isPersonalized
-                  ? "Products selected based on your recent searches and viewed health categories"
-                  : "Handpicked essential healthcare and wellness items from certified pharmacies"}
-              </p>
-
-              {userInterests?.recentSearches && userInterests.recentSearches.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap mt-2">
-                  <span className="text-[11px] text-gray-400">Your recent searches:</span>
-                  {userInterests.recentSearches.slice(0, 3).map((term, i) => (
-                    <Link
-                      key={i}
-                      href={`/products?search=${encodeURIComponent(term)}`}
-                      className="text-[11px] bg-gray-100 hover:bg-emerald-50 text-gray-600 hover:text-emerald-700 px-2 py-0.5 rounded-md border border-gray-200 transition"
-                    >
-                      {term}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-            <Link
-              href="/products"
-              className="text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 group self-start sm:self-auto"
-            >
-              See all
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5">
-            {recommended.slice(0, 10).map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
-        </section>
-      )}
 
       <div ref={productsSectionRef} className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 mt-8 mb-12 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">

@@ -19,30 +19,62 @@ export default function ForgotPasswordClient() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   
+  // Shared OTP verification helper
+  const verifyOtpCode = async (codeToVerify) => {
+    if (loading || codeToVerify.length !== 6) return;
+    setLoading(true);
+    try {
+      const res = await axiosClient.post(`/user/verifyotp/${encodeURIComponent(email)}`, { otp: codeToVerify });
+      toast.success(res.data.message || "OTP verified successfully!");
+      setStep(3);
+    } catch (err) {
+      const errorMsg = err.response?.data?.message || "Invalid or expired OTP";
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // OTP input handling
   const handleOtpChange = (e, index) => {
     const value = e.target.value;
     if (value.length > 1) return; // Only allow single digit
     if (!/^\d*$/.test(value)) return; // Only allow numbers
-    
-    const newOtp = otp.split("");
+
+    const newOtp = Array.from({ length: 6 }, (_, i) => otp[i] || "");
     newOtp[index] = value;
     const updatedOtp = newOtp.join("");
     setOtp(updatedOtp);
-    
+
     // Auto-focus next input
     if (value && e.target.nextSibling) {
       e.target.nextSibling.focus();
     }
+
+    // Auto-verify as soon as all 6 digits are entered
+    if (updatedOtp.length === 6 && /^\d{6}$/.test(updatedOtp)) {
+      verifyOtpCode(updatedOtp);
+    }
   };
-  
+
+  // Handle paste of 6-digit OTP
+  const handleOtpPaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    setOtp(pasted);
+    if (pasted.length === 6) {
+      verifyOtpCode(pasted);
+    }
+  };
+
   // Handle backspace
   const handleOtpKeyDown = (e, index) => {
     if (e.key === "Backspace" && !e.target.value && index > 0) {
       const prevInput = e.target.previousSibling;
       if (prevInput) {
         prevInput.focus();
-        const newOtp = otp.split("");
+        const newOtp = Array.from({ length: 6 }, (_, i) => otp[i] || "");
         newOtp[index - 1] = "";
         setOtp(newOtp.join(""));
       }
@@ -80,23 +112,13 @@ export default function ForgotPasswordClient() {
   // Step 2: Verify OTP
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    
+
     if (otp.length !== 6) {
       toast.error("Please enter the complete 6-digit OTP");
       return;
     }
 
-    setLoading(true);
-    try {
-      const res = await axiosClient.post(`/user/verifyotp/${encodeURIComponent(email)}`, { otp });
-      toast.success(res.data.message || "OTP verified successfully!");
-      setStep(3);
-    } catch (err) {
-      const errorMsg = err.response?.data?.message || "Invalid or expired OTP";
-      toast.error(errorMsg);
-    } finally {
-      setLoading(false);
-    }
+    await verifyOtpCode(otp);
   };
 
   // Resend OTP
@@ -276,6 +298,8 @@ export default function ForgotPasswordClient() {
                       value={otp[index] || ""}
                       onChange={(e) => handleOtpChange(e, index)}
                       onKeyDown={(e) => handleOtpKeyDown(e, index)}
+                      onPaste={handleOtpPaste}
+                      disabled={loading}
                       className="w-12 h-14 text-center text-xl font-bold rounded-xl border-2 border-gray-300 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 transition"
                       placeholder="-"
                     />

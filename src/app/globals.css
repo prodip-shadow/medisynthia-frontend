@@ -150,3 +150,40 @@ button, input {
 input:focus {
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
 }
+
+/* Full A4 Print Styles for B2B Invoice */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body.printing-b2b-invoice * {
+    visibility: hidden !important;
+  }
+
+  body.printing-b2b-invoice #b2b-a4-invoice,
+  body.printing-b2b-invoice #b2b-a4-invoice * {
+    visibility: visible !important;
+  }
+
+  body.printing-b2b-invoice #b2b-a4-invoice {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 272mm !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+}
