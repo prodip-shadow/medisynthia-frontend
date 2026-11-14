@@ -20,17 +20,30 @@ export default function ProductsClient() {
   const [page, setPage] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
   const [categories, setCategories] = useState([]);
+  const [generics, setGenerics] = useState([]);
   const productsTopRef = useRef(null);
 
   const category = searchParams.get("category");
   const subcategory = searchParams.get("sub");
   const searchQuery = searchParams.get("search");
+  const genericParam = searchParams.get("generic");
 
   const fetchCategories = useCallback(async () => {
     try {
       const res = await axiosClient.get("/category");
       if (res.data.success) {
         setCategories(res.data.categories || []);
+      }
+    } catch (err) {
+      // Silent catch
+    }
+  }, []);
+
+  const fetchGenerics = useCallback(async () => {
+    try {
+      const res = await axiosClient.get("/generic");
+      if (res.data.success) {
+        setGenerics(res.data.generics || []);
       }
     } catch (err) {
       // Silent catch
@@ -61,15 +74,14 @@ export default function ProductsClient() {
 
   useEffect(() => {
     const init = async () => {
-      await fetchCategories();
-      await fetchAllProducts();
+      await Promise.all([fetchCategories(), fetchGenerics(), fetchAllProducts()]);
     };
     init();
 
     if (searchQuery && searchQuery.trim()) {
       trackSearch(searchQuery.trim());
     }
-  }, [fetchCategories, fetchAllProducts, searchQuery]);
+  }, [fetchCategories, fetchGenerics, fetchAllProducts, searchQuery]);
 
   useEffect(() => {
     if (allProducts.length === 0) return;
@@ -113,18 +125,34 @@ export default function ProductsClient() {
       result = result.filter(
         (p) =>
           p.productName?.toLowerCase().includes(search) ||
-          p.productGeneric?.toLowerCase().includes(search),
+          (typeof p.productGeneric === "object"
+            ? p.productGeneric?.name?.toLowerCase().includes(search)
+            : p.productGeneric?.toLowerCase().includes(search)),
       );
+    }
+
+    if (genericParam) {
+      const targetGeneric = decodeURIComponent(genericParam).trim().toLowerCase();
+      result = result.filter((p) => {
+        if (!p.productGeneric) return false;
+        if (typeof p.productGeneric === "object") {
+          return (
+            String(p.productGeneric._id || "").toLowerCase() === targetGeneric ||
+            String(p.productGeneric.name || "").trim().toLowerCase() === targetGeneric
+          );
+        }
+        return String(p.productGeneric).trim().toLowerCase() === targetGeneric;
+      });
     }
 
     setFilteredProducts(result);
     setTotalProducts(result.length);
     setPage(1);
-  }, [category, subcategory, searchQuery, allProducts]);
+  }, [category, subcategory, searchQuery, genericParam, allProducts]);
 
   useEffect(() => {
     setPage(1);
-  }, [category, subcategory, searchQuery]);
+  }, [category, subcategory, searchQuery, genericParam]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
@@ -191,14 +219,47 @@ export default function ProductsClient() {
   return (
     <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-8" ref={productsTopRef}>
       <div className="mb-8">
-        <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
-          {getPageTitle()}
-        </h1>
-        <p className="text-gray-600 text-sm md:text-base mb-4">
-          {getPageSubtitle()}
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
+              {getPageTitle()}
+            </h1>
+            <p className="text-gray-600 text-sm md:text-base">
+              {getPageSubtitle()}
+            </p>
+          </div>
 
-        {(category || subcategory || searchQuery) && (
+          {generics.length > 0 && (
+            <div className="w-full sm:w-64">
+              <label className="block text-xs font-medium text-gray-500 mb-1">
+                Filter by Generic
+              </label>
+              <select
+                value={genericParam || ""}
+                onChange={(e) => {
+                  const params = new URLSearchParams(searchParams.toString());
+                  if (e.target.value) {
+                    params.set("generic", e.target.value);
+                  } else {
+                    params.delete("generic");
+                  }
+                  const qs = params.toString();
+                  router.push(qs ? `/products?${qs}` : "/products");
+                }}
+                className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+              >
+                <option value="">All Generics</option>
+                {generics.map((g) => (
+                  <option key={g._id} value={g.name}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {(category || subcategory || searchQuery || genericParam) && (
           <div className="flex flex-wrap items-center gap-2 mt-4">
             <span className="text-sm text-gray-500 flex items-center gap-1">
               <Filter className="w-4 h-4" /> Filters:
@@ -220,6 +281,17 @@ export default function ProductsClient() {
                 <button
                   onClick={() => removeFilterParam("sub")}
                   className="hover:text-blue-900"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </span>
+            )}
+            {genericParam && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
+                Generic: {genericParam}
+                <button
+                  onClick={() => removeFilterParam("generic")}
+                  className="hover:text-purple-900"
                 >
                   <X className="w-4 h-4" />
                 </button>

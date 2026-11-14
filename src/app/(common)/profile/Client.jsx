@@ -7,6 +7,7 @@ import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 import PrivateRoute from "@/components/PrivateRoute";
+import UploadPrescriptionModal from "@/components/UploadPrescriptionModal";
 import {
   User,
   Phone,
@@ -37,6 +38,9 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  FileText,
+  Upload,
+  Eye,
 } from "lucide-react";
 
 
@@ -877,6 +881,7 @@ export default function ProfileClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState(searchParams?.get("tab") || "profile");
 
@@ -1240,14 +1245,16 @@ export default function ProfileClient() {
                 onClick={() => fileInputRef.current?.click()}
                 title="Click to change profile picture"
               >
-                {user.photoURL ? (
+                {(user.photoURL || user.avatar || user.picture) && !photoError ? (
                   <img
                     src={
-                      user.photoURL.startsWith("http")
-                        ? user.photoURL
-                        : `${BACKEND_URL}${user.photoURL}`
+                      (user.photoURL || user.avatar || user.picture).startsWith("http")
+                        ? (user.photoURL || user.avatar || user.picture)
+                        : `${BACKEND_URL}${user.photoURL || user.avatar || user.picture}`
                     }
                     alt={user.username || "Profile"}
+                    referrerPolicy="no-referrer"
+                    onError={() => setPhotoError(true)}
                     className="w-14 h-14 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-emerald-600 shadow-md"
                   />
                 ) : (
@@ -1396,6 +1403,17 @@ export default function ProfileClient() {
             >
               <Bell className="w-4 h-4" />
               Notifications
+            </button>
+            <button
+              onClick={() => setActiveTab("prescriptions")}
+              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+                activeTab === "prescriptions"
+                  ? "border-emerald-600 text-emerald-600 font-semibold"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              Prescriptions
             </button>
           </div>
 
@@ -1770,8 +1788,187 @@ export default function ProfileClient() {
           {activeTab === "notifications" && (
             <NotificationsSection />
           )}
+
+          {activeTab === "prescriptions" && (
+            <PrescriptionsSection userId={user?._id || user?.id} />
+          )}
         </div>
       </div>
     </PrivateRoute>
+  );
+}
+
+function PrescriptionsSection({ userId }) {
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+
+  const fetchPrescriptions = async () => {
+    try {
+      setLoading(true);
+      const res = await axiosClient.get("/prescription/get-prescription?page=1&limit=50");
+      if (res.data.success) {
+        const list = res.data.prescriptions || [];
+        const own = userId
+          ? list.filter((p) => {
+              const pUserId = typeof p.userId === "object" ? p.userId?._id : p.userId;
+              return !pUserId || String(pUserId) === String(userId);
+            })
+          : list;
+        setPrescriptions(own);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to load prescriptions");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPrescriptions();
+  }, [userId]);
+
+  const handleDelete = async (id) => {
+    if (!confirm("Are you sure you want to delete this prescription?")) return;
+    setDeletingId(id);
+    try {
+      const res = await axiosClient.delete(`/prescription/delete/${id}`);
+      if (res.data.success) {
+        toast.success("Prescription deleted");
+        setPrescriptions((prev) => prev.filter((p) => p._id !== id));
+      } else {
+        toast.error(res.data.message || "Failed to delete prescription");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to delete prescription");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const getFileUrl = (url) => {
+    if (!url) return "";
+    if (url.startsWith("http")) return url;
+    return `${BACKEND_URL}${url}`;
+  };
+
+  return (
+    <div className="bg-white rounded-lg sm:rounded-xl shadow-sm p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+          <h2 className="text-base sm:text-lg font-semibold text-gray-800 flex items-center gap-2">
+            <FileText className="w-5 h-5 text-emerald-600" />
+            My Uploaded Prescriptions
+          </h2>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">
+            View or manage prescriptions you have uploaded for pharmacist review.
+          </p>
+        </div>
+        <button
+          onClick={() => setShowUploadModal(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition self-start sm:self-auto"
+        >
+          <Upload className="w-4 h-4" />
+          Upload Prescription
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : prescriptions.length === 0 ? (
+        <div className="text-center py-12 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
+          <FileText className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-600 font-medium">No prescriptions uploaded yet</p>
+          <p className="text-xs text-gray-400 mt-1">
+            Upload a prescription to order prescription-only medicines easily.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {prescriptions.map((p) => {
+            const fileUrl = getFileUrl(p.prescriptionUrl);
+            const isPdf = fileUrl.toLowerCase().endsWith(".pdf");
+            const statusColor =
+              p.status === "approved" || p.status === "verified"
+                ? "bg-emerald-100 text-emerald-700"
+                : p.status === "rejected"
+                ? "bg-red-100 text-red-700"
+                : "bg-amber-100 text-amber-700";
+
+            return (
+              <div
+                key={p._id}
+                className="border border-gray-200 rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-emerald-200 transition"
+              >
+                <div className="flex gap-3">
+                  <div className="w-16 h-16 rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">
+                    {isPdf ? (
+                      <FileText className="w-7 h-7 text-red-500" />
+                    ) : fileUrl ? (
+                      <img
+                        src={fileUrl}
+                        alt="Prescription"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <FileText className="w-7 h-7 text-gray-400" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${statusColor}`}>
+                        {p.status || "pending"}
+                      </span>
+                      <span className="text-[11px] text-gray-400">
+                        {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : ""}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-800 font-medium mt-1.5 line-clamp-2">
+                      {p.notes || "No notes provided"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                  {fileUrl && (
+                    <a
+                      href={fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      View File
+                    </a>
+                  )}
+                  <button
+                    onClick={() => handleDelete(p._id)}
+                    disabled={deletingId === p._id}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {deletingId === p._id ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showUploadModal && (
+        <UploadPrescriptionModal
+          isOpen={showUploadModal}
+          onClose={() => setShowUploadModal(false)}
+          onSuccess={() => {
+            setShowUploadModal(false);
+            fetchPrescriptions();
+          }}
+        />
+      )}
+    </div>
   );
 }

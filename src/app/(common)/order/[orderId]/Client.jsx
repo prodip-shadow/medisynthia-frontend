@@ -23,6 +23,7 @@ import {
   Copy,
   ShieldCheck,
   ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
@@ -45,6 +46,42 @@ export default function OrderDetailsClient({ orderId }) {
   });
   const [editItems, setEditItems] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [refreshingTracking, setRefreshingTracking] = useState(false);
+
+  const handleRefreshParcelTracking = async () => {
+    const code = order?.deliveryPartner?.trackingCode || order?.trackingNumber || order?.orderId;
+    if (!code) return;
+    setRefreshingTracking(true);
+    try {
+      const res = await axiosClient.get(`/order/delivery/track/${encodeURIComponent(code)}`);
+      if (res.data?.success && res.data.consignment) {
+        const c = res.data.consignment;
+        setOrder((prev) => ({
+          ...prev,
+          orderStatus: c.orderStatus || prev.orderStatus,
+          carrier: c.carrier || prev.carrier,
+          trackingNumber: c.trackingCode || prev.trackingNumber,
+          deliveryDate: c.estimatedDeliveryDate || prev.deliveryDate,
+          deliveryPartner: {
+            ...(prev.deliveryPartner || {}),
+            partnerName: c.carrier || prev.deliveryPartner?.partnerName,
+            trackingCode: c.trackingCode || prev.deliveryPartner?.trackingCode,
+            consignmentId: c.consignmentId || prev.deliveryPartner?.consignmentId,
+            trackingUrl: c.trackingUrl || prev.deliveryPartner?.trackingUrl,
+            deliveryStatus: c.deliveryStatus || prev.deliveryPartner?.deliveryStatus,
+            estimatedDeliveryDate: c.estimatedDeliveryDate || prev.deliveryPartner?.estimatedDeliveryDate,
+          },
+        }));
+        toast.success("Courier tracking status refreshed!");
+      } else {
+        toast.error(res.data?.message || "Could not refresh tracking status");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "No live courier consignment found yet");
+    } finally {
+      setRefreshingTracking(false);
+    }
+  };
 
   const fetchOrderDetails = async () => {
     try {
@@ -449,6 +486,14 @@ export default function OrderDetailsClient({ orderId }) {
                     <span className="font-mono font-bold text-gray-800 truncate">
                       {order.deliveryPartner?.trackingCode || order.trackingNumber || order.orderId}
                     </span>
+                    <button
+                      onClick={handleRefreshParcelTracking}
+                      disabled={refreshingTracking}
+                      className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600 transition disabled:opacity-50"
+                      title="Refresh Live Courier Status"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${refreshingTracking ? "animate-spin" : ""}`} />
+                    </button>
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(

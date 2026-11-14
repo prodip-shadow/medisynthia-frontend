@@ -195,7 +195,7 @@ export default function NotificationPanel() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 sm:right-auto sm:-left-32 md:-left-48 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 overflow-hidden animate-in fade-in duration-200">
+        <div className="fixed left-3 right-3 top-16 sm:absolute sm:inset-auto sm:-left-32 md:-left-48 sm:top-full sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 overflow-hidden animate-in fade-in duration-200">
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4" />

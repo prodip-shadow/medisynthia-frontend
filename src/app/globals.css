@@ -132,7 +132,12 @@
   }
 }
 
-/* Smooth transitions */
+/* Smooth transitions & global overflow guard */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }

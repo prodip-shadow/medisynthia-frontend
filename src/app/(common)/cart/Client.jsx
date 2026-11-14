@@ -115,23 +115,25 @@ export default function CartClient() {
                     {cart.map((item) => (
                       <div
                         key={item._id || item.id}
-                        className={`flex flex-col md:flex-row gap-3 md:gap-4 p-4 md:p-5 hover:bg-gray-50 transition ${selected.has(item._id || item.id) ? 'bg-emerald-50' : ''}`}
+                        className={`flex flex-row items-stretch md:items-start gap-3 sm:gap-4 p-3.5 sm:p-5 min-h-[96px] hover:bg-gray-50 transition ${selected.has(item._id || item.id) ? 'bg-emerald-50' : ''}`}
                       >
-                        <div className="flex-shrink-0 flex items-start pt-1 md:pt-2">
+                        {/* Far left: Checkbox */}
+                        <div className="flex-shrink-0 flex items-center md:pt-2">
                           <input 
                             type="checkbox" 
                             checked={selected.has(item._id || item.id)}
                             onChange={() => toggleSelected(item._id || item.id)}
-                            className="w-5 h-5 text-emerald-600 cursor-pointer rounded"
+                            className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 cursor-pointer rounded"
                           />
                         </div>
 
-                        <div className="flex-shrink-0 self-center md:self-auto flex justify-center md:block">
+                        {/* Next to checkbox: Product Image */}
+                        <div className="flex-shrink-0 flex items-center md:items-start">
                           {item.image ? (
                             <img
                               src={item.image.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`}
                               alt={item.name}
-                              className="w-32 h-32 md:w-28 lg:w-32 rounded-xl object-cover shadow-sm"
+                              className="w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-xl object-cover shadow-sm"
                               onError={(e) => {
                                 e.target.style.display = 'none';
                                 if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
@@ -139,72 +141,118 @@ export default function CartClient() {
                             />
                           ) : null}
                           <div
-                            className="w-32 h-32 md:w-28 lg:w-32 rounded-xl bg-emerald-50 flex items-center justify-center shadow-sm"
+                            className="w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-xl bg-emerald-50 flex items-center justify-center shadow-sm"
                             style={{ display: item.image ? 'none' : 'flex' }}
                           >
-                            <ShoppingBag className="w-14 h-14 md:w-12 md:h-12 lg:w-14 lg:h-14 text-emerald-400" />
+                            <ShoppingBag className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-emerald-400" />
                           </div>
                         </div>
 
-                        <div className="flex-1 min-w-0">
+                        {/* Middle: Full Name + Price & Each Price below it on mobile */}
+                        <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div className="flex flex-col">
-                            <h3 className="font-semibold text-gray-800 text-base md:text-lg truncate">
+                            <h3 className="font-semibold text-gray-800 text-sm sm:text-base md:text-lg leading-snug break-words">
                               {item.name}
                             </h3>
-                            <p className="text-sm text-gray-500 mt-0.5">
+                            <p className="hidden md:block text-sm text-gray-500 mt-1">
                               {item.subtitle || "Good quality product"}
                             </p>
                           </div>
 
-                          <div className="mt-2 flex items-baseline gap-2">
-                            <span className="text-lg md:text-xl font-bold text-emerald-600">
+                          {/* Mobile price & each price below name */}
+                          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 md:hidden">
+                            <span className="text-sm sm:text-base font-bold text-emerald-600 whitespace-nowrap">
                               ৳{(item.price * (item.quantity || 1)).toFixed(2)}
                             </span>
-                            <span className="text-xs md:text-sm text-gray-400">
+                            <span className="text-[11px] sm:text-xs text-gray-400 whitespace-nowrap">
                               ৳{item.price?.toFixed(2)} each
                             </span>
                           </div>
 
-                          <div className="mt-3 md:mt-4 flex flex-wrap items-center gap-2 md:gap-3">
-                            <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
-                              <button
-                                onClick={() => updateQuantity(item._id || item.id, Math.max(1, (item.quantity || 1) - 1))}
-                                className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                                aria-label="Decrease quantity"
-                              >
-                                <Minus className="w-4 h-4 text-gray-600" />
-                              </button>
-                              <input
-                                type="number"
-                                value={item.quantity || 1}
-                                onChange={(e) => {
-                                  const newQty = Math.max(1, parseInt(e.target.value) || 1);
-                                  updateQuantity(item._id || item.id, newQty);
-                                }}
-                                min="1"
-                                className="w-14 md:w-12 text-center text-sm md:text-base font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                                aria-label="Item quantity"
-                              />
-                              <button
-                                onClick={() => updateQuantity(item._id || item.id, (item.quantity || 1) + 1)}
-                                className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
-                                aria-label="Increase quantity"
-                              >
-                                <Plus className="w-4 h-4 text-gray-600" />
-                              </button>
+                          {/* Desktop price & controls */}
+                          <div className="hidden md:block">
+                            <div className="mt-2 flex items-baseline gap-2">
+                              <span className="text-xl font-bold text-emerald-600">
+                                ৳{(item.price * (item.quantity || 1)).toFixed(2)}
+                              </span>
+                              <span className="text-sm text-gray-400">
+                                ৳{item.price?.toFixed(2)} each
+                              </span>
                             </div>
 
+                            <div className="mt-4 flex flex-wrap items-center gap-3">
+                              <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
+                                <button
+                                  onClick={() => updateQuantity(item._id || item.id, Math.max(1, (item.quantity || 1) - 1))}
+                                  className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
+                                  aria-label="Decrease quantity"
+                                >
+                                  <Minus className="w-4 h-4 text-gray-600" />
+                                </button>
+                                <input
+                                  type="number"
+                                  value={item.quantity || 1}
+                                  onChange={(e) => {
+                                    const newQty = Math.max(1, parseInt(e.target.value) || 1);
+                                    updateQuantity(item._id || item.id, newQty);
+                                  }}
+                                  min="1"
+                                  className="w-12 text-center text-base font-medium bg-white border border-gray-200 rounded outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                                  aria-label="Item quantity"
+                                />
+                                <button
+                                  onClick={() => updateQuantity(item._id || item.id, (item.quantity || 1) + 1)}
+                                  className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-white hover:shadow-sm transition"
+                                  aria-label="Increase quantity"
+                                >
+                                  <Plus className="w-4 h-4 text-gray-600" />
+                                </button>
+                              </div>
+
+                              <button
+                                onClick={() => removeFromCart(item._id || item.id)}
+                                className="flex items-center gap-1 text-red-500 hover:text-red-600 px-2 py-1.5 rounded-lg hover:bg-red-50 transition"
+                                aria-label="Remove item"
+                              >
+                                <Trash2 className="w-5 h-5" />
+                                <span className="text-sm">Remove</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Mobile Right Side: Delete button on top, +/- quantity below */}
+                        <div className="flex md:hidden flex-col items-end justify-between gap-2 flex-shrink-0">
+                          <button
+                            onClick={() => removeFromCart(item._id || item.id)}
+                            className="p-1.5 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                            aria-label="Remove item"
+                          >
+                            <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                          </button>
+
+                          <div className="flex items-center bg-gray-100 rounded-lg p-1">
                             <button
-                              onClick={() => removeFromCart(item._id || item.id)}
-                              className="flex items-center gap-1 text-red-500 hover:text-red-600 px-2 py-1.5 rounded-lg hover:bg-red-50 transition ml-auto md:ml-0"
-                              aria-label="Remove item"
+                              onClick={() => updateQuantity(item._id || item.id, Math.max(1, (item.quantity || 1) - 1))}
+                              className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded hover:bg-white transition"
+                              aria-label="Decrease quantity"
                             >
-                              <Trash2 className="w-4 h-4 md:w-5 md:h-5" />
-                              <span className="text-sm hidden sm:inline">Remove</span>
+                              <Minus className="w-3.5 h-3.5 text-gray-600" />
+                            </button>
+                            <span className="w-6 sm:w-7 text-center text-xs sm:text-sm font-semibold text-gray-800">
+                              {item.quantity || 1}
+                            </span>
+                            <button
+                              onClick={() => updateQuantity(item._id || item.id, (item.quantity || 1) + 1)}
+                              className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded hover:bg-white transition"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus className="w-3.5 h-3.5 text-gray-600" />
                             </button>
                           </div>
                         </div>
 
+                        {/* Desktop Right Total */}
                         <div className="hidden md:block text-right flex-shrink-0">
                           <div className="font-bold text-gray-800 text-lg">
                             ৳{(item.price * (item.quantity || 1)).toFixed(2)}

@@ -42,11 +42,12 @@ export default function Navbar() {
   const searchTimeoutRef = useRef(null);
 
   const defaultAvatar = "https://i.pravatar.cc/40?img=68";
+  const rawPhoto = user?.photoURL || user?.avatar || user?.picture;
   const profileAvatar =
-    (user?.photoURL?.startsWith("http")
-      ? user.photoURL
-      : user?.photoURL
-      ? `${axiosClient.defaults.baseURL || "http://localhost:8080"}${user.photoURL}`
+    (rawPhoto?.startsWith("http")
+      ? rawPhoto
+      : rawPhoto
+      ? `${axiosClient.defaults.baseURL || "http://localhost:8080"}${rawPhoto}`
       : null) || defaultAvatar;
 
   const handleLogout = () => {
@@ -257,6 +258,11 @@ export default function Navbar() {
                   <img
                     src={profileAvatar}
                     alt="profile"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = defaultAvatar;
+                    }}
                     className="w-9 h-9 rounded-full border-2 border-emerald-600 object-cover cursor-pointer hover:opacity-90 transition"
                   />
                 </Link>
@@ -405,6 +411,11 @@ export default function Navbar() {
                 <img
                   src={profileAvatar}
                   alt="profile"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = defaultAvatar;
+                  }}
                   className="w-8 h-8 rounded-full border-2 border-emerald-600 object-cover"
                 />
               </Link>
@@ -543,6 +554,11 @@ export default function Navbar() {
                   <img
                     src={profileAvatar}
                     alt="profile"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = defaultAvatar;
+                    }}
                     className="w-6 h-6 rounded-full border border-emerald-600 object-cover"
                   />
                   <span>My Profile</span>

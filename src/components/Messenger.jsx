@@ -490,7 +490,7 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
 
   if (!token || !userId) {
     return (
-      <div className="fixed bottom-24 right-6 w-[400px] h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 border border-gray-200 animate-slide-up">
+      <div className="fixed bottom-20 sm:bottom-24 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[75vh] max-h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 border border-gray-200 animate-slide-up">
         <div className="bg-gradient-to-r from-emerald-600 to-teal-500 p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -530,7 +530,7 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   }
 
   return (
-    <div className="fixed bottom-24 right-6 w-[400px] h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 border border-gray-200 animate-slide-up">
+    <div className="fixed bottom-20 sm:bottom-24 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[75vh] max-h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 border border-gray-200 animate-slide-up">
       <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

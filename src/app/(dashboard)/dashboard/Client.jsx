@@ -106,8 +106,9 @@ export default function RetailerDashboardClient() {
   });
   const [submittingApply, setSubmittingApply] = useState(false);
 
-  // Add Product Form State
+  // Add / Edit Product Form State
   const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [productImageFile, setProductImageFile] = useState(null);
   const [newProduct, setNewProduct] = useState({
     productName: "",
@@ -537,9 +538,28 @@ export default function RetailerDashboardClient() {
   };
 
   // Add Product to Store (Criteria #15)
+  const openEditProductModal = (product) => {
+    setEditingProduct(product);
+    setProductImageFile(null);
+    setNewProduct({
+      productName: product.productName || "",
+      productGeneric: product.productGeneric || "",
+      productDescription: product.productDescription || "",
+      productPrice: product.productPrice ?? "",
+      discountPercentage: product.discountPercentage ?? 0,
+      category: typeof product.category === "object" ? product.category?._id || "" : product.category || "",
+      strength: product.strength || "",
+      dose: product.dose || "",
+      totalQuantity: product.totalQuantity ?? 100,
+      isAvailable: product.isAvailable !== false,
+      productSuplier: retailerData?.storeName || "",
+    });
+    setShowAddProductModal(true);
+  };
+
   const handleAddProductSubmit = async (e) => {
     e.preventDefault();
-    if (!newProduct.productName.trim() || !newProduct.productPrice) {
+    if (!newProduct.productName.trim() || newProduct.productPrice === "") {
       toast.error("Product name and price are required");
       return;
     }
@@ -558,11 +578,17 @@ export default function RetailerDashboardClient() {
       if (newProduct.dose) formData.append("dose", newProduct.dose.trim());
       if (newProduct.productDescription) formData.append("productDescription", newProduct.productDescription.trim());
       formData.append("productSupplierName", retailerData?.storeName || user?.username || "Verified Pharmacy");
+      if (editingProduct) {
+        formData.append("isAvailable", String(newProduct.isAvailable !== false));
+      }
 
-      const res = await axiosClient.post("/store-owner-product/add", formData);
+      const res = editingProduct
+        ? await axiosClient.put(`/store-owner-product/update/${editingProduct._id}`, formData)
+        : await axiosClient.post("/store-owner-product/add", formData);
       if (res.data?.success) {
-        toast.success("Product added to your pharmacy catalog!");
+        toast.success(editingProduct ? "Product updated successfully!" : "Product added to your pharmacy catalog!");
         setShowAddProductModal(false);
+        setEditingProduct(null);
         setProductImageFile(null);
         setNewProduct({
           productName: "",
@@ -574,14 +600,15 @@ export default function RetailerDashboardClient() {
           strength: "",
           dose: "",
           totalQuantity: 100,
+          isAvailable: true,
           productSuplier: retailerData?.storeName || "",
         });
         fetchMyProducts();
       } else {
-        toast.error(res.data?.message || "Failed to add product");
+        toast.error(res.data?.message || (editingProduct ? "Failed to update product" : "Failed to add product"));
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to add product");
+      toast.error(err.response?.data?.message || (editingProduct ? "Failed to update product" : "Failed to add product"));
     } finally {
       setSubmittingProduct(false);
     }
@@ -1641,7 +1668,24 @@ export default function RetailerDashboardClient() {
             </div>
 
             <button
-              onClick={() => setShowAddProductModal(true)}
+              onClick={() => {
+                setEditingProduct(null);
+                setProductImageFile(null);
+                setNewProduct({
+                  productName: "",
+                  productGeneric: "",
+                  productDescription: "",
+                  productPrice: "",
+                  discountPercentage: 0,
+                  category: "",
+                  strength: "",
+                  dose: "",
+                  totalQuantity: 100,
+                  isAvailable: true,
+                  productSuplier: retailerData?.storeName || "",
+                });
+                setShowAddProductModal(true);
+              }}
               className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
@@ -1704,13 +1748,22 @@ export default function RetailerDashboardClient() {
                           </span>
                         </td>
                         <td className="p-3 text-right">
-                          <button
-                            onClick={() => handleDeleteProduct(p._id)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
-                            title="Remove Product"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => openEditProductModal(p)}
+                              className="p-1.5 text-gray-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 transition"
+                              title="Edit Product"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProduct(p._id)}
+                              className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                              title="Remove Product"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -2099,10 +2152,13 @@ export default function RetailerDashboardClient() {
             <div className="flex items-center justify-between pb-3 border-b">
               <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
                 <Package className="w-5 h-5 text-emerald-600" />
-                Add Medicine to Store Catalog
+                {editingProduct ? "Edit Store Medicine" : "Add Medicine to Store Catalog"}
               </h3>
               <button
-                onClick={() => setShowAddProductModal(false)}
+                onClick={() => {
+                  setShowAddProductModal(false);
+                  setEditingProduct(null);
+                }}
                 className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -2210,15 +2266,32 @@ export default function RetailerDashboardClient() {
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Product Image *</label>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Product Image {editingProduct ? "(optional)" : "*"}
+                </label>
                 <input
                   type="file"
                   accept="image/*"
-                  required
+                  required={!editingProduct}
                   onChange={(e) => setProductImageFile(e.target.files?.[0] || null)}
                   className="w-full px-3 py-1.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-emerald-50 file:text-emerald-700 file:font-semibold"
                 />
               </div>
+
+              {editingProduct && (
+                <div className="flex items-center gap-2">
+                  <input
+                    id="editProductAvailable"
+                    type="checkbox"
+                    checked={newProduct.isAvailable !== false}
+                    onChange={(e) => setNewProduct({ ...newProduct, isAvailable: e.target.checked })}
+                    className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <label htmlFor="editProductAvailable" className="font-bold text-gray-700">
+                    Available (In Stock)
+                  </label>
+                </div>
+              )}
 
               <div>
                 <label className="block font-bold text-gray-700 mb-1">Short Description & Instructions</label>
@@ -2234,7 +2307,10 @@ export default function RetailerDashboardClient() {
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddProductModal(false)}
+                  onClick={() => {
+                    setShowAddProductModal(false);
+                    setEditingProduct(null);
+                  }}
                   className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50"
                 >
                   Cancel
@@ -2244,7 +2320,7 @@ export default function RetailerDashboardClient() {
                   disabled={submittingProduct}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow"
                 >
-                  {submittingProduct ? "Saving..." : "Add to Catalog"}
+                  {submittingProduct ? "Saving..." : editingProduct ? "Save Changes" : "Add to Catalog"}
                 </button>
               </div>
             </form>

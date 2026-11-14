@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import axiosClient from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 
@@ -8,9 +8,18 @@ const CartContext = createContext();
 
 const GUEST_CART_KEY = "medisynthia_guest_cart";
 
+const calcTotal = (items = []) => {
+  const total = items.reduce(
+    (sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1),
+    0
+  );
+  return +total.toFixed(2);
+};
+
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
+  const qtyTimersRef = useRef({});
 
   const getGuestCart = () => {
     if (typeof window === "undefined") return [];
@@ -79,65 +88,65 @@ export const CartProvider = ({ children }) => {
   const addToCart = async (product) => {
     if (typeof window === "undefined") return;
     const token = localStorage.getItem("accessToken");
+    const pId = product.productId || product._id;
+    const addQty = Number(product.quantity) || 1;
+    const itemName = product.name || product.productName || "Medicine";
+
+    const buildUpdated = (items) => {
+      const existingIdx = items.findIndex(
+        (it) => (it.productId || it._id) === pId || it._id === pId
+      );
+      if (existingIdx > -1) {
+        return items.map((it, idx) =>
+          idx === existingIdx ? { ...it, quantity: (it.quantity || 1) + addQty } : it
+        );
+      }
+      return [
+        ...items,
+        {
+          _id: pId || `temp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          productId: pId,
+          name: itemName,
+          price: Number(product.price || product.productPrice || 0),
+          image: product.image || product.productImgUrl || "",
+          quantity: addQty,
+        },
+      ];
+    };
 
     // Guest cart fallback
     if (!token) {
-      const current = getGuestCart();
-      const pId = product.productId || product._id;
-      const existingIdx = current.findIndex(
-        (it) => (it.productId || it._id) === pId || it._id === pId
-      );
-
-      let updated;
-      if (existingIdx > -1) {
-        updated = [...current];
-        updated[existingIdx].quantity += product.quantity || 1;
-      } else {
-        const newItem = {
-          _id: pId || `guest_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-          productId: pId,
-          name: product.name || product.productName || "Medicine",
-          price: Number(product.price || product.productPrice || 0),
-          image: product.image || product.productImgUrl || "",
-          quantity: product.quantity || 1,
-        };
-        updated = [...current, newItem];
-      }
-
+      const updated = buildUpdated(getGuestCart());
       saveGuestCart(updated);
-      toast.success(`${product.name || "Item"} added to cart!`);
+      toast.success(`${itemName} added to cart!`);
       return;
     }
-    
+
+    // Optimistic UI update immediately
+    const prevCart = cart;
+    const prevTotal = totalPrice;
+    const optimistic = buildUpdated(prevCart);
+    setCart(optimistic);
+    setTotalPrice(calcTotal(optimistic));
+    toast.success(`${itemName} added to cart!`);
+
     try {
       const res = await axiosClient.post("/cart", {
-        productId: product.productId || product._id,
-        quantity: product.quantity || 1
+        productId: pId,
+        quantity: addQty,
       });
-      if (res.data.success) {
+      if (res.data.success && res.data.cart) {
         setCart(res.data.cart.items);
         setTotalPrice(res.data.cart.totalPrice);
-        toast.success(`${product.name || "Item"} added to cart!`);
       }
     } catch (err) {
       if (err.response?.status === 401) {
-        // Fallback to guest
-        const current = getGuestCart();
-        const pId = product.productId || product._id;
-        const newItem = {
-          _id: pId || `guest_${Date.now()}`,
-          productId: pId,
-          name: product.name || product.productName || "Medicine",
-          price: Number(product.price || product.productPrice || 0),
-          image: product.image || product.productImgUrl || "",
-          quantity: product.quantity || 1,
-        };
-        saveGuestCart([...current, newItem]);
-        toast.success(`${product.name || "Item"} added to cart!`);
-      } else if (err.response?.status === 404) {
-        toast.error("Cart service not available");
+        const updated = buildUpdated(getGuestCart());
+        saveGuestCart(updated);
       } else {
-        toast.error("Failed to add to cart");
+        setCart(prevCart);
+        setTotalPrice(prevTotal);
+        toast.error(err.response?.status === 404 ? "Cart service not available" : "Failed to add to cart");
       }
     }
   };
@@ -145,27 +154,33 @@ export const CartProvider = ({ children }) => {
   const removeFromCart = async (itemId) => {
     const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
     if (!token) {
-      const current = getGuestCart();
-      const updated = current.filter((it) => it._id !== itemId && it.productId !== itemId);
+      const updated = getGuestCart().filter((it) => it._id !== itemId && it.productId !== itemId);
       saveGuestCart(updated);
       toast.success("Item removed from cart");
       return;
     }
 
+    // Optimistic UI update immediately
+    const prevCart = cart;
+    const prevTotal = totalPrice;
+    const optimistic = prevCart.filter((it) => it._id !== itemId && it.productId !== itemId);
+    setCart(optimistic);
+    setTotalPrice(calcTotal(optimistic));
+    toast.success("Item removed from cart");
+
     try {
       const res = await axiosClient.delete(`/cart/item/${itemId}`);
-      if (res.data.success) {
+      if (res.data.success && res.data.cart) {
         setCart(res.data.cart.items);
         setTotalPrice(res.data.cart.totalPrice);
-        toast.success("Item removed from cart");
       }
     } catch (err) {
       if (err.response?.status === 401) {
-        const current = getGuestCart();
-        const updated = current.filter((it) => it._id !== itemId && it.productId !== itemId);
+        const updated = getGuestCart().filter((it) => it._id !== itemId && it.productId !== itemId);
         saveGuestCart(updated);
-        toast.success("Item removed from cart");
       } else {
+        setCart(prevCart);
+        setTotalPrice(prevTotal);
         toast.error("Failed to remove item");
       }
     }
@@ -175,37 +190,44 @@ export const CartProvider = ({ children }) => {
     if (quantity < 1) return;
     const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
     if (!token) {
-      const current = getGuestCart();
-      const updated = current.map((it) => {
-        if (it._id === itemId || it.productId === itemId) {
-          return { ...it, quantity };
-        }
-        return it;
-      });
+      const updated = getGuestCart().map((it) =>
+        it._id === itemId || it.productId === itemId ? { ...it, quantity } : it
+      );
       saveGuestCart(updated);
       return;
     }
 
-    try {
-      const res = await axiosClient.put(`/cart/item/${itemId}`, { quantity });
-      if (res.data.success) {
-        setCart(res.data.cart.items);
-        setTotalPrice(res.data.cart.totalPrice);
-      }
-    } catch (err) {
-      if (err.response?.status === 401) {
-        const current = getGuestCart();
-        const updated = current.map((it) => {
-          if (it._id === itemId || it.productId === itemId) {
-            return { ...it, quantity };
-          }
-          return it;
-        });
-        saveGuestCart(updated);
-      } else {
-        toast.error("Failed to update quantity");
-      }
+    // Optimistic UI update immediately
+    const updated = cart.map((it) =>
+      it._id === itemId || it.productId === itemId ? { ...it, quantity } : it
+    );
+    setCart(updated);
+    setTotalPrice(calcTotal(updated));
+
+    // Debounce rapid +/- clicks per item so backend gets the final quantity cleanly
+    if (qtyTimersRef.current[itemId]) {
+      clearTimeout(qtyTimersRef.current[itemId]);
     }
+
+    qtyTimersRef.current[itemId] = setTimeout(async () => {
+      try {
+        const res = await axiosClient.put(`/cart/item/${itemId}`, { quantity });
+        if (res.data.success && res.data.cart) {
+          setCart(res.data.cart.items);
+          setTotalPrice(res.data.cart.totalPrice);
+        }
+      } catch (err) {
+        if (err.response?.status === 401) {
+          const guestUpdated = getGuestCart().map((it) =>
+            it._id === itemId || it.productId === itemId ? { ...it, quantity } : it
+          );
+          saveGuestCart(guestUpdated);
+        } else {
+          toast.error("Failed to update quantity");
+          fetchCart();
+        }
+      }
+    }, 220);
   };
 
   const clearCart = async () => {
@@ -218,18 +240,15 @@ export const CartProvider = ({ children }) => {
       return;
     }
 
+    // Optimistic UI update immediately
+    setCart([]);
+    setTotalPrice(0);
+    toast.success("Cart cleared");
+
     try {
-      const res = await axiosClient.delete("/cart");
-      if (res.data.success) {
-        setCart([]);
-        setTotalPrice(0);
-        toast.success("Cart cleared");
-      }
+      await axiosClient.delete("/cart");
     } catch (err) {
       if (typeof window !== "undefined") localStorage.removeItem(GUEST_CART_KEY);
-      setCart([]);
-      setTotalPrice(0);
-      toast.success("Cart cleared");
     }
   };
 
