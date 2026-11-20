@@ -6,79 +6,83 @@ import { Toaster } from "react-hot-toast";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import {
-  Building2,
   Store,
   ArrowLeft,
   LogOut,
   ShieldCheck,
-  Bell,
-  HelpCircle,
 } from "lucide-react";
 
 function DashboardHeader() {
-  const { user, isRetailer, retailerData, logout } = useAuth();
+  const { user, retailerData, logout } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Left: Branding & Store Info */}
-        <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2 group" title="Return to MediSynthia Store">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
-              M
-            </div>
-            <div className="hidden sm:block">
-              <span className="text-lg font-black tracking-tight text-gray-900 block leading-tight">
-                Medi<span className="text-emerald-600">Synthia</span>
-              </span>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-700 block -mt-0.5">
-                Pharmacy Partner
-              </span>
-            </div>
+    <header className="sticky top-0 z-40 bg-white border-b border-[#111827]/[0.08]">
+      <div className="w-full max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 h-16 flex items-center justify-between gap-4">
+        {/* Left: Wordmark & Store Context */}
+        <div className="flex items-center gap-4 min-w-0">
+          <Link
+            href="/"
+            className="flex flex-col shrink-0 transition-opacity duration-150 hover:opacity-80"
+            title="Return to MediSynthia Store"
+          >
+            <span className="text-lg font-semibold tracking-tight text-[#111827] leading-none">
+              Medi<span className="text-[#047857]">Synthia</span>
+            </span>
+            <span className="text-[11px] font-normal text-[#6b7487] leading-none mt-1">
+              Pharmacy partner
+            </span>
           </Link>
 
-          <div className="h-6 w-px bg-gray-200 mx-1 hidden sm:block" />
+          <div className="h-5 w-px bg-[#111827]/[0.08] hidden sm:block shrink-0" />
 
-          {/* Store Name Badge */}
+          {/* Store Name Pill */}
           {retailerData ? (
-            <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg text-xs font-semibold">
-              <Store className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="truncate max-w-[150px] sm:max-w-[220px]">
+            <div className="flex items-center gap-2 bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827] px-3 py-1.5 rounded-[8px] text-xs font-medium min-w-0">
+              <Store className="w-4 h-4 text-[#4b5565] shrink-0" strokeWidth={1.5} />
+              <span className="truncate max-w-[140px] sm:max-w-[240px]">
                 {retailerData.storeName || "My Pharmacy"}
               </span>
               {retailerData.verificationStatus === "approved" && (
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 ml-0.5" title="Verified Store" />
+                <ShieldCheck
+                  className="w-4 h-4 text-[#047857] shrink-0"
+                  strokeWidth={1.5}
+                  title="Verified Store"
+                />
               )}
             </div>
           ) : (
-            <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">
-              Retailer Portal
+            <span className="text-xs font-medium text-[#4b5565] bg-[#f5f7fa] border border-[#111827]/[0.08] px-3 py-1.5 rounded-[8px]">
+              Retailer portal
             </span>
           )}
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-emerald-700 text-xs font-semibold transition"
+            className="inline-flex items-center gap-2 h-9 px-3 rounded-[8px] border border-[#111827]/[0.12] bg-white text-[#111827] hover:bg-[#f5f7fa] text-xs font-medium transition-colors duration-150 whitespace-nowrap"
             title="Go to main e-commerce website"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Main Store</span>
+            <ArrowLeft className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Main store</span>
           </Link>
 
           {user && (
-            <div className="flex items-center gap-2 pl-2 border-l border-gray-200">
-              <Link href="/profile" title="View Profile" className="flex items-center gap-2 hover:opacity-80 transition">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold text-xs flex items-center justify-center">
+            <div className="flex items-center gap-2 pl-3 border-l border-[#111827]/[0.08]">
+              <Link
+                href="/profile"
+                title="View Profile"
+                className="flex items-center gap-2 hover:opacity-80 transition-opacity duration-150"
+              >
+                <div className="w-8 h-8 rounded-full bg-[#eceff4] border border-[#111827]/[0.08] text-[#111827] font-medium text-xs flex items-center justify-center">
                   {user.username?.charAt(0).toUpperCase() || "P"}
                 </div>
                 <div className="hidden md:block text-left">
-                  <p className="text-xs font-bold text-gray-900 leading-none truncate max-w-[120px]">
+                  <p className="text-xs font-medium text-[#111827] leading-none truncate max-w-[130px]">
                     {user.username || "Pharmacist"}
                   </p>
-                  <p className="text-[10px] text-gray-500 capitalize leading-none mt-0.5">
+                  <p className="text-[11px] text-[#6b7487] capitalize leading-none mt-1">
                     {retailerData?.sellerType || "Retailer"}
                   </p>
                 </div>
@@ -86,10 +90,10 @@ function DashboardHeader() {
 
               <button
                 onClick={logout}
-                className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                className="p-2 text-[#4b5565] hover:text-red-700 hover:bg-red-50 rounded-[8px] transition-colors duration-150"
                 title="Logout"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
           )}
@@ -103,14 +107,14 @@ export default function DashboardLayout({ children }) {
   return (
     <AuthProvider>
       <CartProvider>
-        <div className="min-h-screen bg-slate-50 flex flex-col text-gray-900 antialiased">
+        <div className="min-h-screen bg-[#f5f7fa] flex flex-col text-[#111827] antialiased">
           <Toaster position="top-right" reverseOrder={false} />
           <DashboardHeader />
-          <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+          <main className="flex-1 w-full max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-6">
             {children}
           </main>
-          <footer className="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-            MediSynthia Pharmacy & Retailer B2B Network © {new Date().getFullYear()} • All Rights Reserved
+          <footer className="bg-white border-t border-[#111827]/[0.08] py-4 px-4 text-center text-xs text-[#6b7487]">
+            MediSynthia Pharmacy &amp; Retailer B2B Network © {new Date().getFullYear()}
           </footer>
         </div>
       </CartProvider>

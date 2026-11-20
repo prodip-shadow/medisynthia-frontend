@@ -2,13 +2,35 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import axiosClient from "@/api/axiosClient.js";
 import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ProductCard.jsx";
-import { Filter, X, ChevronLeft, ChevronRight } from "lucide-react";
-import { trackSearch, trackCategoryView } from "@/utils/interestTracker";
+import { Filter, X, ChevronLeft, ChevronRight, Package, RotateCcw } from "lucide-react";
+import { trackSearch } from "@/utils/interestTracker";
 
 const ITEMS_PER_PAGE = 20;
+
+function ProductCardSkeleton() {
+  return (
+    <div className="bg-white border border-[#111827]/[0.08] rounded-[14px] overflow-hidden flex flex-col">
+      <div className="w-full aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]" />
+      <div className="p-3 sm:p-4 flex flex-col gap-3 sm:gap-4">
+        <div className="space-y-2">
+          <div className="h-4 w-4/5 rounded-[4px] bg-[#eceff4]" />
+          <div className="h-3.5 w-3/5 rounded-[4px] bg-[#f5f7fa]" />
+        </div>
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="h-5 w-20 rounded-[4px] bg-[#eceff4]" />
+            <div className="h-3.5 w-14 rounded-[4px] bg-[#f5f7fa]" />
+          </div>
+          <div className="h-9 sm:h-10 w-full rounded-[8px] bg-[#eceff4]" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ProductsClient() {
   const searchParams = useSearchParams();
@@ -34,7 +56,7 @@ export default function ProductsClient() {
       if (res.data.success) {
         setCategories(res.data.categories || []);
       }
-    } catch (err) {
+    } catch {
       // Silent catch
     }
   }, []);
@@ -45,7 +67,7 @@ export default function ProductsClient() {
       if (res.data.success) {
         setGenerics(res.data.generics || []);
       }
-    } catch (err) {
+    } catch {
       // Silent catch
     }
   }, []);
@@ -53,9 +75,7 @@ export default function ProductsClient() {
   const fetchAllProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axiosClient.get(
-        `/product/getproduct?page=1&limit=1000`,
-      );
+      const res = await axiosClient.get(`/product/getproduct?page=1&limit=1000`);
 
       if (res.data.success) {
         const products = res.data.products || [];
@@ -65,8 +85,8 @@ export default function ProductsClient() {
         setAllProducts([]);
         setTotalProducts(0);
       }
-    } catch (err) {
-      toast.error("Something went wrong while fetching products!");
+    } catch {
+      toast.error("Failed to fetch products");
     } finally {
       setLoading(false);
     }
@@ -127,7 +147,7 @@ export default function ProductsClient() {
           p.productName?.toLowerCase().includes(search) ||
           (typeof p.productGeneric === "object"
             ? p.productGeneric?.name?.toLowerCase().includes(search)
-            : p.productGeneric?.toLowerCase().includes(search)),
+            : p.productGeneric?.toLowerCase().includes(search))
       );
     }
 
@@ -203,7 +223,7 @@ export default function ProductsClient() {
   const getPageTitle = () => {
     if (subcategory) return subcategory;
     if (category) return category;
-    return "All Medicines";
+    return "All medicines and products";
   };
 
   const getPageSubtitle = () => {
@@ -213,219 +233,254 @@ export default function ProductsClient() {
     if (category) {
       return `Products in ${category} category`;
     }
-    return "Browse our complete collection of genuine medicines and healthcare products";
+    return "Browse our complete collection of verified medicines and healthcare essentials";
   };
 
+  const hasFilters = Boolean(category || subcategory || searchQuery || genericParam);
+
   return (
-    <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-8" ref={productsTopRef}>
-      <div className="mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
-              {getPageTitle()}
-            </h1>
-            <p className="text-gray-600 text-sm md:text-base">
-              {getPageSubtitle()}
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16" ref={productsTopRef}>
+      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-4 sm:pt-6">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-[13px] leading-5 text-[#6b7487] flex-wrap mb-4"
+        >
+          <Link href="/" className="hover:text-[#111827] transition-colors duration-150">
+            Home
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
+          <span className="text-[#111827] font-medium">Products</span>
+        </nav>
 
-          {generics.length > 0 && (
-            <div className="w-full sm:w-64">
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                Filter by Generic
-              </label>
-              <select
-                value={genericParam || ""}
-                onChange={(e) => {
-                  const params = new URLSearchParams(searchParams.toString());
-                  if (e.target.value) {
-                    params.set("generic", e.target.value);
-                  } else {
-                    params.delete("generic");
-                  }
-                  const qs = params.toString();
-                  router.push(qs ? `/products?${qs}` : "/products");
-                }}
-                className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-              >
-                <option value="">All Generics</option>
-                {generics.map((g) => (
-                  <option key={g._id} value={g.name}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-
-        {(category || subcategory || searchQuery || genericParam) && (
-          <div className="flex flex-wrap items-center gap-2 mt-4">
-            <span className="text-sm text-gray-500 flex items-center gap-1">
-              <Filter className="w-4 h-4" /> Filters:
-            </span>
-            {category && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm">
-                Category: {category}
-                <button
-                  onClick={() => removeFilterParam("category")}
-                  className="hover:text-emerald-900"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </span>
-            )}
-            {subcategory && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
-                Subcategory: {subcategory}
-                <button
-                  onClick={() => removeFilterParam("sub")}
-                  className="hover:text-blue-900"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </span>
-            )}
-            {genericParam && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
-                Generic: {genericParam}
-                <button
-                  onClick={() => removeFilterParam("generic")}
-                  className="hover:text-purple-900"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </span>
-            )}
-            {searchQuery && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm">
-                Search: {searchQuery}
-                <button
-                  onClick={() => removeFilterParam("search")}
-                  className="hover:text-amber-900"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </span>
-            )}
-            <button
-              onClick={clearFilters}
-              className="text-sm text-red-600 hover:text-red-700 ml-2"
-            >
-              Clear all
-            </button>
-          </div>
-        )}
-      </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-16 h-16 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      ) : filteredProducts.length === 0 ? (
-        <div className="text-center py-20">
-          <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg
-              className="w-12 h-12 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-              />
-            </svg>
-          </div>
-          <p className="text-gray-500 text-lg mb-4">
-            {category || subcategory
-              ? `No products found in this category`
-              : "No products available"}
-          </p>
-          <button
-            onClick={clearFilters}
-            className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
-          >
-            View All Products
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-            <p className="text-sm text-gray-500">
-              Showing{" "}
-              <span className="font-semibold text-gray-700">
-                {filteredProducts.length > 0 ? startIndex + 1 : 0}–{endIndex}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-gray-700">
-                {filteredProducts.length}
-              </span>{" "}
-              products
-            </p>
-            {totalPages > 1 && (
-              <span className="text-xs text-gray-400">
-                Page {page} of {totalPages}
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 md:gap-6">
-            {currentProducts.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
-
-          {totalPages > 1 && (
-            <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-200">
-              <button
-                onClick={() => handlePageChange(page - 1)}
-                disabled={page <= 1}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Previous
-              </button>
-
-              <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-center">
-                {getPageNumbers().map((item, idx) =>
-                  item === "..." ? (
-                    <span
-                      key={`dots-${idx}`}
-                      className="px-2 py-1 text-gray-400 text-sm font-medium"
-                    >
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      onClick={() => handlePageChange(item)}
-                      className={`min-w-[38px] h-[38px] px-3 flex items-center justify-center rounded-xl text-sm font-medium transition shadow-sm ${
-                        page === item
-                          ? "bg-emerald-600 text-white shadow-emerald-200"
-                          : "bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
+        {/* Header & Generic Filter Toolbar */}
+        <header className="mb-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <h1 className="text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-medium text-[#111827] capitalize">
+                  {getPageTitle()}
+                </h1>
+                {!loading && (
+                  <span className="font-mono text-[13px] text-[#6b7487] tabular-nums">
+                    {filteredProducts.length}{" "}
+                    {filteredProducts.length === 1 ? "item" : "items"}
+                  </span>
                 )}
               </div>
+              <p className="text-[14px] leading-5 text-[#4b5565]">
+                {getPageSubtitle()}
+              </p>
+            </div>
 
+            {generics.length > 0 && (
+              <div className="w-full sm:w-64 shrink-0">
+                <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                  Filter by generic
+                </label>
+                <select
+                  value={genericParam || ""}
+                  onChange={(e) => {
+                    const params = new URLSearchParams(searchParams.toString());
+                    if (e.target.value) {
+                      params.set("generic", e.target.value);
+                    } else {
+                      params.delete("generic");
+                    }
+                    const qs = params.toString();
+                    router.push(qs ? `/products?${qs}` : "/products");
+                  }}
+                  className="w-full h-9 px-3 text-[13px] bg-white border border-[#111827]/[0.12] rounded-[8px] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#047857]/30 cursor-pointer"
+                >
+                  <option value="">All generics</option>
+                  {generics.map((g) => (
+                    <option key={g._id} value={g.name}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Active Filters Bar */}
+          {hasFilters && (
+            <div className="flex flex-wrap items-center gap-2 py-2.5 px-3.5 bg-white border border-[#111827]/[0.08] rounded-[12px]">
+              <span className="text-[12px] font-medium text-[#6b7487] inline-flex items-center gap-1.5 mr-1">
+                <Filter className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Active filters:
+              </span>
+              {category && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#eceff4] border border-[#111827]/[0.08] text-[#111827] rounded-[6px] text-[12px] font-medium">
+                  Category: {category}
+                  <button
+                    type="button"
+                    onClick={() => removeFilterParam("category")}
+                    aria-label="Remove category filter"
+                    className="text-[#6b7487] hover:text-[#111827] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </span>
+              )}
+              {subcategory && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#eceff4] border border-[#111827]/[0.08] text-[#111827] rounded-[6px] text-[12px] font-medium">
+                  Subcategory: {subcategory}
+                  <button
+                    type="button"
+                    onClick={() => removeFilterParam("sub")}
+                    aria-label="Remove subcategory filter"
+                    className="text-[#6b7487] hover:text-[#111827] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </span>
+              )}
+              {genericParam && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#eceff4] border border-[#111827]/[0.08] text-[#111827] rounded-[6px] text-[12px] font-medium">
+                  Generic: {genericParam}
+                  <button
+                    type="button"
+                    onClick={() => removeFilterParam("generic")}
+                    aria-label="Remove generic filter"
+                    className="text-[#6b7487] hover:text-[#111827] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </span>
+              )}
+              {searchQuery && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#eceff4] border border-[#111827]/[0.08] text-[#111827] rounded-[6px] text-[12px] font-medium">
+                  Search: {searchQuery}
+                  <button
+                    type="button"
+                    onClick={() => removeFilterParam("search")}
+                    aria-label="Remove search filter"
+                    className="text-[#6b7487] hover:text-[#111827] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </span>
+              )}
               <button
-                onClick={() => handlePageChange(page + 1)}
-                disabled={page >= totalPages}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#dc2626] hover:text-[#b91c1c] ml-auto cursor-pointer"
               >
-                Next
-                <ChevronRight className="w-4 h-4" />
+                <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                Clear all
               </button>
             </div>
           )}
-        </>
-      )}
+        </header>
+
+        {/* Product Grid */}
+        {loading ? (
+          <div
+            aria-label="Loading products"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4"
+          >
+            {Array.from({ length: 12 }).map((_, idx) => (
+              <ProductCardSkeleton key={idx} />
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] p-10 text-center max-w-md mx-auto mt-8">
+            <div className="w-12 h-12 bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] flex items-center justify-center mx-auto mb-4 text-[#4b5565]">
+              <Package className="w-5 h-5" strokeWidth={1.5} />
+            </div>
+            <h2 className="text-[18px] leading-6 font-medium text-[#111827]">
+              No matching products
+            </h2>
+            <p className="text-[14px] leading-5 text-[#4b5565] mt-1.5 mb-6">
+              {category || subcategory
+                ? "No products found matching your selected filters."
+                : "No products available right now."}
+            </p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="h-10 px-5 bg-[#047857] hover:bg-[#065f46] text-white text-[14px] font-medium rounded-[8px] transition-colors duration-150 cursor-pointer"
+            >
+              View all products
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <p className="font-mono text-[12px] text-[#6b7487] tabular-nums">
+                Showing {filteredProducts.length > 0 ? startIndex + 1 : 0}–{endIndex} of{" "}
+                {filteredProducts.length}
+              </p>
+              {totalPages > 1 && (
+                <span className="font-mono text-[12px] text-[#6b7487] tabular-nums">
+                  Page {page} of {totalPages}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+              {currentProducts.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Pagination"
+                className="mt-10 pt-6 border-t border-[#111827]/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4"
+              >
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(page - 1)}
+                  disabled={page <= 1}
+                  className="h-9 px-3 bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[8px] text-[13px] font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
+                  Previous
+                </button>
+
+                <div className="flex items-center gap-1.5 flex-wrap justify-center">
+                  {getPageNumbers().map((item, idx) =>
+                    item === "..." ? (
+                      <span
+                        key={`dots-${idx}`}
+                        className="px-2 font-mono text-[12px] text-[#6b7487]"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        key={item}
+                        onClick={() => handlePageChange(item)}
+                        aria-current={page === item ? "page" : undefined}
+                        className={`w-9 h-9 rounded-[8px] font-mono text-[13px] font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
+                          page === item
+                            ? "bg-[#047857] text-white border border-[#047857]"
+                            : "bg-white text-[#4b5565] hover:text-[#111827] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18]"
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(page + 1)}
+                  disabled={page >= totalPages}
+                  className="h-9 px-3 bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[8px] text-[13px] font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
+                </button>
+              </nav>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

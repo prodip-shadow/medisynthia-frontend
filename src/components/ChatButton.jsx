@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 
 export default function ChatButton({ isOpen, onClick, unreadCount = 0 }) {
   const [isHovered, setIsHovered] = useState(false);
-  const [showPulse, setShowPulse] = useState(!isOpen);
 
   const WHATSAPP_NUMBER = "8801714153444";
   const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=Hello there! I need assistance with my order on MediSynthia.`;
@@ -18,80 +17,74 @@ export default function ChatButton({ isOpen, onClick, unreadCount = 0 }) {
     }
   };
 
-  useEffect(() => {
-    setShowPulse(!isOpen);
-  }, [isOpen]);
-
   return (
-    <>
-      <button
-        onClick={onClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className={`fixed bottom-6 right-6 z-50 group transition-all duration-300 ${
-          isOpen ? "scale-90" : "hover:scale-105 active:scale-95"
-        }`}
-        aria-label={isOpen ? "Close chat" : "Open chat"}
-      >
-        {showPulse && (
-          <>
-            <div className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-20"></div>
-            <div className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-10" style={{ animationDelay: "0.5s" }}></div>
-          </>
-        )}
-        
+    <div
+      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* Hover Quick-Switch Menu: WhatsApp + Messenger */}
+      {!isOpen && (
         <div
-          className={`relative w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 ${
-            isOpen
-              ? "bg-gradient-to-br from-red-500 to-red-600 shadow-red-500/30"
-              : "bg-gradient-to-br from-emerald-500 to-teal-500 shadow-emerald-500/40 hover:shadow-emerald-500/60"
+          className={`pb-2.5 flex flex-col items-end gap-2 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isHovered
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 translate-y-2 pointer-events-none"
           }`}
         >
-          {isHovered && !isOpen && (
-            <div 
-              className="group/whatsapp absolute -top-16 left-1/2 -translate-x-1/2"
-              onClick={handleWhatsAppClick}
-              title="Chat on WhatsApp"
-            >
-              <FaWhatsapp className="w-16 h-14 text-green-500 hover:text-green-600 cursor-pointer" />
-              
-              <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 px-4 py-2 bg-gray-900 text-white text-xs rounded-xl shadow-xl whitespace-nowrap opacity-0 group-hover/whatsapp:opacity-100 pointer-events-none">
-                <span className="font-medium">Chat through WhatsApp</span>
-                <div className="absolute left-full top-1/2 -translate-y-1/2 border-8 border-transparent border-l-gray-900"></div>
-              </div>
-            </div>
-          )}
-
-          <div className={`transition-transform duration-300 ${isOpen ? "rotate-90" : ""}`}>
-            {isOpen ? (
-              <X className="w-6 h-6 text-white" />
-            ) : (
-              <div className="relative">
-                <MessageCircle className="w-7 h-7 text-white" />
-                {unreadCount > 0 && (
-                  <div className="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-red-500 rounded-full shadow-lg flex items-center justify-center animate-bounce">
-                    <span className="text-white text-xs font-bold">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div
-            className={`absolute right-full mr-3 top-1/2 -translate-y-1/2 px-4 py-2 bg-gray-900 text-white text-sm rounded-xl shadow-xl whitespace-nowrap transition-all duration-300 ${
-              isHovered && !isOpen 
-                ? "opacity-100 translate-x-0" 
-                : "opacity-0 translate-x-2 pointer-events-none"
-            }`}
+          <button
+            type="button"
+            onClick={handleWhatsAppClick}
+            className="h-10 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.12] rounded-full shadow-[0_8px_20px_rgba(17,24,39,0.12)] inline-flex items-center gap-2 text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
           >
-            <span className="font-medium">Need help?</span>
-            <span className="text-gray-300 ml-1">Chat with us</span>
-            <div className="absolute left-full top-1/2 -translate-y-1/2 border-8 border-transparent border-l-gray-900"></div>
-          </div>
+            <FaWhatsapp className="w-4 h-4 text-[#16a34a] shrink-0" />
+            <span>WhatsApp</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClick}
+            className="h-10 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.12] rounded-full shadow-[0_8px_20px_rgba(17,24,39,0.12)] inline-flex items-center gap-2 text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
+          >
+            <MessageCircle className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
+            <span>Messenger</span>
+          </button>
         </div>
+      )}
+
+      {/* Main Support Trigger Button */}
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={isOpen ? "Close support chat" : "Open support chat"}
+        className={`h-12 rounded-full border shadow-[0_8px_24px_rgba(17,24,39,0.16)] inline-flex items-center gap-2.5 transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
+          isOpen
+            ? "w-12 justify-center bg-[#111827] hover:bg-[#1f2937] border-white/15 text-white"
+            : "px-4 bg-[#047857] hover:bg-[#065f46] border-[#065f46] text-white"
+        }`}
+      >
+        {isOpen ? (
+          <X className="w-5 h-5" strokeWidth={1.5} />
+        ) : (
+          <>
+            <span className="relative inline-flex items-center justify-center">
+              <MessageCircle className="w-5 h-5" strokeWidth={1.5} />
+              <span
+                className="w-2 h-2 rounded-full bg-[#4ade80] border border-[#047857] absolute -bottom-0.5 -right-0.5"
+                aria-hidden="true"
+              />
+            </span>
+            <span className="text-[13px] font-medium whitespace-nowrap">
+              Support
+            </span>
+            {unreadCount > 0 && (
+              <span className="font-mono text-[11px] font-medium tabular-nums bg-white text-[#047857] min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </>
+        )}
       </button>
-    </>
+    </div>
   );
 }
