@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, ArrowRight, Grid } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight, Package } from "lucide-react";
 import Link from "next/link";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
@@ -9,6 +9,27 @@ import ProductCard from "@/components/ProductCard";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 const ITEMS_PER_PAGE = 24;
+
+function ProductCardSkeleton() {
+  return (
+    <div className="bg-white border border-[#111827]/[0.08] rounded-[14px] overflow-hidden flex flex-col">
+      <div className="w-full aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]" />
+      <div className="p-4 flex flex-col gap-4">
+        <div className="space-y-2">
+          <div className="h-4 w-4/5 rounded-[4px] bg-[#eceff4]" />
+          <div className="h-3.5 w-3/5 rounded-[4px] bg-[#f5f7fa]" />
+        </div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="h-5 w-20 rounded-[4px] bg-[#eceff4]" />
+            <div className="h-3.5 w-14 rounded-[4px] bg-[#f5f7fa]" />
+          </div>
+          <div className="h-10 w-full rounded-[8px] bg-[#eceff4]" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function HomeClient() {
   const [ads, setAds] = useState([]);
@@ -22,10 +43,10 @@ export default function HomeClient() {
         const activeAds = res.data.banners.filter((ad) => ad.activeStatus);
         setAds(activeAds);
       } else {
-        toast.error(res.data.message || "Failed to fetch ads");
+        toast.error(res.data.message || "Failed to fetch banners");
       }
-    } catch (error) {
-      toast.error("Something went wrong while fetching ads!");
+    } catch {
+      toast.error("Failed to fetch banners");
     } finally {
       setLoadingAds(false);
     }
@@ -36,12 +57,12 @@ export default function HomeClient() {
   }, []);
 
   useEffect(() => {
-    if (ads.length === 0) return;
+    if (ads.length <= 1) return;
     const interval = setInterval(() => {
       setCurrentAd((prev) => (prev + 1) % ads.length);
-    }, 3000);
+    }, 4500);
     return () => clearInterval(interval);
-  }, [ads]);
+  }, [ads.length]);
 
   const prevAd = () =>
     setCurrentAd((prev) => (prev - 1 + ads.length) % ads.length);
@@ -54,7 +75,7 @@ export default function HomeClient() {
       const res = await axiosClient.get("/category");
       if (res.data.success) setCategories(res.data.categories || []);
       else throw new Error(res.data.message || "Failed to fetch categories");
-    } catch (error) {
+    } catch {
       toast.error("Failed to fetch categories");
     } finally {
       setLoadingCategories(false);
@@ -77,7 +98,7 @@ export default function HomeClient() {
     setLoading(true);
     try {
       const res = await axiosClient.get(
-        `/product/getproduct?page=${pageNum}&limit=${ITEMS_PER_PAGE}`,
+        `/product/getproduct?page=${pageNum}&limit=${ITEMS_PER_PAGE}`
       );
 
       if (res.data.success) {
@@ -87,8 +108,8 @@ export default function HomeClient() {
         setProducts([]);
         setTotalProducts(0);
       }
-    } catch (error) {
-      toast.error("Something went wrong while fetching products!");
+    } catch {
+      toast.error("Failed to fetch products");
     } finally {
       setLoading(false);
     }
@@ -107,242 +128,301 @@ export default function HomeClient() {
   };
 
   return (
-    <div>
-      {loadingAds ? (
-        <div className="relative max-w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-16 lg:mt-8 mt-4">
-          <div className="w-full aspect-[7/3] lg:aspect-[9/2] rounded-2xl bg-gray-100 animate-pulse flex items-center justify-center">
-            <span className="text-sm text-gray-400">Loading offers & banners...</span>
-          </div>
-        </div>
-      ) : ads?.length > 0 ? (
-        <div className="relative max-w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-16 lg:mt-8 mt-4">
-          <div className="relative w-full mx-auto aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-2xl shadow-md border border-gray-100 bg-gray-50">
-            {(() => {
-              const currentItem = ads[currentAd];
-              const rawImg = currentItem?.addImgUrl || "";
-              const imgSrc = rawImg.startsWith("http")
-                ? rawImg
-                : `${BACKEND_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`;
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-12 sm:pb-16">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
+        {/* Hero Banner Stage */}
+        <section aria-label="Featured offers" className="w-full">
+          {loadingAds ? (
+            <div className="w-full aspect-[16/9] sm:aspect-[7/3] lg:aspect-[9/2] rounded-[12px] sm:rounded-[16px] bg-[#eceff4] border border-[#111827]/[0.08]" />
+          ) : ads?.length > 0 ? (
+            <div className="relative w-full aspect-[16/9] sm:aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-[12px] sm:rounded-[16px] border border-[#111827]/[0.08] bg-[#eceff4]">
+              {(() => {
+                const currentItem = ads[currentAd];
+                const rawImg = currentItem?.addImgUrl || "";
+                const imgSrc = rawImg.startsWith("http")
+                  ? rawImg
+                  : `${BACKEND_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`;
 
-              return (
-                <img
-                  src={imgSrc}
-                  alt={currentItem?.addDescription || `Banner ${currentAd + 1}`}
-                  className="w-full h-full object-cover transition-all duration-700"
-                  onError={(e) => {
-                    e.currentTarget.src = "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1600&q=80";
-                  }}
-                />
-              );
-            })()}
-            {ads.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={prevAd}
-                  className="absolute top-1/2 left-3 transform -translate-y-1/2 bg-white/80 hover:bg-white text-gray-700 rounded-full p-2 shadow-md transition backdrop-blur-xs"
-                >
-                  <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
-                </button>
-                <button
-                  type="button"
-                  onClick={nextAd}
-                  className="absolute top-1/2 right-3 transform -translate-y-1/2 bg-white/80 hover:bg-white text-gray-700 rounded-full p-2 shadow-md transition backdrop-blur-xs"
-                >
-                  <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
-                </button>
-                <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                  {ads.map((ad, idx) => (
-                    <span
-                      key={ad._id || idx}
-                      className={`h-2 rounded-full cursor-pointer transition-all duration-300 ${
-                        idx === currentAd ? "w-6 bg-emerald-600" : "w-2 bg-white/80"
-                      }`}
-                      onClick={() => setCurrentAd(idx)}
-                    />
-                  ))}
+                return (
+                  <img
+                    src={imgSrc}
+                    alt={currentItem?.addDescription || `Banner ${currentAd + 1}`}
+                    className="w-full h-full object-cover block"
+                    onError={(e) => {
+                      e.currentTarget.src =
+                        "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1600&q=80";
+                    }}
+                  />
+                );
+              })()}
+
+              {ads.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={prevAd}
+                    aria-label="Previous banner"
+                    className="absolute top-1/2 left-2.5 sm:left-4 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-white/95 hover:bg-white text-[#111827] border border-[#111827]/[0.12] rounded-[8px] shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
+                  >
+                    <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextAd}
+                    aria-label="Next banner"
+                    className="absolute top-1/2 right-2.5 sm:right-4 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-white/95 hover:bg-white text-[#111827] border border-[#111827]/[0.12] rounded-[8px] shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
+                  >
+                    <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+
+                  <div
+                    className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-[#111827]/45 px-2 py-1.5 rounded-[8px]"
+                    role="tablist"
+                    aria-label="Banner slides"
+                  >
+                    {ads.map((ad, idx) => (
+                      <button
+                        key={ad._id || idx}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === currentAd}
+                        aria-label={`Slide ${idx + 1}`}
+                        onClick={() => setCurrentAd(idx)}
+                        className={`w-4 sm:w-6 h-1 rounded-[2px] transition-colors duration-150 cursor-pointer ${
+                          idx === currentAd
+                            ? "bg-white"
+                            : "bg-white/40 hover:bg-white/70"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="relative w-full min-h-[200px] sm:min-h-0 sm:aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-[12px] sm:rounded-[16px] bg-[#111827] border border-[#111827]/[0.12] p-5 sm:p-10 flex flex-col justify-center">
+              <div className="max-w-xl space-y-2.5 sm:space-y-3">
+                <h1 className="text-[20px] sm:text-[32px] lg:text-[36px] leading-[1.15] tracking-[-0.02em] font-medium text-[#eef0f5]">
+                  Verified medicines and medical supplies, delivered
+                </h1>
+                <p className="text-[13px] sm:text-[15px] leading-5 sm:leading-6 text-[#a3a9b8] max-w-lg">
+                  Order authentic prescription medicines, OTC essentials, and clinical supplies across Bangladesh.
+                </p>
+                <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  <Link
+                    href="/products"
+                    className="h-9 sm:h-10 px-3.5 sm:px-4 bg-[#eef0f5] hover:bg-white text-[#111827] text-[13px] sm:text-[14px] font-medium rounded-[8px] transition-colors duration-150 inline-flex items-center justify-center"
+                  >
+                    Browse catalog
+                  </Link>
+                  <Link
+                    href="/products?isMedicine=true"
+                    className="h-9 sm:h-10 px-3.5 sm:px-4 bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] text-[13px] sm:text-[14px] font-medium rounded-[8px] border border-white/[0.12] transition-colors duration-150 inline-flex items-center justify-center"
+                  >
+                    Medicines
+                  </Link>
                 </div>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="relative max-w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-16 lg:mt-8 mt-4">
-          <div className="relative w-full mx-auto aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-2xl shadow-md bg-gradient-to-r from-emerald-800 via-teal-700 to-cyan-800 p-6 sm:p-10 flex flex-col justify-center text-white">
-            <div className="max-w-2xl">
-              <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-xs rounded-full text-xs font-semibold uppercase tracking-wider mb-2 text-emerald-100">
-                100% Genuine & Verified Healthcare
-              </span>
-              <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
-                Your Trusted Online Pharmacy & Medical Supplies
-              </h2>
-              <p className="text-xs sm:text-sm text-emerald-100/90 mt-2 max-w-lg hidden sm:block">
-                Order genuine prescription medicines, surgical items, and hospital-grade tools with express doorstep delivery.
-              </p>
-              <div className="mt-4 flex items-center gap-3">
-                <Link
-                  href="/products"
-                  className="px-4 py-2 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition"
-                >
-                  Browse Catalog
-                </Link>
-                <Link
-                  href="/products?isMedicine=true"
-                  className="px-4 py-2 bg-emerald-600/60 hover:bg-emerald-600 text-white text-xs sm:text-sm font-medium rounded-xl border border-white/20 transition"
-                >
-                  Medicines
-                </Link>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          )}
+        </section>
 
-      {/* Shop by Category Reformatted (#13) */}
-      <section className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 mt-8">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-800 flex items-center gap-2">
-              <Grid className="w-5 h-5 text-emerald-600" />
-              Shop by Category
-            </h2>
-            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-              Browse genuine medicines & supplies categorized for quick access
-            </p>
-          </div>
-          <Link
-            href="/products"
-            className="text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 group"
-          >
-            All Products
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </Link>
-        </div>
-
-        {loadingCategories ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-28 rounded-2xl bg-gray-100 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : categories.length === 0 ? (
-          <p className="text-center text-gray-500 py-6 text-sm">
-            No categories available
-          </p>
-        ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
-            {categories.map((cat) => (
-              <Link
-                href={`/category/${encodeURIComponent(cat.name)}`}
-                key={cat._id}
-                className="flex flex-col items-center text-center"
+        {/* Shop by Category */}
+        <section className="mt-8 sm:mt-10" aria-labelledby="categories-heading">
+          <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
+            <div className="space-y-1 min-w-0">
+              <h2
+                id="categories-heading"
+                className="text-[18px] sm:text-[22px] leading-6 sm:leading-7 tracking-[-0.015em] font-medium text-[#111827]"
               >
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-emerald-50 flex items-center justify-center mb-2 border border-emerald-100 shadow-sm">
-                  <img
-                    src={`${BACKEND_URL}${cat.imageUrl}`}
-                    alt={cat.name}
-                    className="w-full h-full object-cover rounded-full"
-                  />
+                Shop by category
+              </h2>
+              <p className="text-[13px] sm:text-[14px] leading-5 text-[#4b5565]">
+                Browse authentic medicines and healthcare supplies by category
+              </p>
+            </div>
+            <Link
+              href="/products"
+              className="text-[13px] sm:text-[14px] font-medium text-[#047857] hover:text-[#065f46] inline-flex items-center gap-1 shrink-0 whitespace-nowrap group transition-colors duration-150"
+            >
+              All products
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+                strokeWidth={1.5}
+              />
+            </Link>
+          </div>
+
+          {loadingCategories ? (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center gap-2">
+                  <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full bg-[#eceff4] border border-[#111827]/[0.06]" />
+                  <div className="h-3.5 w-16 rounded-[4px] bg-[#eceff4]" />
                 </div>
-                <span className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-1">
-                  {cat.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <div ref={productsSectionRef} className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 mt-8 mb-12 scroll-mt-24">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Featured Products</h2>
-            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-              Showing {totalProducts > 0 ? (page - 1) * ITEMS_PER_PAGE + 1 : 0}–{Math.min(page * ITEMS_PER_PAGE, totalProducts)} of {totalProducts} genuine medicines & supplies
-            </p>
-          </div>
-
-          <div className="text-xs sm:text-sm text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full font-medium w-fit">
-            Page {page} of {totalPages}
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p className="text-gray-500 text-sm">Loading products...</p>
-          </div>
-        ) : products.length === 0 ? (
-          <div className="bg-gray-50 rounded-2xl p-10 text-center">
-            <p className="text-gray-500">No products available at the moment.</p>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 md:gap-5">
-              {products.map((product) => (
-                <ProductCard key={product._id} product={product} />
               ))}
             </div>
+          ) : categories.length === 0 ? (
+            <div className="bg-white border border-[#111827]/[0.08] rounded-[12px] py-8 text-center text-[14px] text-[#6b7487]">
+              No categories available
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
+              {categories.map((cat) => (
+                <Link
+                  href={`/category/${encodeURIComponent(cat.name)}`}
+                  key={cat._id}
+                  className="group flex flex-col items-center text-center focus-visible:outline-none"
+                >
+                  <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white border border-[#111827]/[0.08] group-hover:border-[#047857]/50 group-focus-visible:ring-2 group-focus-visible:ring-[#047857]/40 shadow-[0_1px_2px_rgba(17,24,39,0.04)] mb-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                    <img
+                      src={
+                        cat.imageUrl?.startsWith("http")
+                          ? cat.imageUrl
+                          : `${BACKEND_URL}${cat.imageUrl}`
+                      }
+                      alt={cat.name}
+                      className="w-full h-full object-cover rounded-full block"
+                      loading="lazy"
+                    />
+                  </div>
+                  <span className="text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] font-medium text-[#111827] group-hover:text-[#047857] line-clamp-2 sm:line-clamp-1 px-0.5 transition-colors duration-150">
+                    {cat.name}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
 
-            {/* Pagination Component */}
-            {totalPages > 1 && (
-              <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-200">
-                <span className="text-xs sm:text-sm text-gray-500">
-                  Page <strong className="text-gray-800">{page}</strong> of <strong className="text-gray-800">{totalPages}</strong>
-                </span>
-
-                <div className="flex items-center gap-1 sm:gap-2">
-                  <button
-                    onClick={() => handlePageChange(page - 1)}
-                    disabled={page <= 1}
-                    className="p-2 sm:px-3 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
-                    aria-label="Previous Page"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span className="hidden sm:inline">Previous</span>
-                  </button>
-
-                  {/* Render Page Numbers */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 2)
-                    .map((pageNum, idx, arr) => {
-                      const prev = arr[idx - 1];
-                      return (
-                        <React.Fragment key={pageNum}>
-                          {prev && pageNum - prev > 1 && (
-                            <span className="px-2 text-gray-400 text-xs">...</span>
-                          )}
-                          <button
-                            onClick={() => handlePageChange(pageNum)}
-                            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs sm:text-sm font-semibold transition ${
-                              page === pageNum
-                                ? "bg-emerald-600 text-white shadow-md shadow-emerald-200"
-                                : "text-gray-700 hover:bg-gray-100 border border-gray-200"
-                            }`}
-                          >
-                            {pageNum}
-                          </button>
-                        </React.Fragment>
-                      );
-                    })}
-
-                  <button
-                    onClick={() => handlePageChange(page + 1)}
-                    disabled={page >= totalPages}
-                    className="p-2 sm:px-3 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
-                    aria-label="Next Page"
-                  >
-                    <span className="hidden sm:inline">Next</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+        {/* Featured Products */}
+        <section
+          ref={productsSectionRef}
+          className="mt-10 sm:mt-12 scroll-mt-24"
+          aria-labelledby="featured-heading"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4 sm:mb-5">
+            <div className="space-y-1">
+              <div className="flex items-baseline gap-2.5 sm:gap-3 flex-wrap">
+                <h2
+                  id="featured-heading"
+                  className="text-[18px] sm:text-[22px] leading-6 sm:leading-7 tracking-[-0.015em] font-medium text-[#111827]"
+                >
+                  Featured products
+                </h2>
+                {!loading && totalProducts > 0 && (
+                  <span className="font-mono text-[12px] sm:text-[13px] leading-5 text-[#6b7487] tabular-nums">
+                    {(page - 1) * ITEMS_PER_PAGE + 1}–
+                    {Math.min(page * ITEMS_PER_PAGE, totalProducts)} of {totalProducts}
+                  </span>
+                )}
               </div>
+              <p className="text-[13px] sm:text-[14px] leading-5 text-[#4b5565]">
+                Verified medicines and healthcare essentials ready for delivery
+              </p>
+            </div>
+
+            {!loading && totalPages > 1 && (
+              <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
+                Page {page} of {totalPages}
+              </span>
             )}
-          </>
-        )}
+          </div>
+
+          {loading ? (
+            <div
+              aria-label="Loading products"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4"
+            >
+              {Array.from({ length: 12 }, (_, idx) => (
+                <ProductCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="bg-white rounded-[16px] p-8 sm:p-10 text-center border border-[#111827]/[0.08] max-w-md mx-auto">
+              <div className="w-12 h-12 bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] flex items-center justify-center mx-auto mb-4 text-[#4b5565]">
+                <Package className="w-5 h-5" strokeWidth={1.5} />
+              </div>
+              <h3 className="text-[16px] leading-6 font-medium text-[#111827]">
+                No products available right now
+              </h3>
+              <p className="text-[14px] leading-5 text-[#4b5565] mt-1">
+                Check back shortly as our catalog updates
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+                {products.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <nav
+                  aria-label="Pagination"
+                  className="mt-8 sm:mt-10 pt-6 border-t border-[#111827]/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4"
+                >
+                  <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
+                    Page {page} of {totalPages}
+                  </span>
+
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handlePageChange(page - 1)}
+                      disabled={page <= 1}
+                      aria-label="Previous page"
+                      className="h-8 sm:h-9 px-2.5 sm:px-3 bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[8px] text-[13px] font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
+                      <span className="hidden sm:inline">Previous</span>
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 2)
+                      .map((pageNum, idx, arr) => {
+                        const prev = arr[idx - 1];
+                        return (
+                          <React.Fragment key={pageNum}>
+                            {prev && pageNum - prev > 1 && (
+                              <span className="px-1.5 sm:px-2 font-mono text-[12px] text-[#6b7487]">
+                                ...
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handlePageChange(pageNum)}
+                              aria-current={page === pageNum ? "page" : undefined}
+                              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] font-mono text-[12px] sm:text-[13px] font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
+                                page === pageNum
+                                  ? "bg-[#047857] text-white border border-[#047857]"
+                                  : "bg-white text-[#4b5565] hover:text-[#111827] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18]"
+                              }`}
+                            >
+                              {pageNum}
+                            </button>
+                          </React.Fragment>
+                        );
+                      })}
+
+                    <button
+                      type="button"
+                      onClick={() => handlePageChange(page + 1)}
+                      disabled={page >= totalPages}
+                      aria-label="Next page"
+                      className="h-8 sm:h-9 px-2.5 sm:px-3 bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[8px] text-[13px] font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span className="hidden sm:inline">Next</span>
+                      <ChevronRight className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                </nav>
+              )}
+            </>
+          )}
+        </section>
       </div>
     </div>
   );

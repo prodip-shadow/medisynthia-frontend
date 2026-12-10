@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useCallback } from "react";
-import { X, Upload, FileText, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import React, { useState, useCallback, useEffect } from "react";
+import { X, Upload, FileText, CheckCircle2, AlertCircle } from "lucide-react";
 import axiosClient from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 
@@ -12,6 +12,17 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, submitting, onClose]);
 
   const handleFileSelect = useCallback((selectedFile) => {
     if (!selectedFile) return;
@@ -31,7 +42,7 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
         file: "File too large. Max 5MB allowed",
       }));
       return;
-    } 
+    }
 
     setFile(selectedFile);
     setFilePreview(
@@ -93,7 +104,8 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
       formData.append("file", file);
       formData.append("notes", notes.trim());
 
-      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
       const res = await axiosClient.post("/prescription/upload", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
@@ -102,7 +114,7 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
       });
 
       if (res?.data?.success) {
-        toast.success(res.data.message || "Prescription uploaded successfully!");
+        toast.success(res.data.message || "Prescription uploaded successfully");
         setNotes("");
         setFile(null);
         setFilePreview(null);
@@ -119,228 +131,226 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
     }
   };
 
-  if (!open) return null;
-
   return (
-    <>
+    <div
+      className={`fixed inset-0 z-50 transition-[visibility] duration-300 ${
+        open ? "visible pointer-events-auto" : "invisible pointer-events-none"
+      }`}
+      aria-hidden={!open}
+    >
+      {/* Backdrop */}
       <div
-        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
+        className={`fixed inset-0 bg-[#111827]/40 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+        onClick={() => !submitting && onClose()}
         aria-hidden="true"
       />
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="upload-prescription-title"
-          className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
-        >
-          <div className="flex items-center justify-between p-6 border-b bg-gray-50">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-                <FileText className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <h3
-                  id="upload-prescription-title"
-                  className="text-lg font-semibold text-gray-800"
-                >
-                  Upload Prescription
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Upload your prescription for review
-                </p>
-              </div>
+      {/* Right-Side Slide-Over Drawer */}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upload-prescription-title"
+        className={`fixed inset-y-0 right-0 z-50 w-[92vw] max-w-md bg-white border-l border-[#111827]/[0.08] shadow-[0_8px_24px_rgba(17,24,39,0.12)] flex flex-col will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        {/* Sticky Drawer Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#111827]/[0.08] bg-white shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-[8px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
             </div>
-            <button
-              aria-label="Close"
-              onClick={onClose}
-              className="p-2 hover:bg-gray-200 rounded-full transition-colors"
-              disabled={submitting}
-            >
-              <X className="w-5 h-5 text-gray-500" />
-            </button>
+            <div className="min-w-0">
+              <h2
+                id="upload-prescription-title"
+                className="text-[16px] leading-5 font-medium text-[#111827]"
+              >
+                Upload prescription
+              </h2>
+              <p className="text-[12px] leading-4 text-[#6b7487] mt-0.5">
+                Pharmacist verification before dispatch
+              </p>
+            </div>
           </div>
-
-          <div className="overflow-y-auto p-6">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Prescription File <span className="text-red-500">*</span>
-                </label>
-
-                <div
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`relative border-2 border-dashed rounded-xl p-6 text-center transition-all duration-300
-                    ${
-                      isDragging
-                        ? "border-emerald-500 bg-emerald-50"
-                        : errors.file
-                        ? "border-red-300 bg-red-50"
-                        : "border-gray-300 hover:border-emerald-400 hover:bg-gray-50"
-                    }
-                    ${file ? "border-solid" : ""}
-                  `}
-                >
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    onChange={(e) => handleFileSelect(e.target.files[0])}
-                    disabled={submitting}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-
-                  {file ? (
-                    <div className="relative">
-                      {filePreview ? (
-                        <div className="relative inline-block">
-                          <img
-                            src={filePreview}
-                            alt="Prescription preview"
-                            className="max-h-40 rounded-lg object-contain shadow-md"
-                          />
-                          <button
-                            type="button"
-                            onClick={removeFile}
-                            className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-lg hover:bg-gray-100 transition"
-                          >
-                            <X className="w-4 h-4 text-red-500" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="relative inline-block">
-                          <div className="w-16 h-16 rounded-lg bg-emerald-100 flex items-center justify-center mx-auto mb-3">
-                            <FileText className="w-8 h-8 text-emerald-600" />
-                          </div>
-                          <p className="text-gray-700 font-medium truncate max-w-xs mx-auto">
-                            {file.name}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={removeFile}
-                            className="absolute -top-2 -right-2 bg-white rounded-full p-1 shadow-lg hover:bg-gray-100 transition"
-                          >
-                            <X className="w-4 h-4 text-red-500" />
-                          </button>
-                        </div>
-                      )}
-
-                      <div className="mt-3 flex items-center justify-center gap-2 text-emerald-600">
-                        <CheckCircle className="w-4 h-4" />
-                        <span className="text-sm font-medium">
-                          {(file.size / 1024 / 1024).toFixed(2)} MB
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center py-4">
-                      <div
-                        className={`w-16 h-16 rounded-full flex items-center justify-center mb-3 transition-colors ${
-                          isDragging ? "bg-emerald-100" : "bg-gray-100"
-                        }`}
-                      >
-                        <Upload
-                          className={`w-8 h-8 ${
-                            isDragging ? "text-emerald-600" : "text-gray-400"
-                          }`}
-                        />
-                      </div>
-                      <p className="text-gray-600 font-medium">
-                        Drop file here or click to upload
-                      </p>
-                      <p className="text-sm text-gray-400 mt-1">
-                        Supports PNG, JPG, PDF (Max 5MB)
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {errors.file && (
-                  <div className="flex items-center gap-2 text-red-500 text-sm">
-                    <AlertCircle className="w-4 h-4" />
-                    {errors.file}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Notes / Instructions{" "}
-                  <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => {
-                    setNotes(e.target.value);
-                    if (e.target.value.trim()) {
-                      setErrors((prev) => ({ ...prev, notes: null }));
-                    }
-                  }}
-                  placeholder="Any instructions for the pharmacist (e.g., urgent, brand preference, dosage changes...)"
-                  rows={4}
-                  className={`w-full px-4 py-3 bg-gray-50 border-2 rounded-xl appearance-none resize-none
-                    focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                    transition-all duration-200
-                    ${
-                      errors.notes
-                        ? "border-red-300 bg-red-50"
-                        : "border-gray-200 hover:border-emerald-300"
-                    }
-                  `}
-                  disabled={submitting}
-                />
-                {errors.notes && (
-                  <div className="flex items-center gap-2 text-red-500 text-sm">
-                    <AlertCircle className="w-4 h-4" />
-                    {errors.notes}
-                  </div>
-                )}
-                <p className="text-xs text-gray-400 text-right">
-                  {notes.length}/500 characters
-                </p>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={submitting}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl
-                    hover:bg-gray-50 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className={`flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl text-white font-medium transition-all
-                    ${
-                      submitting
-                        ? "bg-emerald-400 cursor-not-allowed"
-                        : "bg-emerald-600 hover:bg-emerald-700 hover:shadow-lg transform hover:-translate-y-0.5"
-                    }
-                  `}
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-5 h-5" />
-                      Upload Prescription
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
+          <button
+            type="button"
+            aria-label="Close drawer"
+            onClick={onClose}
+            disabled={submitting}
+            className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] hover:bg-[#f5f7fa] text-[#4b5565] hover:text-[#111827] transition-colors duration-150 cursor-pointer disabled:opacity-45"
+          >
+            <X className="w-4 h-4" strokeWidth={1.5} />
+          </button>
         </div>
-      </div>
-    </>
+
+        {/* Scrollable Form Body */}
+        <form
+          id="prescription-drawer-form"
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto p-5 space-y-5"
+        >
+          {/* File Dropzone */}
+          <div className="space-y-2">
+            <label className="block text-[13px] font-medium text-[#111827]">
+              Prescription file <span className="text-[#dc2626]">*</span>
+            </label>
+
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`relative border rounded-[12px] p-5 text-center transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                file ? "border-solid" : "border-dashed"
+              } ${
+                isDragging
+                  ? "border-[#047857] bg-[#f5f7fa]"
+                  : errors.file
+                  ? "border-[#dc2626]/50 bg-[#fef2f2]/60"
+                  : "border-[#111827]/[0.16] bg-[#f5f7fa] hover:border-[#047857]/50"
+              }`}
+            >
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                onChange={(e) => handleFileSelect(e.target.files?.[0])}
+                disabled={submitting}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+
+              {file ? (
+                <div className="relative">
+                  {filePreview ? (
+                    <div className="relative inline-block">
+                      <img
+                        src={filePreview}
+                        alt="Prescription preview"
+                        className="max-h-44 rounded-[8px] object-contain border border-[#111827]/[0.08] bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={removeFile}
+                        aria-label="Remove file"
+                        className="absolute -top-2 -right-2 w-6 h-6 bg-white border border-[#111827]/[0.12] rounded-full inline-flex items-center justify-center shadow-[0_1px_2px_rgba(17,24,39,0.08)] hover:bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="relative inline-block">
+                      <div className="w-12 h-12 rounded-[10px] bg-white border border-[#111827]/[0.08] flex items-center justify-center mx-auto mb-2.5">
+                        <FileText className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
+                      </div>
+                      <p className="text-[13px] font-medium text-[#111827] truncate max-w-[260px] mx-auto">
+                        {file.name}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={removeFile}
+                        aria-label="Remove file"
+                        className="absolute -top-2 -right-2 w-6 h-6 bg-white border border-[#111827]/[0.12] rounded-full inline-flex items-center justify-center shadow-[0_1px_2px_rgba(17,24,39,0.08)] hover:bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="mt-3 inline-flex items-center justify-center gap-1.5 text-[#047857]">
+                    <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                    <span className="font-mono text-[12px] tabular-nums font-medium">
+                      {(file.size / 1024 / 1024).toFixed(2)} MB
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center py-4">
+                  <div className="w-11 h-11 rounded-[10px] bg-white border border-[#111827]/[0.08] flex items-center justify-center mb-3">
+                    <Upload
+                      className={`w-5 h-5 ${
+                        isDragging ? "text-[#047857]" : "text-[#4b5565]"
+                      }`}
+                      strokeWidth={1.5}
+                    />
+                  </div>
+                  <p className="text-[14px] font-medium text-[#111827]">
+                    Drop file here or click to upload
+                  </p>
+                  <p className="font-mono text-[12px] text-[#6b7487] mt-1">
+                    PNG, JPG, PDF · Max 5 MB
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {errors.file && (
+              <div className="flex items-center gap-1.5 text-[#dc2626] text-[12px]">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                <span>{errors.file}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Notes / Instructions */}
+          <div className="space-y-2">
+            <label className="block text-[13px] font-medium text-[#111827]">
+              Notes and instructions <span className="text-[#dc2626]">*</span>
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                if (e.target.value.trim()) {
+                  setErrors((prev) => ({ ...prev, notes: null }));
+                }
+              }}
+              placeholder="Instructions for the pharmacist (e.g. brand preference, quantity, or urgency)"
+              rows={5}
+              maxLength={500}
+              disabled={submitting}
+              className={`w-full px-3.5 py-2.5 bg-[#f5f7fa] border rounded-[8px] text-[14px] text-[#111827] placeholder:text-[#6b7487] resize-none focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#047857]/25 transition-[border-color,background-color] duration-150 ${
+                errors.notes
+                  ? "border-[#dc2626]/50 bg-[#fef2f2]/60"
+                  : "border-[#111827]/[0.12] focus:border-[#047857]"
+              }`}
+            />
+            <div className="flex items-center justify-between gap-2">
+              {errors.notes ? (
+                <div className="flex items-center gap-1.5 text-[#dc2626] text-[12px]">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  <span>{errors.notes}</span>
+                </div>
+              ) : (
+                <span />
+              )}
+              <span className="font-mono text-[11px] text-[#6b7487] tabular-nums">
+                {notes.length}/500
+              </span>
+            </div>
+          </div>
+        </form>
+
+        {/* Sticky Drawer Footer */}
+        <div className="p-5 border-t border-[#111827]/[0.08] bg-[#f5f7fa] flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="flex-1 h-10 px-4 bg-white hover:bg-[#eceff4] text-[#111827] border border-[#111827]/[0.12] rounded-[8px] text-[14px] font-medium transition-colors duration-150 disabled:opacity-45 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="prescription-drawer-form"
+            disabled={submitting}
+            className="flex-1 h-10 px-4 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <Upload className="w-4 h-4" strokeWidth={1.5} />
+            <span>{submitting ? "Uploading..." : "Upload"}</span>
+          </button>
+        </div>
+      </aside>
+    </div>
   );
 }

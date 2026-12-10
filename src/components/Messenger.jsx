@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { io } from "socket.io-client";
-import { Send, X, User, RefreshCw, MessageCircle, Wifi, Paperclip, File, ExternalLink } from "lucide-react";
+import { Send, X, User, RefreshCw, MessageCircle, Paperclip, File, ExternalLink, Trash2, Check, Clock, PhoneCall } from "lucide-react";
 import axiosClient, { chatApi } from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 
@@ -259,18 +259,17 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
             if (onChatOpenRef.current) onChatOpenRef.current();
           }} className="cursor-pointer">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center flex-shrink-0">
-                <User className="w-5 h-5 text-white" />
+              <div className="w-9 h-9 bg-[#047857] rounded-full flex items-center justify-center shrink-0">
+                <User className="w-4 h-4 text-white" strokeWidth={1.5} />
               </div>
               <div>
-                <p className="font-semibold text-gray-800">New message from Support</p>
-                <p className="text-sm text-gray-600 mt-1">{message.message?.substring(0, 50)}{message.message?.length > 50 ? '...' : ''}</p>
+                <p className="font-medium text-[13px] text-[#111827]">New message from support</p>
+                <p className="text-[12px] text-[#4b5565] mt-0.5">{message.message?.substring(0, 50)}{message.message?.length > 50 ? '...' : ''}</p>
               </div>
             </div>
           </div>
         ), {
           duration: 5000,
-          icon: '💬',
         });
       }
     };
@@ -523,43 +522,76 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     }
   };
 
+  const WHATSAPP_URL =
+    "https://wa.me/8801714153444?text=Hello%20there!%20I%20need%20assistance%20with%20my%20order%20on%20MediSynthia.";
+
   if (!isOpen) return null;
 
   if (!token || !userId) {
     return (
-      <div className="fixed bottom-20 sm:bottom-24 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[75vh] max-h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 border border-gray-200 animate-slide-up">
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-500 p-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
-                <User className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-white font-semibold text-lg">Support Team</h3>
-              </div>
+      <div className="fixed bottom-20 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[390px] h-[72vh] max-h-[540px] bg-white rounded-[16px] shadow-[0_12px_36px_rgba(17,24,39,0.16)] flex flex-col overflow-hidden z-50 border border-[#111827]/[0.1] animate-slide-up">
+        <div className="bg-white px-4 py-3.5 border-b border-[#111827]/[0.08] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-[8px] bg-[#eceff4] border border-[#111827]/[0.08] flex items-center justify-center text-[#047857]">
+              <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-white/20 rounded-full transition-colors"
+            <div>
+              <h3 className="text-[#111827] font-medium text-[14px] leading-5">
+                Pharmacist support
+              </h3>
+              <p className="text-[#6b7487] text-[11px]">MediSynthia care desk</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-8 px-2.5 rounded-[6px] bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08] text-[#047857] text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors"
             >
-              <X className="w-5 h-5 text-white" />
+              <PhoneCall className="w-3.5 h-3.5" strokeWidth={1.5} />
+              WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close chat"
+              className="w-8 h-8 inline-flex items-center justify-center hover:bg-[#f5f7fa] rounded-[6px] text-[#4b5565] cursor-pointer"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
-        <div className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center">
-            <MessageCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <h4 className="text-gray-800 font-semibold text-lg mb-2">Login Required</h4>
-            <p className="text-gray-600 text-sm mb-4">Please login to chat with our support team</p>
-            <button
-              onClick={() => {
-                onClose();
-                if (typeof window !== "undefined") window.location.href = '/login';
-              }}
-              className="px-6 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-full hover:shadow-lg transition"
-            >
-              Login Now
-            </button>
+
+        <div className="flex-1 flex items-center justify-center p-6 bg-[#f5f7fa]">
+          <div className="text-center max-w-xs space-y-3">
+            <div className="w-11 h-11 rounded-[10px] bg-white border border-[#111827]/[0.08] flex items-center justify-center mx-auto text-[#047857]">
+              <User className="w-5 h-5" strokeWidth={1.5} />
+            </div>
+            <h4 className="text-[#111827] font-medium text-[16px]">Sign in to chat</h4>
+            <p className="text-[#4b5565] text-[13px] leading-5">
+              Sign in to message our support desk, or reach us directly on WhatsApp.
+            </p>
+            <div className="pt-1 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  if (typeof window !== "undefined") window.location.href = "/login";
+                }}
+                className="h-9 px-4 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
+              >
+                Sign in
+              </button>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-9 px-4 bg-white hover:bg-[#eceff4] border border-[#111827]/[0.12] text-[#111827] text-[13px] font-medium rounded-[8px] inline-flex items-center justify-center transition-colors"
+              >
+                WhatsApp
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -567,76 +599,95 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   }
 
   return (
-    <div className="fixed bottom-20 sm:bottom-24 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[75vh] max-h-[550px] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50 border border-gray-200 animate-slide-up">
-      <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 p-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
-                <User className="w-6 h-6 text-white" />
+    <div className="fixed bottom-20 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[390px] h-[72vh] max-h-[540px] bg-white rounded-[16px] shadow-[0_12px_36px_rgba(17,24,39,0.16)] flex flex-col overflow-hidden z-50 border border-[#111827]/[0.1] animate-slide-up">
+      {/* Crisp Clinical White Header */}
+      <div className="bg-white px-4 py-3 border-b border-[#111827]/[0.08] shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative shrink-0">
+              <div className="w-9 h-9 bg-[#eceff4] border border-[#111827]/[0.08] rounded-[8px] flex items-center justify-center text-[#047857]">
+                <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
               </div>
-              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-3 border-emerald-500 ${isAdminOnline ? "bg-green-400 animate-pulse" : "bg-green-400"
-                }`}></div>
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                  isAdminOnline || isConnected ? "bg-[#16a34a]" : "bg-[#9ca3af]"
+                }`}
+                aria-hidden="true"
+              />
             </div>
-            <div>
-              <h3 className="text-white font-semibold text-lg">Support Team</h3>
-              <p className="text-emerald-100 text-xs flex items-center gap-1">
-                {isAdminOnline ? (
-                  <>Online</>
-                ) : (
-                  <span className="flex items-center gap-1">
-                    <Wifi className="w-3 h-3" /> Online
-                  </span>
-                )}
+            <div className="min-w-0">
+              <h3 className="text-[#111827] font-medium text-[14px] leading-5 truncate">
+                Pharmacist support
+              </h3>
+              <p className="text-[#6b7487] text-[11px] leading-4">
+                {isAdminOnline ? "Online" : isConnected ? "Connected" : "Connecting..."}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-1 shrink-0">
+           
             <button
+              type="button"
               onClick={retryConnection}
-              className="p-2 hover:bg-white/20 rounded-lg text-emerald-100 transition"
-              title="Retry connection"
+              className="w-8 h-8 inline-flex items-center justify-center hover:bg-[#f5f7fa] rounded-[6px] text-[#4b5565] hover:text-[#111827] transition-colors cursor-pointer"
+              title="Reconnect"
+              aria-label="Reconnect"
             >
-              <RefreshCw className={`w-4 h-4 ${retryCount > 0 ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${retryCount > 0 && !isConnected ? "animate-spin" : ""}`}
+                strokeWidth={1.5}
+              />
             </button>
             {messages.length > 0 && (
               <button
+                type="button"
                 onClick={clearChat}
-                className="p-2 hover:bg-white/20 rounded-lg text-emerald-100 text-xs transition"
+                className="w-8 h-8 inline-flex items-center justify-center hover:bg-[#fef2f2] rounded-[6px] text-[#4b5565] hover:text-[#dc2626] transition-colors cursor-pointer"
+                title="Clear chat history"
+                aria-label="Clear chat history"
               >
-                🗑️
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             )}
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 hover:bg-white/20 rounded-full transition-colors"
+              aria-label="Close chat"
+              className="w-8 h-8 inline-flex items-center justify-center hover:bg-[#f5f7fa] rounded-[6px] text-[#4b5565] hover:text-[#111827] transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5 text-white" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 bg-gradient-to-b from-gray-50 to-gray-100 chat-scroll">
+      {/* Messages Area */}
+      <div className="flex-1 overflow-y-auto p-4 bg-[#f5f7fa] chat-scroll">
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-6">
-            <div className="w-20 h-20 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-full flex items-center justify-center mb-4 shadow-lg">
-              <MessageCircle className="w-10 h-10 text-emerald-600" />
+            <div className="w-12 h-12 bg-white border border-[#111827]/[0.08] rounded-[12px] flex items-center justify-center mb-3 text-[#047857]">
+              <MessageCircle className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h4 className="text-gray-800 font-semibold text-lg mb-2">Welcome! 👋</h4>
-            <p className="text-gray-500 text-sm mb-4">How can we help you today?</p>
-
+            <h4 className="text-[#111827] font-medium text-[15px] mb-1">
+              MediSynthia support
+            </h4>
+            <p className="text-[#4b5565] text-[13px] leading-5">
+              Ask about medicines, prescriptions, or order status.
+            </p>
             {isLoadingHistory && (
-              <p className="text-gray-400 text-xs">Loading previous messages...</p>
+              <p className="text-[#6b7487] text-[12px] mt-3">
+                Loading previous messages...
+              </p>
             )}
           </div>
         ) : (
           Object.entries(groupedMessages).map(([date, msgs]) => (
             <div key={date}>
-              <div className="flex items-center justify-center my-4">
-                <div className="bg-white/80 backdrop-blur px-4 py-1.5 rounded-full shadow-sm border border-gray-200">
-                  <span className="text-xs text-gray-500 font-medium">{date}</span>
-                </div>
+              <div className="flex items-center justify-center my-3">
+                <span className="bg-white px-3 py-1 rounded-[6px] border border-[#111827]/[0.08] font-mono text-[11px] text-[#6b7487] tabular-nums">
+                  {date}
+                </span>
               </div>
               {msgs.map((msg, idx) => {
                 const isUser = msg.senderType === "user";
@@ -645,27 +696,26 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                 return (
                   <div
                     key={msg._id || idx}
-                    className={`flex mb-2 ${isUser ? "justify-end" : "justify-start"}`}
+                    className={`flex mb-2.5 ${isUser ? "justify-end" : "justify-start"}`}
                   >
-                    <div className={`max-w-[80%] ${isUser ? "order-2" : "order-1"}`}>
+                    <div className={`max-w-[82%] ${isUser ? "order-2" : "order-1"}`}>
                       {!isUser && (
-                        <div className="flex items-center gap-2 mb-1">
-                          <div className="w-7 h-7 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm">
-                            <User className="w-4 h-4 text-white" />
-                          </div>
-
-                          <span className="text-xs text-gray-400 leading-none">
+                        <div className="flex items-center gap-1.5 mb-1">
+                          <span className="text-[11px] font-medium text-[#6b7487]">
                             Support team
                           </span>
                         </div>
                       )}
 
-                      <div className={`relative rounded-2xl px-4 py-3 ${isUser
-                          ? isQueued
-                            ? "bg-gray-400 text-white rounded-br-sm"
-                            : "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-br-sm shadow-lg shadow-emerald-500/20"
-                          : "bg-white text-gray-800 rounded-bl-sm shadow-lg border border-gray-100"
-                        }`}>
+                      <div
+                        className={`rounded-[12px] px-3.5 py-2.5 ${
+                          isUser
+                            ? isQueued
+                              ? "bg-[#6b7487] text-white rounded-br-[4px]"
+                              : "bg-[#047857] text-white rounded-br-[4px]"
+                            : "bg-white text-[#111827] border border-[#111827]/[0.08] rounded-bl-[4px]"
+                        }`}
+                      >
                         {msg.fileUrl && (() => {
                           const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
                           const fullUrl = msg.fileUrl.startsWith("http") ? msg.fileUrl : `${BACKEND_URL}${msg.fileUrl}`;
@@ -675,7 +725,7 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                               <img
                                 src={fullUrl}
                                 alt={msg.fileName || "Attachment"}
-                                className="max-w-full max-h-56 rounded-xl object-cover border border-black/10 hover:opacity-95 transition"
+                                className="max-w-full max-h-52 rounded-[8px] object-cover border border-black/10 hover:opacity-95 transition-opacity"
                               />
                             </a>
                           ) : (
@@ -683,30 +733,46 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                               href={fullUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className={`flex items-center gap-2.5 p-2 rounded-xl mb-1.5 transition ${isUser ? "bg-white/15 hover:bg-white/25" : "bg-gray-50 hover:bg-gray-100 border border-gray-200"}`}
+                              className={`flex items-center gap-2.5 p-2 rounded-[8px] mb-1.5 transition-colors ${
+                                isUser
+                                  ? "bg-white/15 hover:bg-white/25"
+                                  : "bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08]"
+                              }`}
                             >
-                              <File className="w-5 h-5 shrink-0" />
+                              <File className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                               <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium truncate">{msg.fileName || "Document"}</p>
+                                <p className="text-[12px] font-medium truncate">{msg.fileName || "Document"}</p>
                                 {msg.fileSize && (
-                                  <p className={`text-[10px] ${isUser ? "text-emerald-100" : "text-gray-400"}`}>
-                                    {Math.round(msg.fileSize / 1024)}KB
+                                  <p className={`font-mono text-[10px] tabular-nums ${isUser ? "text-white/75" : "text-[#6b7487]"}`}>
+                                    {Math.round(msg.fileSize / 1024)} KB
                                   </p>
                                 )}
                               </div>
-                              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" strokeWidth={1.5} />
                             </a>
                           );
                         })()}
-                        {msg.message && <p className="text-sm leading-relaxed">{msg.message}</p>}
+                        {msg.message && (
+                          <p className="text-[13px] sm:text-[14px] leading-5 break-words">
+                            {msg.message}
+                          </p>
+                        )}
 
-                        <div className={`flex items-center gap-2 mt-1.5 ${isUser ? "justify-end" : "justify-start"}`}>
-                          <span className={`text-xs ${isUser ? (isQueued ? "text-gray-200" : "text-emerald-100") : "text-gray-400"}`}>
+                        <div className={`flex items-center gap-1.5 mt-1 ${isUser ? "justify-end" : "justify-start"}`}>
+                          <span
+                            className={`font-mono text-[10px] tabular-nums ${
+                              isUser ? "text-white/75" : "text-[#6b7487]"
+                            }`}
+                          >
                             {formatTime(msg.timestamp)}
                           </span>
                           {isUser && (
-                            <span className={`text-xs ${isQueued ? "text-gray-200" : "text-emerald-200"}`}>
-                              {isQueued ? "⏳" : "✓"}
+                            <span className="text-white/85">
+                              {isQueued ? (
+                                <Clock className="w-3 h-3" strokeWidth={1.5} />
+                              ) : (
+                                <Check className="w-3 h-3" strokeWidth={1.5} />
+                              )}
                             </span>
                           )}
                         </div>
@@ -721,7 +787,8 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={sendMessage} className="p-3 sm:p-4 bg-white border-t border-gray-100">
+      {/* Input Bar */}
+      <form onSubmit={sendMessage} className="p-3 bg-white border-t border-[#111827]/[0.08] shrink-0">
         <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
@@ -735,36 +802,31 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
             disabled={uploadingFile}
             onClick={() => fileInputRef.current?.click()}
             title="Attach image or document"
-            className="p-2.5 rounded-full text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 transition disabled:opacity-50"
+            aria-label="Attach file"
+            className="w-9 h-9 shrink-0 rounded-[8px] bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08] text-[#4b5565] hover:text-[#111827] inline-flex items-center justify-center transition-colors duration-150 disabled:opacity-45 cursor-pointer"
           >
-            {uploadingFile ? (
-              <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <Paperclip className="w-5 h-5" />
-            )}
+            <Paperclip className="w-4 h-4" strokeWidth={1.5} />
           </button>
-          <div className="flex-1 relative">
+          <div className="flex-1 min-w-0">
             <input
               type="text"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={isConnected ? "Type your message..." : "Message (will send when connected)"}
-              className="w-full px-4 py-3 bg-gray-100 border-0 rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-sm"
+              placeholder={isConnected ? "Type a message" : "Message (queued until online)"}
+              className="w-full h-9 px-3 bg-[#f5f7fa] border border-[#111827]/[0.08] focus:border-[#047857] focus:bg-white rounded-[8px] text-[13px] text-[#111827] placeholder:text-[#6b7487] outline-none transition-colors duration-150"
             />
           </div>
           <button
             type="submit"
-            disabled={!newMessage.trim()}
-            className={`p-3 rounded-full transition-all duration-300 ${newMessage.trim()
-                ? "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:shadow-lg hover:shadow-emerald-500/30"
-                : "bg-gray-200 text-gray-400 cursor-not-allowed"
-              }`}
+            disabled={!newMessage.trim() || sending}
+            aria-label="Send message"
+            className={`w-9 h-9 shrink-0 rounded-[8px] inline-flex items-center justify-center transition-colors duration-150 ${
+              newMessage.trim()
+                ? "bg-[#047857] hover:bg-[#065f46] text-white cursor-pointer"
+                : "bg-[#eceff4] text-[#6b7487] cursor-not-allowed"
+            }`}
           >
-            {sending ? (
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-            ) : (
-              <Send className="w-5 h-5" />
-            )}
+            <Send className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       </form>

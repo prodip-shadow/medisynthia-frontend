@@ -9,19 +9,13 @@ import { useAuth } from "@/context/AuthContext";
 import {
   Store,
   ShieldCheck,
-  FileText,
   Building,
   User,
-  Phone,
   ArrowRight,
   Clock,
   Mail,
-  Lock,
-  MapPin,
-  Check,
-  AlertCircle,
-  Sparkles,
   RefreshCw,
+  Info,
 } from "lucide-react";
 
 export default function RetailerRegisterClient() {
@@ -49,7 +43,7 @@ export default function RetailerRegisterClient() {
   });
 
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(1); // 1: Form, 2: OTP
+  const [step, setStep] = useState(1);
   const [otpCode, setOtpCode] = useState("");
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [resendingOtp, setResendingOtp] = useState(false);
@@ -81,7 +75,6 @@ export default function RetailerRegisterClient() {
     try {
       let token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
 
-      // If user is NOT logged in, register account + pharmacy simultaneously
       if (!token) {
         if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim() || !form.password) {
           toast.error("Please provide your account email, phone, and password to register");
@@ -101,7 +94,6 @@ export default function RetailerRegisterClient() {
           return;
         }
 
-        // Register user account AND save retailer record in backend immediately
         const regRes = await axiosClient.post("/user/register", {
           username: form.fullName.trim(),
           email: form.email.trim().toLowerCase(),
@@ -130,7 +122,7 @@ export default function RetailerRegisterClient() {
           return;
         }
 
-        toast.success("Pharmacy application submitted! An OTP verification code has been sent to your email.");
+        toast.success("Pharmacy application submitted. An OTP verification code has been sent to your email.");
         sessionStorage.setItem("pending_retailer_app", JSON.stringify(form));
         setRegisteredEmail(form.email.trim().toLowerCase());
         setStep(2);
@@ -138,7 +130,6 @@ export default function RetailerRegisterClient() {
         return;
       }
 
-      // If user IS already logged in, submit retailer application directly
       const payload = {
         sellerType: form.sellerType,
         storeName: form.storeName.trim(),
@@ -159,7 +150,7 @@ export default function RetailerRegisterClient() {
       const res = await axiosClient.post("/retailer/apply", payload);
 
       if (res.data?.success) {
-        toast.success(res.data.message || "Pharmacy Partner Application submitted successfully!");
+        toast.success(res.data.message || "Pharmacy partner application submitted");
         await refreshRetailerStatus();
         router.push("/dashboard");
       }
@@ -182,9 +173,8 @@ export default function RetailerRegisterClient() {
         email: registeredEmail,
         otp: otpCode.trim(),
       });
-      toast.success("Email verified successfully!");
+      toast.success("Email verified successfully");
 
-      // Auto-login to land in dashboard
       try {
         const loginRes = await axiosClient.post("/user/login", {
           email: registeredEmail,
@@ -194,24 +184,31 @@ export default function RetailerRegisterClient() {
           localStorage.setItem("accessToken", loginRes.data.accessToken);
           localStorage.setItem("refreshToken", loginRes.data.refreshToken);
           await refreshRetailerStatus();
-          toast((t) => (
-            <div className="flex items-start gap-2">
-              <span className="text-amber-500 font-bold">ℹ️</span>
-              <div>
-                <p className="font-semibold text-gray-800">Application Under Review</p>
-                <p className="text-xs text-gray-600">Your pharmacy application has been submitted for admin verification.</p>
+          toast(
+            () => (
+              <div className="flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-[#d97706] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <div>
+                  <p className="font-medium text-[13px] text-[#111827]">
+                    Application under review
+                  </p>
+                  <p className="text-[12px] text-[#4b5565] mt-0.5">
+                    Your pharmacy application has been submitted for admin verification.
+                  </p>
+                </div>
               </div>
-            </div>
-          ), { duration: 6000 });
+            ),
+            { duration: 6000 }
+          );
           router.push("/dashboard");
           return;
         }
-      } catch (loginErr) {
+      } catch {
         toast.success("Redirecting to login page...");
         router.push("/login");
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Invalid or expired OTP code!");
+      toast.error(err.response?.data?.message || "Invalid or expired OTP code");
     } finally {
       setVerifyingOtp(false);
     }
@@ -223,73 +220,81 @@ export default function RetailerRegisterClient() {
       await axiosClient.post("/user/resend-registration-otp", {
         email: registeredEmail,
       });
-      toast.success("A new OTP has been sent to your email!");
+      toast.success("A new OTP has been sent to your email");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to resend OTP!");
+      toast.error(err.response?.data?.message || "Failed to resend OTP");
     } finally {
       setResendingOtp(false);
     }
   };
 
-  // If already an approved retailer
   if (isRetailer) {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4 text-center">
-        <div className="bg-white rounded-3xl p-8 shadow-sm border border-emerald-200">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center mb-4">
-            <ShieldCheck className="w-8 h-8" />
+      <div className="min-h-[75vh] bg-[#f5f7fa] flex items-center justify-center py-12 px-4">
+        <div className="bg-white rounded-[16px] p-8 border border-[#111827]/[0.08] max-w-lg w-full text-center">
+          <div className="w-12 h-12 rounded-[12px] bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#047857] mx-auto flex items-center justify-center mb-4">
+            <ShieldCheck className="w-6 h-6" strokeWidth={1.5} />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 mb-2">You are a Verified Retailer!</h2>
-          <p className="text-gray-600 text-sm mb-6">
-            Your pharmacy store <strong>{retailerData?.storeName}</strong> is verified and active on the MediSynthia network.
+          <h1 className="text-[22px] font-medium text-[#111827] mb-2">
+            Verified pharmacy partner
+          </h1>
+          <p className="text-[#4b5565] text-[14px] leading-5 mb-6">
+            Your pharmacy store{" "}
+            <span className="font-medium text-[#111827]">{retailerData?.storeName}</span>{" "}
+            is verified and active on the MediSynthia network.
           </p>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition shadow"
+            className="h-10 px-5 inline-flex items-center gap-2 bg-[#047857] hover:bg-[#065f46] text-white font-medium text-[14px] rounded-[8px] transition-colors duration-150"
           >
-            Open Retailer Dashboard
-            <ArrowRight className="w-4 h-4" />
+            Open retailer dashboard
+            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </Link>
         </div>
       </div>
     );
   }
 
-  // If application is already pending
   if (retailerStatus === "pending") {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4 text-center">
-        <div className="bg-white rounded-3xl p-8 shadow-sm border border-amber-200">
-          <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center mb-4">
-            <Clock className="w-8 h-8 animate-pulse" />
+      <div className="min-h-[75vh] bg-[#f5f7fa] flex items-center justify-center py-12 px-4">
+        <div className="bg-white rounded-[16px] p-8 border border-[#111827]/[0.08] max-w-lg w-full text-center">
+          <div className="w-12 h-12 rounded-[12px] bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#d97706] mx-auto flex items-center justify-center mb-4">
+            <Clock className="w-6 h-6" strokeWidth={1.5} />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 mb-2">Application Under Review</h2>
-          <p className="text-gray-600 text-sm mb-6">
-            We have received your pharmacy registration details for <strong>{retailerData?.storeName}</strong>. Our admin verification team is checking your Trade & Drug License.
+          <h1 className="text-[22px] font-medium text-[#111827] mb-2">
+            Application under review
+          </h1>
+          <p className="text-[#4b5565] text-[14px] leading-5 mb-6">
+            We received your pharmacy registration details for{" "}
+            <span className="font-medium text-[#111827]">{retailerData?.storeName}</span>.
+            Our verification team is checking your Trade and Drug License.
           </p>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition shadow"
+            className="h-10 px-5 inline-flex items-center gap-2 bg-[#047857] hover:bg-[#065f46] text-white font-medium text-[14px] rounded-[8px] transition-colors duration-150"
           >
-            Check Status on Dashboard
-            <ArrowRight className="w-4 h-4" />
+            Check status on dashboard
+            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </Link>
         </div>
       </div>
     );
   }
 
-  // Step 2: OTP Verification
   if (step === 2) {
     return (
-      <div className="py-12 px-4 max-w-lg mx-auto">
-        <div className="bg-white rounded-3xl shadow-lg border border-emerald-100 p-8 text-center">
-          <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl mx-auto flex items-center justify-center mb-4">
-            <Mail className="w-7 h-7" />
+      <div className="min-h-[75vh] bg-[#f5f7fa] flex items-center justify-center py-12 px-4">
+        <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 sm:p-8 max-w-md w-full text-center">
+          <div className="w-12 h-12 bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#047857] rounded-[12px] mx-auto flex items-center justify-center mb-4">
+            <Mail className="w-5 h-5" strokeWidth={1.5} />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 mb-2">Email Verification</h2>
-          <p className="text-xs text-gray-600 mb-6 leading-relaxed">
-            A 6-digit OTP verification code has been sent to <strong className="text-emerald-800">{registeredEmail}</strong>. Enter the code below to complete your pharmacy registration:
+          <h1 className="text-[22px] font-medium text-[#111827] mb-2">
+            Email verification
+          </h1>
+          <p className="text-[13px] text-[#4b5565] mb-6 leading-5">
+            A 6-digit OTP verification code has been sent to{" "}
+            <span className="font-mono text-[#111827]">{registeredEmail}</span>.
           </p>
 
           <form onSubmit={handleVerifyOtp} className="space-y-4">
@@ -298,33 +303,36 @@ export default function RetailerRegisterClient() {
               maxLength={6}
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-              placeholder="e.g. 123456"
-              className="w-full tracking-widest text-center text-3xl font-mono font-bold py-3.5 rounded-2xl border-2 border-emerald-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none"
+              placeholder="123456"
+              className="w-full h-12 tracking-[0.35em] text-center text-[20px] font-mono tabular-nums font-medium rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 outline-none"
             />
 
             <button
               type="submit"
               disabled={verifyingOtp || otpCode.length !== 6}
-              className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition disabled:opacity-50"
+              className="w-full h-10 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white font-medium text-[14px] transition-colors duration-150 disabled:opacity-50 cursor-pointer"
             >
-              {verifyingOtp ? "Verifying..." : "Verify & Open Dashboard"}
+              {verifyingOtp ? "Verifying..." : "Verify and open dashboard"}
             </button>
           </form>
 
-          <div className="mt-5 flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-100">
+          <div className="mt-5 flex items-center justify-between text-[13px] text-[#6b7487] pt-4 border-t border-[#111827]/[0.08]">
             <button
               type="button"
               onClick={handleResendOtp}
               disabled={resendingOtp}
-              className="text-emerald-600 font-semibold hover:underline flex items-center gap-1"
+              className="text-[#047857] font-medium hover:underline inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${resendingOtp ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${resendingOtp ? "animate-spin" : ""}`}
+                strokeWidth={1.5}
+              />
               Resend OTP
             </button>
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="hover:underline"
+              className="hover:text-[#111827] cursor-pointer"
             >
               Change details
             </button>
@@ -335,242 +343,258 @@ export default function RetailerRegisterClient() {
   }
 
   return (
-    <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-      {/* Hero Header */}
-      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-3">
-          <Store className="w-3.5 h-3.5" />
-          Pharmacy Partner Network
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
-          Register Your Pharmacy on MediSynthia
-        </h1>
-        <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-          Access wholesale medicine requisitions, fulfill orders from other pharmacies via digital Challan, and showcase your authentic medicine stock to thousands of online customers.
-        </p>
-      </div>
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] py-8 sm:py-12 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <header className="mb-6 sm:mb-8 space-y-2">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[6px] bg-white border border-[#111827]/[0.08] text-[#047857] text-[12px] font-medium">
+            <Store className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Pharmacy partner network
+          </div>
+          <h1 className="text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-medium text-[#111827]">
+            Register your pharmacy on MediSynthia
+          </h1>
+          <p className="text-[14px] text-[#4b5565] leading-5 max-w-2xl">
+            Access wholesale medicine requisitions, fulfill orders via digital Challan, and list verified stock for online customers.
+          </p>
+        </header>
 
-      {/* Main Registration Card */}
-      <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-6 sm:p-10 space-y-8">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Step 1: User Account Information (Shown if not logged in) */}
-          {!isAuthenticated && (
-            <div className="space-y-4 pb-6 border-b border-gray-200">
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <User className="w-5 h-5 text-emerald-600" />
-                1. Pharmacist / Owner Account Details
-              </h3>
-              <p className="text-xs text-gray-500">
-                Already have a MediSynthia account?{" "}
-                <Link href="/login" className="text-emerald-600 font-bold hover:underline">
-                  Login here first
-                </Link>
-              </p>
+        {/* Registration Card */}
+        <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-5 sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {!isAuthenticated && (
+              <div className="space-y-4 pb-6 border-b border-[#111827]/[0.08]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-[16px] font-medium text-[#111827] inline-flex items-center gap-2">
+                    <User className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                    1. Pharmacist / owner account details
+                  </h2>
+                  <p className="text-[12px] text-[#6b7487]">
+                    Already have an account?{" "}
+                    <Link href="/login" className="text-[#047857] font-medium hover:underline">
+                      Sign in first
+                    </Link>
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                      Full legal name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Pharmacist full name"
+                      value={form.fullName}
+                      onChange={(e) =>
+                        setForm({ ...form, fullName: e.target.value, ownerName: e.target.value })
+                      }
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                      Email address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="pharmacy@example.com"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                      Mobile number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="017xxxxxxxx"
+                      value={form.phone}
+                      onChange={(e) =>
+                        setForm({ ...form, phone: e.target.value, contactPhone: e.target.value })
+                      }
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 font-mono text-[14px] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                      Account password *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      placeholder="Minimum 8 characters"
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                      Confirm password *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      placeholder="Re-type password"
+                      value={form.confirmPassword}
+                      onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <h2 className="text-[16px] font-medium text-[#111827] inline-flex items-center gap-2">
+                <Building className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                2. Pharmacy store and license credentials
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Full Legal Name *</label>
+                  <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                    Pharmacy / store name *
+                  </label>
                   <input
                     type="text"
                     required
-                    placeholder="Pharmacist full name"
-                    value={form.fullName}
-                    onChange={(e) =>
-                      setForm({ ...form, fullName: e.target.value, ownerName: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
+                    placeholder="e.g. Popular Pharma & Medical Hall"
+                    value={form.storeName}
+                    onChange={(e) => setForm({ ...form, storeName: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Email Address (Gmail) *</label>
+                  <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                    Pharmacist / managing owner *
+                  </label>
                   <input
-                    type="email"
+                    type="text"
                     required
-                    placeholder="yourpharmacy@gmail.com"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
+                    placeholder="Owner's full name"
+                    value={form.ownerName}
+                    onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Mobile Number *</label>
+                  <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                    Trade license number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. TRAD/DNCC/012948/2024"
+                    value={form.tradeLicenseNo}
+                    onChange={(e) => setForm({ ...form, tradeLicenseNo: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 font-mono text-[14px] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                    DGDA drug license number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DGDA-DL-883491"
+                    value={form.drugLicenseNo}
+                    onChange={(e) => setForm({ ...form, drugLicenseNo: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 font-mono text-[14px] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                    Pharmacist National ID (NID) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="10, 13, or 17 digit NID"
+                    value={form.nidNo}
+                    onChange={(e) => setForm({ ...form, nidNo: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 font-mono text-[14px] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                    Store phone / hotline
+                  </label>
                   <input
                     type="tel"
-                    required
                     placeholder="017xxxxxxxx"
-                    value={form.phone}
-                    onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value, contactPhone: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
+                    value={form.contactPhone}
+                    onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 font-mono text-[14px] outline-none"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Account Password *</label>
+              <div>
+                <label className="block text-[13px] font-medium text-[#111827] mb-1">
+                  Pharmacy location and address
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
-                    type="password"
-                    required
-                    placeholder="Minimum 8 characters"
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
+                    type="text"
+                    placeholder="Street / market / plaza address"
+                    value={form.street}
+                    onChange={(e) => setForm({ ...form, street: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none sm:col-span-2"
                   />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Confirm Password *</label>
                   <input
-                    type="password"
-                    required
-                    placeholder="Re-type password"
-                    value={form.confirmPassword}
-                    onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
+                    type="text"
+                    placeholder="City (e.g. Dhaka)"
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[14px] outline-none"
                   />
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* Step 2: Pharmacy Business & License Credentials */}
-          <div className="space-y-4">
-            <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <Building className="w-5 h-5 text-emerald-600" />
-              2. Pharmacy Store & Legal License Credentials
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Pharmacy / Store Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Popular Pharma & Medical Hall"
-                  value={form.storeName}
-                  onChange={(e) => setForm({ ...form, storeName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Pharmacist / Managing Owner *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Owner's full name"
-                  value={form.ownerName}
-                  onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Trade License Number *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. TRAD/DNCC/012948/2024"
-                  value={form.tradeLicenseNo}
-                  onChange={(e) => setForm({ ...form, tradeLicenseNo: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  DGDA Drug License Number
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. DGDA-DL-883491"
-                  value={form.drugLicenseNo}
-                  onChange={(e) => setForm({ ...form, drugLicenseNo: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Pharmacist National ID (NID No.) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="10, 13 or 17 digit NID number"
-                  value={form.nidNo}
-                  onChange={(e) => setForm({ ...form, nidNo: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
-                  Store Official Phone / Hotline
-                </label>
-                <input
-                  type="tel"
-                  placeholder="e.g. 017xxxxxxxx"
-                  value={form.contactPhone}
-                  onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                />
+              <div className="bg-[#f5f7fa] rounded-[12px] p-4 border border-[#111827]/[0.08] text-[13px] text-[#4b5565] space-y-1.5">
+                <p className="font-medium flex items-center gap-2 text-[#111827]">
+                  <ShieldCheck className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                  MediSynthia pharmacy partner benefits
+                </p>
+                <ul className="space-y-1 pl-5 list-disc leading-5">
+                  <li>Broadcast emergency medicine requisitions to neighboring pharmacies</li>
+                  <li>Supply medicines and issue automated digital Challans with tracking</li>
+                  <li>Sell approved medicines to retail customers nationwide</li>
+                  <li>Pharmacist verified credibility and central compliance support</li>
+                </ul>
               </div>
             </div>
 
-            {/* Address */}
-            <div className="pt-2">
-              <label className="block text-xs font-bold text-gray-700 mb-1">Pharmacy Location & Address</label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  placeholder="Street / Market / Plaza Address"
-                  value={form.street}
-                  onChange={(e) => setForm({ ...form, street: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none sm:col-span-2"
-                />
-                <input
-                  type="text"
-                  placeholder="City (e.g. Dhaka)"
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Partner Benefits Checklist */}
-            <div className="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-100 text-xs text-emerald-900 space-y-1.5 mt-4">
-              <p className="font-bold flex items-center gap-1.5 text-emerald-950">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                MediSynthia Pharmacy Partner Benefits:
-              </p>
-              <ul className="space-y-1 pl-5 list-disc text-emerald-800">
-                <li>Broadcast emergency medicine requisitions to neighboring pharmacies.</li>
-                <li>Supply medicines and issue automated official digital Challans with tracking.</li>
-                <li>Sell approved medicines to retail customers nationwide through MediSynthia.</li>
-                <li>Pharmacist verified credibility & central compliance support.</li>
-              </ul>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow-lg flex items-center justify-center gap-2"
-          >
-            {loading ? "Submitting Application..." : "Submit Pharmacy Partner Application"}
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-11 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white font-medium text-[14px] transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>
+                {loading
+                  ? "Submitting application..."
+                  : "Submit pharmacy partner application"}
+              </span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

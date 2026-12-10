@@ -762,15 +762,15 @@ export default function RetailerDashboardClient() {
   if (!isInitialized || (isAuthenticated && loadingRetailerStatus && !isRetailer && !retailerData)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-4 shadow-sm">
-          <Store className="w-8 h-8 animate-pulse text-emerald-600" />
+        <div className="w-12 h-12 rounded-[12px] bg-white border border-[#111827]/[0.08] flex items-center justify-center text-[#047857] mb-4">
+          <Store className="w-6 h-6" strokeWidth={1.5} />
         </div>
-        <h3 className="text-lg font-bold text-gray-900">Loading Pharmacy Portal...</h3>
-        <p className="text-xs text-gray-500 mt-1 max-w-sm">
-          Verifying pharmacy store credentials and connecting to MediSynthia B2B network...
+        <h3 className="text-base font-medium text-[#111827]">Loading pharmacy portal</h3>
+        <p className="text-xs text-[#6b7487] mt-1 max-w-sm">
+          Verifying pharmacy store credentials and connecting to the MediSynthia B2B network.
         </p>
-        <div className="mt-4 flex items-center gap-2 text-xs text-emerald-600 font-semibold bg-emerald-50/80 px-3 py-1.5 rounded-full border border-emerald-100">
-          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+        <div className="mt-4 inline-flex items-center gap-2 text-xs text-[#4b5565] font-medium bg-white px-3 py-1.5 rounded-full border border-[#111827]/[0.08]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
           Synchronizing portal
         </div>
       </div>
@@ -781,20 +781,20 @@ export default function RetailerDashboardClient() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center border border-gray-100">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-4">
-            <Store className="w-8 h-8" />
+        <div className="bg-white rounded-[16px] p-8 max-w-md w-full text-center border border-[#111827]/[0.08]">
+          <div className="w-12 h-12 rounded-[12px] bg-[#047857]/10 text-[#047857] mx-auto flex items-center justify-center mb-4">
+            <Store className="w-6 h-6" strokeWidth={1.5} />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 mb-2">Pharmacy Portal Login</h2>
-          <p className="text-gray-600 text-sm mb-6">
+          <h2 className="text-xl font-medium text-[#111827] mb-2">Pharmacy portal login</h2>
+          <p className="text-[#4b5565] text-sm mb-6 leading-relaxed">
             Please log in with your verified retailer or store owner credentials to access the MediSynthia B2B Pharmacy Portal.
           </p>
           <Link
             href="/login"
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-md"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-[10px] bg-[#047857] hover:bg-[#065f46] text-white text-sm font-medium transition-colors duration-200"
           >
             Go to Login
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </Link>
         </div>
       </div>
@@ -804,150 +804,229 @@ export default function RetailerDashboardClient() {
   // Not a verified retailer (Pending, Rejected, or Not Applied)
   if (!isRetailer) {
     return (
-      <div className="max-w-4xl mx-auto py-6">
+      <div className="max-w-5xl mx-auto py-4">
         {retailerStatus === "pending" ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-amber-200 p-6 sm:p-8 text-center">
-            <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center mb-4">
-              <Clock className="w-8 h-8 animate-pulse" />
+          <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 sm:p-10 text-center max-w-2xl mx-auto">
+            <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 mx-auto flex items-center justify-center mb-4">
+              <Clock className="w-6 h-6" strokeWidth={1.5} />
             </div>
-            <h2 className="text-2xl font-black text-gray-900 mb-2">Application Under Review</h2>
-            <p className="text-gray-600 text-sm max-w-xl mx-auto mb-6">
-              Your pharmacy partner application for <strong>{retailerData?.storeName || "your store"}</strong> has been submitted and is currently being verified by the MediSynthia medical compliance team.
+            <h2 className="text-xl font-medium text-[#111827] mb-2">Application under review</h2>
+            <p className="text-[#4b5565] text-sm max-w-xl mx-auto mb-6 leading-relaxed">
+              Your pharmacy partner application for <strong className="font-medium text-[#111827]">{retailerData?.storeName || "your store"}</strong> has been submitted and is currently being verified by the MediSynthia medical compliance team.
             </p>
-            <div className="bg-amber-50 rounded-xl p-4 max-w-md mx-auto text-left text-xs space-y-1.5 border border-amber-100 text-amber-900">
-              <p><strong>Trade License:</strong> {retailerData?.tradeLicenseNo || "Submitted"}</p>
-              <p><strong>Drug License:</strong> {retailerData?.drugLicenseNo || "N/A"}</p>
-              <p><strong>Owner Name:</strong> {retailerData?.ownerName}</p>
-              <p><strong>Status:</strong> <span className="font-bold uppercase tracking-wider text-amber-700">Pending Verification</span></p>
+            <div className="bg-[#f5f7fa] rounded-[12px] p-4 max-w-md mx-auto text-left text-xs space-y-2.5 border border-[#111827]/[0.08] text-[#4b5565]">
+              <p className="flex justify-between gap-2">
+                <span>Trade License</span>
+                <span className="font-mono font-medium text-[#111827]">{retailerData?.tradeLicenseNo || "Submitted"}</span>
+              </p>
+              <p className="flex justify-between gap-2">
+                <span>Drug License</span>
+                <span className="font-mono font-medium text-[#111827]">{retailerData?.drugLicenseNo || "N/A"}</span>
+              </p>
+              <p className="flex justify-between gap-2">
+                <span>Owner Name</span>
+                <span className="font-medium text-[#111827]">{retailerData?.ownerName}</span>
+              </p>
+              <p className="flex justify-between items-center gap-2 pt-2 border-t border-[#111827]/[0.08]">
+                <span>Status</span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-amber-800">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+                  Pending verification
+                </span>
+              </p>
             </div>
-            <p className="text-xs text-gray-500 mt-6">
+            <p className="text-xs text-[#6b7487] mt-6">
               Verification typically takes 12–24 business hours. You will receive an email and notification once approved.
             </p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8">
-            <div className="flex items-center gap-3 mb-6 pb-4 border-b">
-              <div className="p-3 rounded-xl bg-emerald-100 text-emerald-700">
-                <Store className="w-6 h-6" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Compliance & Network Info */}
+            <div className="lg:col-span-4 bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-[10px] bg-[#047857]/10 text-[#047857] flex items-center justify-center shrink-0">
+                  <Store className="w-5 h-5" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2 className="text-base font-medium text-[#111827]">Pharmacy Partner Program</h2>
+                  <p className="text-xs text-[#6b7487]">B2B Verification & Onboarding</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black text-gray-900">
-                  Join MediSynthia Pharmacy & Retailer Network
-                </h2>
-                <p className="text-xs sm:text-sm text-gray-600">
-                  Register your licensed pharmacy store to order wholesale medicines, exchange requisitions with other pharmacies, and sell verified medicines.
-                </p>
+
+              <p className="text-xs text-[#4b5565] leading-relaxed">
+                Register your licensed pharmacy store to order wholesale medicines, exchange requisitions with verified pharmacies, and sell regulated medicines online.
+              </p>
+
+              <div className="space-y-2.5 pt-2 border-t border-[#111827]/[0.08] text-xs">
+                <p className="font-medium text-[#111827]">Required for approval</p>
+                <div className="flex items-start gap-2 text-[#4b5565]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#047857] mt-1.5 shrink-0" />
+                  <span>Valid Govt. Trade License number</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#4b5565]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#047857] mt-1.5 shrink-0" />
+                  <span>Owner / Pharmacist National ID (NID)</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#4b5565]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#047857] mt-1.5 shrink-0" />
+                  <span>DGDA Drug License (recommended for Rx items)</span>
+                </div>
+                <div className="flex items-start gap-2 text-[#4b5565]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#6b7487] mt-1.5 shrink-0" />
+                  <span>Verification completed within 12–24 business hours</span>
+                </div>
               </div>
             </div>
 
-            {retailerStatus === "rejected" && (
-              <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-600 mt-0.5" />
-                <div>
-                  <p className="font-bold">Previous Application Rejected</p>
-                  <p className="text-xs mt-0.5">{retailerData?.rejectionReason || "Documents could not be verified. Please provide valid Trade & Drug license numbers to re-apply."}</p>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleApplySubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Store / Pharmacy Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Popular Model Pharmacy"
-                    value={applyForm.storeName}
-                    onChange={(e) => setApplyForm({ ...applyForm, storeName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Owner / Pharmacist Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Full legal name"
-                    value={applyForm.ownerName}
-                    onChange={(e) => setApplyForm({ ...applyForm, ownerName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Contact Phone Number *</label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="017XXXXXXXX"
-                    value={applyForm.phone}
-                    onChange={(e) => setApplyForm({ ...applyForm, phone: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">National ID (NID) Number *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="NID number of owner"
-                    value={applyForm.nidNo}
-                    onChange={(e) => setApplyForm({ ...applyForm, nidNo: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Trade License Number *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Govt Trade License number"
-                    value={applyForm.tradeLicenseNo}
-                    onChange={(e) => setApplyForm({ ...applyForm, tradeLicenseNo: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Drug License Number (If available)</label>
-                  <input
-                    type="text"
-                    placeholder="DGDA Drug License number"
-                    value={applyForm.drugLicenseNo}
-                    onChange={(e) => setApplyForm({ ...applyForm, drugLicenseNo: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
-                </div>
+            {/* Right Structured 3-Section Application Form */}
+            <div className="lg:col-span-8 bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 sm:p-7 space-y-6">
+              <div className="pb-4 border-b border-[#111827]/[0.08]">
+                <h1 className="text-lg sm:text-xl font-medium text-[#111827]">
+                  Join MediSynthia Pharmacy & Retailer Network
+                </h1>
+                <p className="text-xs text-[#6b7487] mt-1">
+                  Complete your pharmacy registration details below.
+                </p>
               </div>
 
-              <div className="pt-2">
-                <label className="block text-xs font-bold text-gray-700 mb-1">Store Address (Street, City, State)</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Street / Market Address"
-                    value={applyForm.street}
-                    onChange={(e) => setApplyForm({ ...applyForm, street: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none sm:col-span-2"
-                  />
-                  <input
-                    type="text"
-                    placeholder="City (e.g. Dhaka)"
-                    value={applyForm.city}
-                    onChange={(e) => setApplyForm({ ...applyForm, city: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none"
-                  />
+              {retailerStatus === "rejected" && (
+                <div className="p-4 rounded-[12px] bg-red-50/70 border border-red-200 text-red-900 text-sm flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 shrink-0 text-red-600 mt-0.5" strokeWidth={1.5} />
+                  <div>
+                    <p className="font-medium">Previous application rejected</p>
+                    <p className="text-xs text-red-800 mt-0.5">{retailerData?.rejectionReason || "Documents could not be verified. Please provide valid Trade & Drug license numbers to re-apply."}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={submittingApply}
-                className="w-full mt-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow-md flex items-center justify-center gap-2"
-              >
-                {submittingApply ? "Submitting Application..." : "Submit Pharmacy Partner Application"}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
+              <form onSubmit={handleApplySubmit} className="space-y-6">
+                {/* Section 1: Pharmacy & Owner */}
+                <div className="space-y-3">
+                  <h3 className="text-xs font-medium text-[#111827] flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-[#eceff4] text-[#4b5565] font-mono text-[11px] flex items-center justify-center">1</span>
+                    Pharmacy &amp; owner details
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#f5f7fa] p-4 rounded-[12px] border border-[#111827]/[0.08]">
+                    <div>
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Store / Pharmacy Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Popular Model Pharmacy"
+                        value={applyForm.storeName}
+                        onChange={(e) => setApplyForm({ ...applyForm, storeName: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] outline-none bg-white transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Owner / Pharmacist Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Full legal name"
+                        value={applyForm.ownerName}
+                        onChange={(e) => setApplyForm({ ...applyForm, ownerName: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] outline-none bg-white transition-colors"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Contact Phone Number *</label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="017XXXXXXXX"
+                        value={applyForm.phone}
+                        onChange={(e) => setApplyForm({ ...applyForm, phone: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] font-mono outline-none bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 2: Licensing & NID */}
+                <div className="space-y-3">
+                  <h3 className="text-xs font-medium text-[#111827] flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-[#eceff4] text-[#4b5565] font-mono text-[11px] flex items-center justify-center">2</span>
+                    Licensing &amp; identification
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-[#f5f7fa] p-4 rounded-[12px] border border-[#111827]/[0.08]">
+                    <div>
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">National ID (NID) *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="NID number of owner"
+                        value={applyForm.nidNo}
+                        onChange={(e) => setApplyForm({ ...applyForm, nidNo: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] font-mono outline-none bg-white transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Trade License No *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Govt Trade License"
+                        value={applyForm.tradeLicenseNo}
+                        onChange={(e) => setApplyForm({ ...applyForm, tradeLicenseNo: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] font-mono outline-none bg-white transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Drug License No</label>
+                      <input
+                        type="text"
+                        placeholder="DGDA Drug License"
+                        value={applyForm.drugLicenseNo}
+                        onChange={(e) => setApplyForm({ ...applyForm, drugLicenseNo: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] font-mono outline-none bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 3: Store Address */}
+                <div className="space-y-3">
+                  <h3 className="text-xs font-medium text-[#111827] flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-[#eceff4] text-[#4b5565] font-mono text-[11px] flex items-center justify-center">3</span>
+                    Store address
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-[#f5f7fa] p-4 rounded-[12px] border border-[#111827]/[0.08]">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Street / Market Address</label>
+                      <input
+                        type="text"
+                        placeholder="Street / Market Address"
+                        value={applyForm.street}
+                        onChange={(e) => setApplyForm({ ...applyForm, street: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] outline-none bg-white transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4b5565] mb-1.5">City</label>
+                      <input
+                        type="text"
+                        placeholder="City (e.g. Dhaka)"
+                        value={applyForm.city}
+                        onChange={(e) => setApplyForm({ ...applyForm, city: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-sm text-[#111827] outline-none bg-white transition-colors"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={submittingApply}
+                    className="w-full sm:w-auto px-6 py-3 rounded-[10px] bg-[#047857] hover:bg-[#065f46] text-white font-medium text-sm transition-colors duration-200 flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    {submittingApply ? "Submitting Application..." : "Submit Pharmacy Partner Application"}
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
       </div>
@@ -955,293 +1034,455 @@ export default function RetailerDashboardClient() {
   }
 
   // ================= MAIN VERIFIED RETAILER DASHBOARD =================
+  const navItems = [
+    { id: "overview", label: "Overview", icon: Building2, count: null },
+    { id: "my-requests", label: "My Requisitions", icon: FileText, count: myRequisitions.length },
+    { id: "new-request", label: "Create Requisition", icon: Plus, count: null },
+    { id: "market-feed", label: "Market Feed", icon: Layers, count: openFeed.length, highlight: openFeed.length > 0 },
+    { id: "products", label: "Store Products", icon: Package, count: myProducts.length },
+    { id: "medicine-apps", label: "Medicine Applications", icon: ShieldCheck, count: medicineApps.length },
+  ];
+
+  const activeNavMeta = {
+    overview: { title: "Pharmacy overview", subtitle: "Live snapshot of requisitions, market demand, and store inventory" },
+    "my-requests": { title: "My medicine requisitions", subtitle: "Track broadcast requests, edit items, and confirm received invoices" },
+    "new-request": { title: "Create requisition", subtitle: "Broadcast urgent medicine requests to verified pharmacies or store owners" },
+    "market-feed": { title: "Pharmacy exchange market feed", subtitle: "Fulfill open requisitions from neighboring pharmacies and issue A4 invoices" },
+    products: { title: "Store products & inventory", subtitle: "Manage medicines listed under your pharmacy on MediSynthia" },
+    "medicine-apps": { title: "Medicine applications", subtitle: "Apply for regulatory authorization to dispense prescription medicines" },
+  }[activeTab] || { title: "Pharmacy workspace", subtitle: "B2B Pharmacy Exchange & Requisitions" };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner Card */}
-      <div className="bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/5 pointer-events-none transform skew-x-12" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-xs font-bold uppercase tracking-wider text-emerald-200">
-              <ShieldCheck className="w-4 h-4 text-emerald-300" />
-              Verified Pharmacy Partner
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* ================= LEFT PERSISTENT SIDEBAR (Desktop lg+) ================= */}
+      <aside className="hidden lg:flex lg:col-span-3 xl:col-span-3 2xl:col-span-2 flex-col gap-4 sticky top-24">
+        {/* Store Identity Card */}
+        <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-4 space-y-3">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#047857] mb-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
+              Verified partner
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-              {retailerData?.storeName || "My Pharmacy Dashboard"}
-            </h1>
-            <p className="text-xs sm:text-sm text-emerald-100 max-w-xl leading-relaxed">
-              License #{retailerData?.tradeLicenseNo || "N/A"} • Owner: {retailerData?.ownerName || user?.username} • B2B Pharmacy Exchange & Requisitions
+            <h2 className="text-sm font-medium text-[#111827] truncate" title={retailerData?.storeName}>
+              {retailerData?.storeName || "My Pharmacy"}
+            </h2>
+            <p className="text-xs text-[#6b7487] truncate mt-0.5">
+              {retailerData?.ownerName || user?.username}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div className="pt-3 border-t border-[#111827]/[0.08] flex items-center justify-between text-xs">
+            <span className="text-[#6b7487]">Trade license</span>
+            <span className="font-mono text-[#111827] truncate max-w-[130px]">
+              #{retailerData?.tradeLicenseNo || "N/A"}
+            </span>
+          </div>
+        </div>
+
+        {/* Vertical Tab Navigation */}
+        <nav
+          aria-label="Dashboard sections"
+          className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-2 space-y-1"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full h-9 flex items-center justify-between gap-2 px-3 rounded-[8px] text-xs font-medium transition-colors duration-150 border ${
+                  isActive
+                    ? "bg-[#eceff4] text-[#111827] border-[#111827]/[0.08]"
+                    : "bg-transparent text-[#4b5565] border-transparent hover:bg-[#f5f7fa] hover:text-[#111827]"
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${isActive ? "text-[#047857]" : "text-[#6b7487]"}`}
+                    strokeWidth={1.5}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.count !== null && (
+                  <span
+                    className={`font-mono tabular-nums text-[11px] shrink-0 ${
+                      isActive ? "text-[#111827]" : item.highlight ? "text-[#047857]" : "text-[#6b7487]"
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sidebar Primary Action */}
+        <button
+          type="button"
+          onClick={() => setActiveTab("new-request")}
+          className="w-full h-9 px-4 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-2"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          New requisition
+        </button>
+      </aside>
+
+      {/* ================= MAIN WORKSPACE AREA ================= */}
+      <div className="lg:col-span-9 xl:col-span-9 2xl:col-span-10 space-y-6 min-w-0">
+        {/* Clean Command Header */}
+        <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6b7487] mb-1">
+              <span className="text-[#4b5565]">{retailerData?.storeName || "Pharmacy Partner"}</span>
+              <span>/</span>
+              <span className="font-mono">Lic #{retailerData?.tradeLicenseNo || "N/A"}</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="hidden sm:inline">{retailerData?.storeAddress?.city || "Dhaka"}</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-[#111827]">
+              {activeNavMeta.title}
+            </h1>
+            <p className="text-xs text-[#4b5565] mt-1">
+              {activeNavMeta.subtitle}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             <button
-              onClick={() => setActiveTab("new-request")}
-              className="px-4 py-2.5 rounded-xl bg-white text-emerald-800 font-bold text-xs sm:text-sm hover:bg-emerald-50 transition shadow flex items-center gap-2"
+              type="button"
+              onClick={() => setActiveTab("market-feed")}
+              className={`h-9 px-3 rounded-[8px] border text-xs font-medium transition-colors duration-150 flex items-center gap-2 whitespace-nowrap ${
+                activeTab === "market-feed"
+                  ? "bg-[#eceff4] border-[#111827]/[0.14] text-[#111827]"
+                  : "bg-white border-[#111827]/[0.12] text-[#4b5565] hover:bg-[#f5f7fa] hover:text-[#111827]"
+              }`}
             >
-              <Plus className="w-4 h-4 text-emerald-600" />
-              New Requisition
+              <Layers className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
+              <span>Market feed</span>
+              <span className="font-mono tabular-nums text-[11px] text-[#6b7487]">
+                {openFeed.length}
+              </span>
             </button>
             <button
-              onClick={() => setActiveTab("market-feed")}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition border border-white/20 flex items-center gap-2"
+              type="button"
+              onClick={() => setActiveTab("new-request")}
+              className="h-9 px-4 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-xs font-medium transition-colors duration-150 flex items-center gap-2 whitespace-nowrap"
             >
-              <Layers className="w-4 h-4" />
-              Market Feed ({openFeed.length})
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              New requisition
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-gray-200 text-sm font-semibold">
-        <button
-          onClick={() => setActiveTab("overview")}
-          className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === "overview"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          Overview
-        </button>
+        {/* Mobile & Tablet Horizontal Tab Bar (< lg) */}
+        <div className="lg:hidden bg-white border border-[#111827]/[0.08] rounded-[12px] p-1 flex items-center gap-1 overflow-x-auto scrollbar-none text-xs font-medium">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`h-9 px-3 rounded-[8px] whitespace-nowrap transition-colors duration-150 flex items-center gap-2 shrink-0 border ${
+                  isActive
+                    ? "bg-[#eceff4] text-[#111827] border-[#111827]/[0.08]"
+                    : "text-[#4b5565] border-transparent hover:text-[#111827] hover:bg-[#f5f7fa]"
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? "text-[#047857]" : "text-[#6b7487]"}`} strokeWidth={1.5} />
+                <span>{item.label}</span>
+                {item.count !== null && (
+                  <span className="font-mono tabular-nums text-[11px] text-[#6b7487]">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-        <button
-          onClick={() => setActiveTab("my-requests")}
-          className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === "my-requests"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          My Requisitions ({myRequisitions.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab("new-request")}
-          className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === "new-request"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}
-        >
-          <Plus className="w-4 h-4" />
-          Create Requisition
-        </button>
-
-        <button
-          onClick={() => setActiveTab("market-feed")}
-          className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === "market-feed"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          Market Feed
-          {openFeed.length > 0 && (
-            <span className="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">
-              {openFeed.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab("products")}
-          className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === "products"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          Store Products ({myProducts.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab("medicine-apps")}
-          className={`px-4 py-2.5 rounded-xl whitespace-nowrap transition flex items-center gap-2 ${
-            activeTab === "medicine-apps"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          Medicine Applications ({medicineApps.length})
-        </button>
-      </div>
-
-      {/* ================= TAB 1: OVERVIEW ================= */}
-      {activeTab === "overview" && (
-        <div className="space-y-6">
-          {/* 4 Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase">My Requisitions</p>
-                <p className="text-2xl font-black text-gray-900 mt-1">{myRequisitions.length}</p>
-                <p className="text-[11px] text-emerald-600 font-medium mt-0.5">
-                  {myRequisitions.filter((r) => r.status === "open").length} open requests
+        {/* ================= TAB 1: OVERVIEW ================= */}
+        {activeTab === "overview" && (
+          <div className="space-y-6">
+            {/* 4 Pure Typographic Stat Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab("my-requests")}
+                className="text-left bg-white p-5 rounded-[14px] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] transition-colors duration-150"
+              >
+                <span className="text-xs font-medium text-[#6b7487]">My requisitions</span>
+                <p className="text-2xl font-medium font-mono tabular-nums text-[#111827] mt-2">{myRequisitions.length}</p>
+                <p className="text-xs text-[#4b5565] mt-1">
+                  <span className="font-mono tabular-nums text-[#047857]">{myRequisitions.filter((r) => r.status === "open").length}</span> open,{" "}
+                  <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "fulfilled").length}</span> fulfilled
                 </p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <FileText className="w-6 h-6" />
-              </div>
-            </div>
+              </button>
 
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase">Network Feed</p>
-                <p className="text-2xl font-black text-gray-900 mt-1">{openFeed.length}</p>
-                <p className="text-[11px] text-amber-600 font-medium mt-0.5">Available to supply</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                <Layers className="w-6 h-6" />
-              </div>
-            </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("market-feed")}
+                className="text-left bg-white p-5 rounded-[14px] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] transition-colors duration-150"
+              >
+                <span className="text-xs font-medium text-[#6b7487]">Network feed</span>
+                <p className="text-2xl font-medium font-mono tabular-nums text-[#111827] mt-2">{openFeed.length}</p>
+                <p className="text-xs text-[#4b5565] mt-1">Open requests to supply</p>
+              </button>
 
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase">Store Products</p>
-                <p className="text-2xl font-black text-gray-900 mt-1">{productStats?.totalProducts || myProducts.length}</p>
-                <p className="text-[11px] text-teal-600 font-medium mt-0.5">Listed for customers</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
-                <Package className="w-6 h-6" />
-              </div>
-            </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("products")}
+                className="text-left bg-white p-5 rounded-[14px] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] transition-colors duration-150"
+              >
+                <span className="text-xs font-medium text-[#6b7487]">Store products</span>
+                <p className="text-2xl font-medium font-mono tabular-nums text-[#111827] mt-2">{productStats?.totalProducts || myProducts.length}</p>
+                <p className="text-xs text-[#4b5565] mt-1">Listed on MediSynthia</p>
+              </button>
 
-            <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase">Invoice History</p>
-                <p className="text-2xl font-black text-gray-900 mt-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab("my-requests")}
+                className="text-left bg-white p-5 rounded-[14px] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] transition-colors duration-150"
+              >
+                <span className="text-xs font-medium text-[#6b7487]">Invoice history</span>
+                <p className="text-2xl font-medium font-mono tabular-nums text-[#111827] mt-2">
                   {myRequisitions.reduce((acc, r) => acc + (r.fulfillments?.length || 0), 0)}
                 </p>
-                <p className="text-[11px] text-blue-600 font-medium mt-0.5">Dispatched / Received</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                <Truck className="w-6 h-6" />
-              </div>
+                <p className="text-xs text-[#4b5565] mt-1">Dispatched and received</p>
+              </button>
             </div>
-          </div>
 
-          {/* Quick Actions & Recent Summary */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left 2 Cols: Recent Requisitions */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-emerald-600" />
-                  Recent Requisitions
-                </h3>
-                <button
-                  onClick={() => setActiveTab("my-requests")}
-                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
-                >
-                  View All
-                </button>
-              </div>
+            {/* 2-Column Workspace Grid */}
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+              {/* Left 2 Cols: Recent Requisitions + Live Market Feed Preview */}
+              <div className="xl:col-span-2 space-y-6">
+                {/* Recent Requisitions Table */}
+                <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] overflow-hidden">
+                  <div className="px-5 py-4 border-b border-[#111827]/[0.08] flex items-center justify-between">
+                    <h3 className="text-sm font-medium text-[#111827]">Recent requisitions</h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("my-requests")}
+                      className="text-xs font-medium text-[#047857] hover:text-[#065f46] flex items-center gap-1"
+                    >
+                      View all
+                      <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                    </button>
+                  </div>
 
-              {myRequisitions.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 text-sm">
-                  <p>You haven't created any medicine requisitions yet.</p>
-                  <button
-                    onClick={() => setActiveTab("new-request")}
-                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Create First Requisition
-                  </button>
-                </div>
-              ) : (
-                <div className="divide-y divide-gray-100">
-                  {myRequisitions.slice(0, 4).map((req) => (
-                    <div key={req._id} className="py-3 flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-gray-800">{req.requisitionId}</span>
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                              req.status === "fulfilled"
-                                ? "bg-green-100 text-green-800"
-                                : req.status === "partially_fulfilled"
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-blue-100 text-blue-800"
-                            }`}
-                          >
-                            {req.status}
-                          </span>
-                        </div>
-                        <p className="text-xs text-gray-500 mt-1">
-                          {req.items?.length || 0} items: {req.items?.map((it) => it.medicineName).slice(0, 3).join(", ")}
-                          {req.items?.length > 3 ? "..." : ""}
-                        </p>
-                      </div>
+                  {myRequisitions.length === 0 ? (
+                    <div className="text-center py-10 px-5 text-[#6b7487] text-xs">
+                      <p>No medicine requisitions created yet</p>
                       <button
-                        onClick={() => setActiveTab("my-requests")}
-                        className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500"
+                        onClick={() => setActiveTab("new-request")}
+                        className="mt-3 inline-flex items-center gap-2 h-9 px-4 rounded-[8px] bg-[#047857] text-white text-xs font-medium hover:bg-[#065f46] transition-colors"
                       >
-                        <ArrowRight className="w-4 h-4" />
+                        <Plus className="w-4 h-4" strokeWidth={1.5} />
+                        Create first requisition
                       </button>
                     </div>
-                  ))}
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-[#f5f7fa] text-[#4b5565] font-medium border-b border-[#111827]/[0.08]">
+                          <tr>
+                            <th className="px-5 py-3 font-medium">Requisition ID</th>
+                            <th className="px-4 py-3 font-medium">Medicines</th>
+                            <th className="px-4 py-3 font-medium">Target</th>
+                            <th className="px-4 py-3 font-medium">Status</th>
+                            <th className="px-5 py-3 font-medium text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#111827]/[0.08]">
+                          {myRequisitions.slice(0, 5).map((req) => (
+                            <tr key={req._id} className="hover:bg-[#f5f7fa]/60">
+                              <td className="px-5 py-3 font-mono font-medium text-[#111827] whitespace-nowrap">
+                                {req.requisitionId}
+                              </td>
+                              <td className="px-4 py-3 text-[#4b5565] max-w-[220px] truncate">
+                                <span className="font-mono text-[#111827]">{req.items?.length || 0}</span>:{" "}
+                                {req.items?.map((it) => it.medicineName).slice(0, 2).join(", ")}
+                                {req.items?.length > 2 ? "..." : ""}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap text-[#4b5565]">
+                                {req.targetType === "retailer" ? "Retailer" : "Store Owner"}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827] capitalize">
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      req.status === "fulfilled"
+                                        ? "bg-[#047857]"
+                                        : req.status === "partially_fulfilled"
+                                        ? "bg-amber-600"
+                                        : "bg-[#6b7487]"
+                                    }`}
+                                  />
+                                  {req.status?.replace("_", " ")}
+                                </span>
+                              </td>
+                              <td className="px-5 py-3 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab("my-requests")}
+                                  className="text-xs font-medium text-[#047857] hover:text-[#065f46]"
+                                >
+                                  Details
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* Right 1 Col: Store Information Card */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <Store className="w-5 h-5 text-emerald-600" />
-                Store Credentials
-              </h3>
-              <div className="space-y-2.5 text-xs">
-                <div>
-                  <span className="text-gray-500 block">Pharmacy Name</span>
-                  <p className="font-bold text-gray-900">{retailerData?.storeName}</p>
-                </div>
-                <div>
-                  <span className="text-gray-500 block">Owner / Pharmacist</span>
-                  <p className="font-bold text-gray-900">{retailerData?.ownerName}</p>
-                </div>
-                <div>
-                  <span className="text-gray-500 block">Trade License</span>
-                  <p className="font-mono font-semibold text-emerald-700">{retailerData?.tradeLicenseNo}</p>
-                </div>
-                {retailerData?.drugLicenseNo && (
-                  <div>
-                    <span className="text-gray-500 block">Drug License</span>
-                    <p className="font-mono font-semibold text-emerald-700">{retailerData?.drugLicenseNo}</p>
+                {/* Live Market Feed Preview */}
+                <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-5 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-[#111827]/[0.08]">
+                    <h3 className="text-sm font-medium text-[#111827]">Open network requests</h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("market-feed")}
+                      className="text-xs font-medium text-[#047857] hover:text-[#065f46] flex items-center gap-1"
+                    >
+                      Open feed
+                      <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                    </button>
                   </div>
-                )}
-                <div>
-                  <span className="text-gray-500 block">Phone</span>
-                  <p className="font-bold text-gray-900">{retailerData?.phone}</p>
+
+                  {openFeed.length === 0 ? (
+                    <p className="text-xs text-[#6b7487] py-4 text-center">
+                      No open requisitions from neighboring pharmacies right now
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {openFeed.slice(0, 2).map((req) => (
+                        <div key={req._id} className="p-4 rounded-[12px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex flex-col justify-between gap-3">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-xs text-[#111827] truncate">
+                                {req.requestingStore?.storeName || "Verified Pharmacy"}
+                              </span>
+                              <span className="font-mono text-[11px] text-[#6b7487] shrink-0">
+                                {req.requisitionId}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#4b5565] mt-1 truncate">
+                              {req.items?.map((it) => `${it.medicineName} (${it.quantityRequired})`).join(", ")}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between pt-2 border-t border-[#111827]/[0.08]">
+                            <span className="text-[11px] text-[#6b7487]">{req.requestingStore?.storeAddress?.city || "Dhaka"}</span>
+                            <button
+                              type="button"
+                              onClick={() => openFulfillModal(req)}
+                              className="text-xs font-medium text-[#047857] hover:text-[#065f46]"
+                            >
+                              Fulfill
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <span className="text-gray-500 block">Location</span>
-                  <p className="text-gray-700">
-                    {retailerData?.storeAddress?.street ? `${retailerData.storeAddress.street}, ` : ""}
-                    {retailerData?.storeAddress?.city || "Dhaka, Bangladesh"}
-                  </p>
+              </div>
+
+              {/* Right 1 Col: Store Credentials & Compliance */}
+              <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-5 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#111827]/[0.08]">
+                  <h3 className="text-sm font-medium text-[#111827]">Store credentials</h3>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#047857]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
+                    Active
+                  </span>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="p-3 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08]">
+                    <span className="text-[#6b7487] block text-[11px]">Pharmacy name</span>
+                    <p className="font-medium text-[#111827] mt-0.5">{retailerData?.storeName}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-3 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08]">
+                      <span className="text-[#6b7487] block text-[11px]">Owner</span>
+                      <p className="font-medium text-[#111827] mt-0.5 truncate">{retailerData?.ownerName}</p>
+                    </div>
+                    <div className="p-3 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08]">
+                      <span className="text-[#6b7487] block text-[11px]">Phone</span>
+                      <p className="font-mono font-medium text-[#111827] mt-0.5">{retailerData?.phone}</p>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#6b7487]">Trade license</span>
+                      <span className="font-mono font-medium text-[#111827]">{retailerData?.tradeLicenseNo}</span>
+                    </div>
+                    {retailerData?.drugLicenseNo && (
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#111827]/[0.08]">
+                        <span className="text-[#6b7487]">Drug license</span>
+                        <span className="font-mono font-medium text-[#111827]">{retailerData?.drugLicenseNo}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08]">
+                    <span className="text-[#6b7487] block text-[11px]">Store location</span>
+                    <p className="text-[#4b5565] mt-0.5">
+                      {retailerData?.storeAddress?.street ? `${retailerData.storeAddress.street}, ` : ""}
+                      {retailerData?.storeAddress?.city || "Dhaka, Bangladesh"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#111827]/[0.08] grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("products")}
+                    className="h-9 px-3 rounded-[8px] border border-[#111827]/[0.12] hover:bg-[#f5f7fa] text-xs font-medium text-[#111827] transition-colors text-center"
+                  >
+                    Manage catalog
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("medicine-apps")}
+                    className="h-9 px-3 rounded-[8px] border border-[#111827]/[0.12] hover:bg-[#f5f7fa] text-xs font-medium text-[#111827] transition-colors text-center"
+                  >
+                    Rx permissions
+                  </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* ================= TAB 2: MY REQUISITIONS ================= */}
       {activeTab === "my-requests" && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-emerald-600" />
-              My Medicine Requisitions
-            </h2>
+          {/* Status Summary + Filter Toolbar */}
+          <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-[#111827] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#6b7487]" />
+                Open: <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "open").length}</span>
+              </span>
+              <span className="text-[#111827]/[0.14]">|</span>
+              <span className="inline-flex items-center gap-1.5 text-[#111827] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+                Partial: <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "partially_fulfilled").length}</span>
+              </span>
+              <span className="text-[#111827]/[0.14]">|</span>
+              <span className="inline-flex items-center gap-1.5 text-[#111827] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
+                Fulfilled: <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "fulfilled").length}</span>
+              </span>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { id: "all", label: "All" },
@@ -1252,10 +1493,10 @@ export default function RetailerDashboardClient() {
                   key={opt.id}
                   type="button"
                   onClick={() => setMyReqTargetFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors duration-200 ${
                     myReqTargetFilter === opt.id
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                      ? "bg-[#047857] text-white border-[#047857]"
+                      : "bg-white text-[#4b5565] border-[#111827]/[0.12] hover:bg-[#eceff4] hover:text-[#111827]"
                   }`}
                 >
                   {opt.label}
@@ -1264,24 +1505,24 @@ export default function RetailerDashboardClient() {
               <button
                 onClick={fetchMyRequisitions}
                 disabled={loadingRequests}
-                className="p-2 hover:bg-white rounded-lg text-gray-600 border border-gray-200 transition"
+                className={`p-2 bg-white hover:bg-[#eceff4] rounded-[8px] text-[#4b5565] border border-[#111827]/[0.12] transition-colors ${loadingRequests ? "opacity-50" : ""}`}
                 title="Refresh"
               >
-                <RefreshCw className={`w-4 h-4 ${loadingRequests ? "animate-spin" : ""}`} />
+                <RefreshCw className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
           </div>
 
           {loadingRequests ? (
-            <div className="text-center py-12 text-gray-500">Loading requisitions...</div>
+            <div className="text-center py-12 text-xs text-[#6b7487]">Loading requisitions...</div>
           ) : filteredMyRequisitions.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-500">
-              <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="font-semibold text-gray-700">No requisitions found</p>
-              <p className="text-xs text-gray-500 mt-1">Need medicines for your store? Broadcast a requisition to the network.</p>
+            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-10 text-center text-[#6b7487]">
+              <FileText className="w-10 h-10 text-[#6b7487]/40 mx-auto mb-3" strokeWidth={1.5} />
+              <p className="font-medium text-sm text-[#111827]">No requisitions found</p>
+              <p className="text-xs text-[#6b7487] mt-1">Need medicines for your store? Broadcast a requisition to the network.</p>
               <button
                 onClick={() => setActiveTab("new-request")}
-                className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition"
+                className="mt-4 px-4 py-2 bg-[#047857] text-white rounded-[10px] text-xs font-medium hover:bg-[#065f46] transition-colors"
               >
                 Create New Requisition
               </button>
@@ -1289,70 +1530,64 @@ export default function RetailerDashboardClient() {
           ) : (
             <div className="space-y-4">
               {filteredMyRequisitions.map((req) => (
-                <div key={req._id} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+                <div key={req._id} className="bg-white rounded-[14px] border border-[#111827]/[0.08] overflow-hidden">
+                  {/* Card Header Bar */}
+                  <div className="px-5 py-4 bg-[#f5f7fa] border-b border-[#111827]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold text-sm text-gray-900">{req.requisitionId}</span>
-                        <span
-                          className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                            req.targetType === "retailer"
-                              ? "bg-purple-100 text-purple-800"
-                              : "bg-teal-100 text-teal-800"
-                          }`}
-                        >
+                        <span className="font-mono font-medium text-sm text-[#111827]">{req.requisitionId}</span>
+                        <span className="text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-white text-[#4b5565] border border-[#111827]/[0.08]">
                           {req.targetType === "retailer" ? "Retailer → Retailer" : "Retailer → Store Owner"}
                         </span>
-                        <span
-                          className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                            req.status === "fulfilled"
-                              ? "bg-green-100 text-green-800"
-                              : req.status === "partially_fulfilled"
-                              ? "bg-amber-100 text-amber-800"
-                              : req.status === "cancelled"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-blue-100 text-blue-800"
-                          }`}
-                        >
+                        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full font-medium bg-white border border-[#111827]/[0.08] text-[#111827] capitalize">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              req.status === "fulfilled"
+                                ? "bg-[#047857]"
+                                : req.status === "partially_fulfilled"
+                                ? "bg-amber-600"
+                                : req.status === "cancelled"
+                                ? "bg-red-600"
+                                : "bg-[#6b7487]"
+                            }`}
+                          />
                           {req.status?.replace("_", " ")}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        Created on {new Date(req.createdAt).toLocaleDateString()} at{" "}
-                        {new Date(req.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      <p className="text-xs text-[#6b7487] mt-1">
+                        Created on <span className="font-mono">{new Date(req.createdAt).toLocaleDateString()}</span> at{" "}
+                        <span className="font-mono">{new Date(req.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
                       {req.notes && (
-                        <p className="text-xs text-gray-600 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 max-w-xs truncate" title={req.notes}>
-                          <strong>Note:</strong> {req.notes}
+                        <p className="text-xs text-[#4b5565] bg-white px-3 py-1.5 rounded-[8px] border border-[#111827]/[0.08] max-w-xs truncate" title={req.notes}>
+                          <span className="font-medium text-[#111827]">Note:</span> {req.notes}
                         </p>
                       )}
 
-                      {/* Edit Requisition Button */}
                       {req.status !== "fulfilled" && req.status !== "cancelled" && (
                         <button
                           type="button"
                           onClick={() => handleOpenEditRequisition(req)}
-                          className="px-2.5 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                          className="px-3 py-1.5 bg-white hover:bg-[#eceff4] text-[#111827] border border-[#111827]/[0.14] rounded-[8px] text-xs font-medium flex items-center gap-1.5 transition-colors"
                           title="Edit Requisition details"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
                           <span>Edit</span>
                         </button>
                       )}
 
-                      {/* Delete / Cancel Requisition Button */}
                       {req.status !== "fulfilled" && req.status !== "cancelled" && (
                         <button
                           type="button"
                           disabled={deletingRequisitionId === req._id}
                           onClick={() => handleDeleteRequisition(req)}
-                          className="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
+                          className="px-3 py-1.5 bg-white hover:bg-red-50 text-red-700 border border-[#111827]/[0.14] hover:border-red-200 rounded-[8px] text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-50"
                           title={req.fulfillments?.length > 0 ? "Cancel Requisition" : "Delete Requisition"}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           <span>
                             {deletingRequisitionId === req._id
                               ? "Removing..."
@@ -1365,103 +1600,105 @@ export default function RetailerDashboardClient() {
                     </div>
                   </div>
 
-                  {/* Requested Items Table */}
-                  <div>
-                    <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Requested Medicines:</h4>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs text-left">
-                        <thead className="bg-gray-50 text-gray-600 uppercase font-bold text-[10px]">
-                          <tr>
-                            <th className="p-2.5">Medicine Name</th>
-                            <th className="p-2.5">Generic</th>
-                            <th className="p-2.5">Strength</th>
-                            <th className="p-2.5">Quantity</th>
-                            <th className="p-2.5">Urgency</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 text-gray-700">
-                          {req.items?.map((it, idx) => (
-                            <tr key={idx} className="hover:bg-gray-50/50">
-                              <td className="p-2.5 font-bold text-gray-900">{it.medicineName}</td>
-                              <td className="p-2.5 text-gray-600">{it.genericName || "—"}</td>
-                              <td className="p-2.5 font-mono">{it.strength || "—"}</td>
-                              <td className="p-2.5 font-bold text-emerald-700">
-                                {it.quantityRequired} {it.unit || "box"}
-                              </td>
-                              <td className="p-2.5">
-                                <span
-                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                    it.urgency === "emergency"
-                                      ? "bg-red-100 text-red-700"
-                                      : it.urgency === "urgent"
-                                      ? "bg-amber-100 text-amber-700"
-                                      : "bg-gray-100 text-gray-600"
-                                  }`}
-                                >
-                                  {it.urgency || "normal"}
-                                </span>
-                              </td>
+                  {/* Card Body */}
+                  <div className="p-5 space-y-4">
+                    <div>
+                      <h4 className="text-xs font-medium text-[#4b5565] mb-2">Requested medicines</h4>
+                      <div className="overflow-x-auto rounded-[10px] border border-[#111827]/[0.08]">
+                        <table className="w-full text-xs text-left">
+                          <thead className="bg-[#f5f7fa] text-[#4b5565] font-medium border-b border-[#111827]/[0.08]">
+                            <tr>
+                              <th className="p-2.5 font-medium">Medicine Name</th>
+                              <th className="p-2.5 font-medium">Generic</th>
+                              <th className="p-2.5 font-medium">Strength</th>
+                              <th className="p-2.5 font-medium">Quantity</th>
+                              <th className="p-2.5 font-medium">Urgency</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  {/* Fulfillments / Challans list */}
-                  {req.fulfillments && req.fulfillments.length > 0 && (
-                    <div className="pt-3 border-t border-gray-100">
-                      <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <CheckCircle className="w-4 h-4 text-emerald-600" />
-                        Supplied Invoices ({req.fulfillments.length})
-                      </h4>
-                      <div className="space-y-2">
-                        {req.fulfillments.map((ful) => (
-                          <div
-                            key={ful.fulfillmentId || ful.challanNumber}
-                            className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                          >
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-gray-900">
-                                  Supplied by: {ful.supplyingStore?.storeName || "Pharmacy Partner"}
-                                </span>
-                                <span className="font-mono text-emerald-800 font-bold bg-white px-2 py-0.5 rounded border border-emerald-200">
-                                  #{String(ful.challanNumber || "").replace(/^CHAL-/i, "INV-")}
-                                </span>
-                              </div>
-                              <p className="text-gray-600 mt-0.5">
-                                Total: ৳{ful.totalAmount} • Status:{" "}
-                                <span className="font-semibold text-emerald-700 capitalize">
-                                  {ful.deliveryStatus?.replace(/_/g, " ")}
-                                </span>
-                              </p>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => viewChallan(ful.challanNumber)}
-                                className="px-3 py-1.5 bg-white hover:bg-gray-50 border border-emerald-200 text-emerald-800 font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition"
-                              >
-                                <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                                View Invoice
-                              </button>
-
-                              {ful.deliveryStatus !== "received" && (
-                                <button
-                                  onClick={() => handleUpdateChallanStatus(ful.challanNumber, "received")}
-                                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                  Confirm Received
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                          </thead>
+                          <tbody className="divide-y divide-[#111827]/[0.08] text-[#4b5565]">
+                            {req.items?.map((it, idx) => (
+                              <tr key={idx} className="hover:bg-[#f5f7fa]/60">
+                                <td className="p-2.5 font-medium text-[#111827]">{it.medicineName}</td>
+                                <td className="p-2.5">{it.genericName || "—"}</td>
+                                <td className="p-2.5 font-mono">{it.strength || "—"}</td>
+                                <td className="p-2.5 font-mono font-medium text-[#047857] tabular-nums">
+                                  {it.quantityRequired} {it.unit || "box"}
+                                </td>
+                                <td className="p-2.5">
+                                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827] capitalize">
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        it.urgency === "emergency"
+                                          ? "bg-red-600"
+                                          : it.urgency === "urgent"
+                                          ? "bg-amber-600"
+                                          : "bg-[#6b7487]"
+                                      }`}
+                                    />
+                                    {it.urgency || "normal"}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
-                  )}
+
+                    {req.fulfillments && req.fulfillments.length > 0 && (
+                      <div className="pt-3 border-t border-[#111827]/[0.08]">
+                        <h4 className="text-xs font-medium text-[#111827] mb-2.5 flex items-center gap-1.5">
+                          <CheckCircle className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                          Supplied invoices (<span className="font-mono tabular-nums">{req.fulfillments.length}</span>)
+                        </h4>
+                        <div className="space-y-2">
+                          {req.fulfillments.map((ful) => (
+                            <div
+                              key={ful.fulfillmentId || ful.challanNumber}
+                              className="p-3.5 bg-[#f5f7fa] rounded-[10px] border border-[#111827]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                            >
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-medium text-[#111827]">
+                                    Supplied by: {ful.supplyingStore?.storeName || "Pharmacy Partner"}
+                                  </span>
+                                  <span className="font-mono text-[#047857] font-medium bg-white px-2 py-0.5 rounded-[6px] border border-[#111827]/[0.08]">
+                                    #{String(ful.challanNumber || "").replace(/^CHAL-/i, "INV-")}
+                                  </span>
+                                </div>
+                                <p className="text-[#4b5565] mt-1">
+                                  Total: <span className="font-mono font-medium text-[#111827] tabular-nums">৳{ful.totalAmount}</span> • Status:{" "}
+                                  <span className="font-medium text-[#047857] capitalize">
+                                    {ful.deliveryStatus?.replace(/_/g, " ")}
+                                  </span>
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  onClick={() => viewChallan(ful.challanNumber)}
+                                  className="px-3 py-1.5 bg-white hover:bg-[#eceff4] border border-[#111827]/[0.14] text-[#111827] font-medium rounded-[8px] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
+                                  View Invoice
+                                </button>
+
+                                {ful.deliveryStatus !== "received" && (
+                                  <button
+                                    onClick={() => handleUpdateChallanStatus(ful.challanNumber, "received")}
+                                    className="px-3 py-1.5 bg-[#047857] hover:bg-[#065f46] text-white font-medium rounded-[8px] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                                  >
+                                    <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                    Confirm Received
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1469,80 +1706,112 @@ export default function RetailerDashboardClient() {
         </div>
       )}
 
-      {/* ================= TAB 3: CREATE REQUISITION ================= */}
+      {/* ================= TAB 3: CREATE REQUISITION (Sectioned Form Redesign) ================= */}
       {activeTab === "new-request" && (
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm max-w-4xl mx-auto space-y-6">
-          <div className="pb-4 border-b">
-            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <Plus className="w-5 h-5 text-emerald-600" />
-              Broadcast Medicine Requisition
-            </h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Add the medicines your pharmacy urgently requires. This requisition will be broadcast to all verified pharmacies and central MediSynthia.
-            </p>
-          </div>
+        <form onSubmit={handleCreateRequisitionSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Step 1 Target & Instructions */}
+          <div className="xl:col-span-4 bg-white rounded-[14px] border border-[#111827]/[0.08] p-5 sm:p-6 space-y-5">
+            <div className="pb-3 border-b border-[#111827]/[0.08]">
+              <span className="text-xs font-mono text-[#6b7487]">Step 1</span>
+              <h2 className="text-base font-medium text-[#111827] mt-1">Target &amp; delivery notes</h2>
+              <p className="text-xs text-[#6b7487] mt-1">
+                Choose who receives this broadcast and add optional instructions
+              </p>
+            </div>
 
-          <form onSubmit={handleCreateRequisitionSubmit} className="space-y-6">
-            {/* Separate Request Type Selector */}
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-2">
+              <label className="block text-xs font-medium text-[#4b5565] mb-2">
                 Select Medicine Request Type *
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <button
                   type="button"
                   onClick={() => setCreateReqTargetType("retailer")}
-                  className={`p-4 rounded-xl border-2 text-left transition ${
+                  className={`w-full p-4 rounded-[12px] border text-left transition-colors duration-150 ${
                     createReqTargetType === "retailer"
-                      ? "border-purple-600 bg-purple-50/70 shadow-sm"
-                      : "border-gray-200 hover:border-purple-300 bg-white"
+                      ? "border-[#047857] bg-[#047857]/[0.04]"
+                      : "border-[#111827]/[0.12] hover:border-[#111827]/[0.24] bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-gray-900">Retailer → Retailer</span>
-                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${createReqTargetType === "retailer" ? "border-purple-600" : "border-gray-300"}`}>
-                      {createReqTargetType === "retailer" && <span className="w-2 h-2 rounded-full bg-purple-600" />}
+                    <span className="font-medium text-xs text-[#111827]">Retailer → Retailer</span>
+                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${createReqTargetType === "retailer" ? "border-[#047857]" : "border-[#111827]/[0.24]"}`}>
+                      {createReqTargetType === "retailer" && <span className="w-2 h-2 rounded-full bg-[#047857]" />}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Request medicines directly from other verified Retailers.
+                  <p className="text-xs text-[#6b7487] mt-1">
+                    Request medicines directly from other verified Retailers
                   </p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setCreateReqTargetType("store_owner")}
-                  className={`p-4 rounded-xl border-2 text-left transition ${
+                  className={`w-full p-4 rounded-[12px] border text-left transition-colors duration-150 ${
                     createReqTargetType === "store_owner"
-                      ? "border-emerald-600 bg-emerald-50/70 shadow-sm"
-                      : "border-gray-200 hover:border-emerald-300 bg-white"
+                      ? "border-[#047857] bg-[#047857]/[0.04]"
+                      : "border-[#111827]/[0.12] hover:border-[#111827]/[0.24] bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-gray-900">Retailer → Store Owner</span>
-                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${createReqTargetType === "store_owner" ? "border-emerald-600" : "border-gray-300"}`}>
-                      {createReqTargetType === "store_owner" && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                    <span className="font-medium text-xs text-[#111827]">Retailer → Store Owner</span>
+                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${createReqTargetType === "store_owner" ? "border-[#047857]" : "border-[#111827]/[0.24]"}`}>
+                      {createReqTargetType === "store_owner" && <span className="w-2 h-2 rounded-full bg-[#047857]" />}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Request medicines from verified Store Owners / Pharmacies.
+                  <p className="text-xs text-[#6b7487] mt-1">
+                    Request medicines from verified Store Owners / Pharmacies
                   </p>
                 </button>
               </div>
             </div>
 
+            <div>
+              <label className="block text-xs font-medium text-[#4b5565] mb-2">Delivery / Special Instructions (Optional)</label>
+              <textarea
+                rows={4}
+                placeholder="Mention delivery address notes or urgency details"
+                value={createReqNotes}
+                onChange={(e) => setCreateReqNotes(e.target.value)}
+                className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
+              />
+            </div>
+
+            <div className="p-3 rounded-[8px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-between text-xs">
+              <span className="text-[#4b5565]">Total medicines</span>
+              <span className="font-mono font-medium text-[#111827] tabular-nums">{createReqItems.length}</span>
+            </div>
+          </div>
+
+          {/* Right Column: Step 2 Medicine Line Items */}
+          <div className="xl:col-span-8 bg-white rounded-[14px] border border-[#111827]/[0.08] p-5 sm:p-6 space-y-5">
+            <div className="pb-3 border-b border-[#111827]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-mono text-[#6b7487]">Step 2</span>
+                <h2 className="text-base font-medium text-[#111827] mt-1">Medicine line items</h2>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddReqItem}
+                className="h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] bg-white text-[#111827] hover:bg-[#f5f7fa] text-xs font-medium transition-colors inline-flex items-center gap-2 self-start sm:self-auto"
+              >
+                <Plus className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
+                Add medicine row
+              </button>
+            </div>
+
             <div className="space-y-4">
               {createReqItems.map((item, index) => (
-                <div key={index} className="p-4 rounded-xl border border-gray-200 bg-gray-50/50 space-y-3 relative">
+                <div key={index} className="p-4 rounded-[12px] border border-[#111827]/[0.08] bg-[#f5f7fa] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-700">Medicine #{index + 1}</span>
+                    <span className="text-xs font-medium text-[#111827] font-mono">Item #{String(index + 1).padStart(2, "0")}</span>
                     {createReqItems.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveReqItem(index)}
-                        className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
+                        className="text-red-700 hover:text-red-800 text-xs font-medium flex items-center gap-1"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                         Remove
                       </button>
                     )}
@@ -1550,58 +1819,58 @@ export default function RetailerDashboardClient() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold text-gray-600 mb-1">Medicine Brand Name *</label>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Medicine Brand Name *</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. Napa Extra, Seclo, Sergel"
                         value={item.medicineName}
                         onChange={(e) => handleReqItemChange(index, "medicineName", e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none bg-white"
+                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 mb-1">Active Generic Component</label>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Active Generic Component</label>
                       <input
                         type="text"
                         placeholder="e.g. Paracetamol"
                         value={item.genericName}
                         onChange={(e) => handleReqItemChange(index, "genericName", e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none bg-white"
+                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 mb-1">Strength / Potency</label>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Strength / Potency</label>
                       <input
                         type="text"
                         placeholder="e.g. 500mg, 20mg"
                         value={item.strength}
                         onChange={(e) => handleReqItemChange(index, "strength", e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none bg-white"
+                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 mb-1">Quantity *</label>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Quantity *</label>
                       <input
                         type="number"
                         min="1"
                         required
                         value={item.quantityRequired}
                         onChange={(e) => handleReqItemChange(index, "quantityRequired", e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none bg-white"
+                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] font-mono outline-none bg-white"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 mb-1">Unit</label>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Unit</label>
                       <select
                         value={item.unit}
                         onChange={(e) => handleReqItemChange(index, "unit", e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none bg-white"
+                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
                       >
                         <option value="box">Box</option>
                         <option value="strip">Strip</option>
@@ -1612,11 +1881,11 @@ export default function RetailerDashboardClient() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 mb-1">Urgency Level</label>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Urgency Level</label>
                       <select
                         value={item.urgency}
                         onChange={(e) => handleReqItemChange(index, "urgency", e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none bg-white font-semibold"
+                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white font-medium"
                       >
                         <option value="normal">Normal</option>
                         <option value="urgent">Urgent</option>
@@ -1626,50 +1895,41 @@ export default function RetailerDashboardClient() {
                   </div>
                 </div>
               ))}
+            </div>
 
+            <div className="pt-4 border-t border-[#111827]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={handleAddReqItem}
-                className="w-full py-2.5 border-2 border-dashed border-emerald-300 text-emerald-700 hover:bg-emerald-50 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5"
+                className="h-9 px-4 border border-dashed border-[#111827]/[0.2] text-[#4b5565] hover:text-[#111827] hover:bg-[#f5f7fa] rounded-[8px] text-xs font-medium transition-colors flex items-center justify-center gap-2"
               >
-                <Plus className="w-4 h-4" />
-                Add Another Medicine to this Requisition
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                Add another medicine
+              </button>
+
+              <button
+                type="submit"
+                disabled={submittingCreateReq}
+                className="h-10 px-6 bg-[#047857] hover:bg-[#065f46] text-white font-medium rounded-[8px] text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {submittingCreateReq ? "Broadcasting Requisition..." : "Submit & Broadcast Requisition"}
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Delivery / Special Instructions (Optional)</label>
-              <textarea
-                rows={2}
-                placeholder="Mention any delivery address notes or urgency details..."
-                value={createReqNotes}
-                onChange={(e) => setCreateReqNotes(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 text-xs outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submittingCreateReq}
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2"
-            >
-              {submittingCreateReq ? "Broadcasting Requisition..." : "Submit & Broadcast Requisition"}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
+          </div>
+        </form>
       )}
 
       {/* ================= TAB 4: MARKET REQUISITION FEED ================= */}
       {activeTab === "market-feed" && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-emerald-600" />
-                Pharmacy Exchange Market Feed
+              <h2 className="text-lg font-medium text-[#111827] flex items-center gap-2">
+                <Layers className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
+                Pharmacy exchange market feed
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[#6b7487] mt-0.5">
                 Browse open medicine requisitions from other pharmacies. Supply medicines from your store stock and generate automated Invoices.
               </p>
             </div>
@@ -1684,10 +1944,10 @@ export default function RetailerDashboardClient() {
                   key={opt.id}
                   type="button"
                   onClick={() => setFeedTargetFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors ${
                     feedTargetFilter === opt.id
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                      ? "bg-[#047857] text-white border-[#047857]"
+                      : "bg-white text-[#4b5565] border-[#111827]/[0.12] hover:bg-[#eceff4] hover:text-[#111827]"
                   }`}
                 >
                   {opt.label}
@@ -1698,12 +1958,12 @@ export default function RetailerDashboardClient() {
                 placeholder="Search medicine or store..."
                 value={feedSearch}
                 onChange={(e) => setFeedSearch(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-gray-300 text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                className="px-3 py-1.5 rounded-[8px] border border-[#111827]/[0.14] text-xs text-[#111827] outline-none focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 bg-white"
               />
               <select
                 value={feedUrgency}
                 onChange={(e) => setFeedUrgency(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-gray-300 text-xs outline-none bg-white font-semibold"
+                className="px-3 py-1.5 rounded-[8px] border border-[#111827]/[0.14] text-xs text-[#111827] outline-none bg-white font-medium"
               >
                 <option value="all">All Urgency</option>
                 <option value="emergency">Emergency Only</option>
@@ -1712,70 +1972,65 @@ export default function RetailerDashboardClient() {
               </select>
               <button
                 onClick={fetchOpenFeed}
-                className="p-2 hover:bg-white rounded-lg text-gray-600 border border-gray-200 transition"
+                className={`p-2 bg-white hover:bg-[#eceff4] rounded-[8px] text-[#4b5565] border border-[#111827]/[0.12] transition-colors ${loadingFeed ? "opacity-50" : ""}`}
                 title="Refresh Feed"
               >
-                <RefreshCw className={`w-4 h-4 ${loadingFeed ? "animate-spin" : ""}`} />
+                <RefreshCw className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
           </div>
 
           {loadingFeed ? (
-            <div className="text-center py-12 text-gray-500">Loading market feed...</div>
+            <div className="text-center py-12 text-xs text-[#6b7487]">Loading market feed...</div>
           ) : filteredFeed.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-500">
-              <Layers className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="font-semibold text-gray-700">No open requisitions right now</p>
-              <p className="text-xs text-gray-500 mt-1">When neighboring pharmacies request medicines, they will appear here live.</p>
+            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-8 text-center text-[#6b7487]">
+              <Layers className="w-10 h-10 text-[#6b7487]/40 mx-auto mb-3" strokeWidth={1.5} />
+              <p className="font-medium text-sm text-[#111827]">No open requisitions right now</p>
+              <p className="text-xs text-[#6b7487] mt-1">When neighboring pharmacies request medicines, they will appear here live.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {filteredFeed.map((req) => (
-                <div key={req._id} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3 flex flex-col justify-between">
-                  <div className="space-y-2">
+                <div key={req._id} className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-5 space-y-3.5 flex flex-col justify-between">
+                  <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <Store className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                          <h3 className="font-bold text-sm text-gray-900">{req.requestingStore?.storeName || "Verified Pharmacy"}</h3>
+                          <Store className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
+                          <h3 className="font-medium text-sm text-[#111827] truncate">{req.requestingStore?.storeName || "Verified Pharmacy"}</h3>
                         </div>
-                        <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                          <MapPin className="w-3 h-3 text-gray-400" />
+                        <p className="text-xs text-[#6b7487] flex items-center gap-1 mt-1">
+                          <MapPin className="w-3.5 h-3.5 text-[#6b7487] shrink-0" strokeWidth={1.5} />
                           {req.requestingStore?.storeAddress?.city || "Dhaka"}
                         </p>
                       </div>
 
-                      <div className="flex flex-col items-end gap-1">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-700">
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="font-mono text-xs font-medium px-2 py-0.5 rounded-[6px] bg-[#eceff4] text-[#111827]">
                           {req.requisitionId}
                         </span>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                            req.targetType === "retailer"
-                              ? "bg-purple-100 text-purple-800"
-                              : "bg-teal-100 text-teal-800"
-                          }`}
-                        >
+                        <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#4b5565]">
                           {req.targetType === "retailer" ? "Retailer → Retailer" : "Retailer → Store Owner"}
                         </span>
                       </div>
                     </div>
 
                     {/* Items requested summary */}
-                    <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 divide-y divide-gray-200/60">
+                    <div className="bg-[#f5f7fa] rounded-[10px] p-3 border border-[#111827]/[0.08] divide-y divide-[#111827]/[0.06]">
                       {req.items?.map((it, idx) => (
-                        <div key={idx} className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between text-xs">
-                          <div>
-                            <span className="font-bold text-gray-800">{it.medicineName}</span>
-                            {it.strength && <span className="text-gray-500 ml-1">({it.strength})</span>}
+                        <div key={idx} className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <span className="font-medium text-[#111827]">{it.medicineName}</span>
+                            {it.strength && <span className="text-[#6b7487] ml-1 font-mono">({it.strength})</span>}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-emerald-700">
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-mono font-medium text-[#047857] tabular-nums">
                               {it.quantityRequired} {it.unit}
                             </span>
                             {it.urgency === "emergency" && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-black uppercase">
-                                SOS
+                              <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700 font-medium">
+                                <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                                Emergency
                               </span>
                             )}
                           </div>
@@ -1784,21 +2039,21 @@ export default function RetailerDashboardClient() {
                     </div>
 
                     {req.notes && (
-                      <p className="text-xs text-gray-500 italic bg-emerald-50/50 p-2 rounded-lg border border-emerald-100/50">
-                        "{req.notes}"
+                      <p className="text-xs text-[#4b5565] bg-[#f5f7fa] p-2.5 rounded-[8px] border border-[#111827]/[0.08]">
+                        {req.notes}
                       </p>
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <span className="text-[11px] text-gray-400">
+                  <div className="pt-3 border-t border-[#111827]/[0.08] flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-[#6b7487]">
                       {new Date(req.createdAt).toLocaleDateString()}
                     </span>
                     <button
                       onClick={() => openFulfillModal(req)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5"
+                      className="px-3.5 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" />
+                      <CheckCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Fulfill Requisition
                     </button>
                   </div>
@@ -1812,13 +2067,13 @@ export default function RetailerDashboardClient() {
       {/* ================= TAB 5: STORE PRODUCTS ================= */}
       {activeTab === "products" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Package className="w-5 h-5 text-emerald-600" />
-                Store Products & Inventory
+              <h2 className="text-lg font-medium text-[#111827] flex items-center gap-2">
+                <Package className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
+                Store products & inventory
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[#6b7487] mt-0.5">
                 Medicines you list here will be showcased to customers on the MediSynthia online pharmacy under your store.
               </p>
             </div>
@@ -1842,82 +2097,79 @@ export default function RetailerDashboardClient() {
                 });
                 setShowAddProductModal(true);
               }}
-              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow flex items-center gap-1.5"
+              className="px-3.5 py-2 bg-[#047857] hover:bg-[#065f46] text-white text-xs font-medium rounded-[10px] transition-colors flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
               Add New Medicine
             </button>
           </div>
 
           {loadingProducts ? (
-            <div className="text-center py-12 text-gray-500">Loading catalog...</div>
+            <div className="text-center py-12 text-xs text-[#6b7487]">Loading catalog...</div>
           ) : myProducts.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-500">
-              <Package className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="font-semibold text-gray-700">No products listed in your store yet</p>
-              <p className="text-xs text-gray-500 mt-1">Start listing your pharmacy medicines to sell online to retail customers.</p>
+            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-8 text-center text-[#6b7487]">
+              <Package className="w-10 h-10 text-[#6b7487]/40 mx-auto mb-3" strokeWidth={1.5} />
+              <p className="font-medium text-sm text-[#111827]">No products listed in your store yet</p>
+              <p className="text-xs text-[#6b7487] mt-1">Start listing your pharmacy medicines to sell online to retail customers.</p>
               <button
                 onClick={() => setShowAddProductModal(true)}
-                className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition"
+                className="mt-4 px-4 py-2 bg-[#047857] text-white rounded-[10px] text-xs font-medium hover:bg-[#065f46] transition-colors"
               >
                 Add First Medicine
               </button>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-gray-50 text-gray-600 uppercase font-bold text-[10px] border-b">
+                  <thead className="bg-[#f5f7fa] text-[#4b5565] font-medium border-b border-[#111827]/[0.08]">
                     <tr>
-                      <th className="p-3">Product Name</th>
-                      <th className="p-3">Generic</th>
-                      <th className="p-3">Price</th>
-                      <th className="p-3">Stock Qty</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3 text-right">Actions</th>
+                      <th className="p-3.5 font-medium">Product Name</th>
+                      <th className="p-3.5 font-medium">Generic</th>
+                      <th className="p-3.5 font-medium">Price</th>
+                      <th className="p-3.5 font-medium">Stock Qty</th>
+                      <th className="p-3.5 font-medium">Status</th>
+                      <th className="p-3.5 font-medium text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 text-gray-700">
+                  <tbody className="divide-y divide-[#111827]/[0.08] text-[#4b5565]">
                     {myProducts.map((p) => (
-                      <tr key={p._id} className="hover:bg-gray-50/50">
-                        <td className="p-3">
-                          <p className="font-bold text-gray-900">{p.productName}</p>
-                          {p.strength && <span className="text-[11px] text-gray-500">{p.strength}</span>}
+                      <tr key={p._id} className="hover:bg-[#f5f7fa]/60">
+                        <td className="p-3.5">
+                          <p className="font-medium text-[#111827]">{p.productName}</p>
+                          {p.strength && <span className="text-[11px] font-mono text-[#6b7487]">{p.strength}</span>}
                         </td>
-                        <td className="p-3 text-gray-600">{p.productGeneric || "—"}</td>
-                        <td className="p-3 font-bold text-emerald-700">
+                        <td className="p-3.5">{p.productGeneric || "—"}</td>
+                        <td className="p-3.5 font-mono font-medium text-[#047857] tabular-nums">
                           ৳{p.productPrice}
                           {p.discountPercentage > 0 && (
-                            <span className="text-[10px] ml-1 text-red-600 font-normal">
-                              ({p.discountPercentage}% OFF)
+                            <span className="text-[11px] ml-1.5 text-[#6b7487] font-normal">
+                              ({p.discountPercentage}% off)
                             </span>
                           )}
                         </td>
-                        <td className="p-3 font-mono">{p.totalQuantity || 100}</td>
-                        <td className="p-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              p.isAvailable ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                            }`}
-                          >
+                        <td className="p-3.5 font-mono tabular-nums text-[#111827]">{p.totalQuantity || 100}</td>
+                        <td className="p-3.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827]">
+                            <span className={`w-1.5 h-1.5 rounded-full ${p.isAvailable ? "bg-[#047857]" : "bg-red-600"}`} />
                             {p.isAvailable ? "In Stock" : "Out of Stock"}
                           </span>
                         </td>
-                        <td className="p-3 text-right">
+                        <td className="p-3.5 text-right">
                           <div className="inline-flex items-center gap-1">
                             <button
                               onClick={() => openEditProductModal(p)}
-                              className="p-1.5 text-gray-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 transition"
+                              className="p-1.5 text-[#4b5565] hover:text-[#047857] rounded-[8px] hover:bg-[#eceff4] transition-colors"
                               title="Edit Product"
                             >
-                              <Pencil className="w-4 h-4" />
+                              <Pencil className="w-4 h-4" strokeWidth={1.5} />
                             </button>
                             <button
                               onClick={() => handleDeleteProduct(p._id)}
-                              className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                              className="p-1.5 text-[#4b5565] hover:text-red-700 rounded-[8px] hover:bg-red-50 transition-colors"
                               title="Remove Product"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                             </button>
                           </div>
                         </td>
@@ -1933,80 +2185,81 @@ export default function RetailerDashboardClient() {
 
       {/* ================= TAB 6: MEDICINE APPLICATIONS (Criteria #4) ================= */}
       {activeTab === "medicine-apps" && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-[14px] border border-[#111827]/[0.08]">
             <div>
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                Store Medicine Applications
+              <h2 className="text-lg font-medium text-[#111827] flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
+                Store medicine applications
               </h2>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-[#6b7487] mt-1">
                 Apply for authorization to list and sell regulated or prescription medicines in your pharmacy.
               </p>
             </div>
             <button
               onClick={() => setShowApplyMedicineModal(true)}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow"
+              className="px-4 py-2.5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[10px] text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
               Apply to Sell Medicine
             </button>
           </div>
 
           {loadingMedicineApps ? (
-            <div className="text-center py-12 text-gray-500 text-xs">Loading medicine applications...</div>
+            <div className="text-center py-12 text-[#6b7487] text-xs">Loading medicine applications...</div>
           ) : medicineApps.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-500">
-              <FileCheck className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="font-semibold text-gray-700">No medicine applications submitted yet</p>
-              <p className="text-xs text-gray-500 mt-1">Submit an application with your Drug License to get authorization to sell prescription medicines.</p>
+            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-8 text-center text-[#6b7487]">
+              <FileCheck className="w-10 h-10 text-[#6b7487]/40 mx-auto mb-3" strokeWidth={1.5} />
+              <p className="font-medium text-sm text-[#111827]">No medicine applications submitted yet</p>
+              <p className="text-xs text-[#6b7487] mt-1">Submit an application with your Drug License to get authorization to sell prescription medicines.</p>
               <button
                 onClick={() => setShowApplyMedicineModal(true)}
-                className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition"
+                className="mt-4 px-4 py-2 bg-[#047857] text-white rounded-[10px] text-xs font-medium hover:bg-[#065f46] transition-colors"
               >
                 Apply for Medicine Authorization
               </button>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-gray-50 text-gray-600 uppercase font-bold text-[10px] border-b">
+                  <thead className="bg-[#f5f7fa] text-[#4b5565] font-medium border-b border-[#111827]/[0.08]">
                     <tr>
-                      <th className="p-3">Medicine Name</th>
-                      <th className="p-3">Generic</th>
-                      <th className="p-3">Dosage / Strength</th>
-                      <th className="p-3">Drug License</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3">Submitted</th>
+                      <th className="p-3.5 font-medium">Medicine Name</th>
+                      <th className="p-3.5 font-medium">Generic</th>
+                      <th className="p-3.5 font-medium">Dosage / Strength</th>
+                      <th className="p-3.5 font-medium">Drug License</th>
+                      <th className="p-3.5 font-medium">Status</th>
+                      <th className="p-3.5 font-medium">Submitted</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 text-gray-700">
+                  <tbody className="divide-y divide-[#111827]/[0.08] text-[#4b5565]">
                     {medicineApps.map((app) => (
-                      <tr key={app._id} className="hover:bg-gray-50/50">
-                        <td className="p-3">
-                          <p className="font-bold text-gray-900">{app.medicineName}</p>
-                          {app.manufacturer && <span className="text-[11px] text-gray-400">{app.manufacturer}</span>}
+                      <tr key={app._id} className="hover:bg-[#f5f7fa]/60">
+                        <td className="p-3.5">
+                          <p className="font-medium text-[#111827]">{app.medicineName}</p>
+                          {app.manufacturer && <span className="text-[11px] text-[#6b7487]">{app.manufacturer}</span>}
                         </td>
-                        <td className="p-3 text-gray-600">{app.genericName || "—"}</td>
-                        <td className="p-3 text-gray-600">
-                          {app.dosageForm} {app.strength ? `(${app.strength})` : ""}
+                        <td className="p-3.5">{app.genericName || "—"}</td>
+                        <td className="p-3.5">
+                          {app.dosageForm} {app.strength ? <span className="font-mono text-[#6b7487]">({app.strength})</span> : ""}
                         </td>
-                        <td className="p-3 font-mono font-medium">{app.drugLicenseNo}</td>
-                        <td className="p-3">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              app.status === "approved"
-                                ? "bg-green-100 text-green-800"
-                                : app.status === "rejected"
-                                ? "bg-red-100 text-red-800"
-                                : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
+                        <td className="p-3.5 font-mono font-medium text-[#111827]">{app.drugLicenseNo}</td>
+                        <td className="p-3.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827] capitalize">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                app.status === "approved"
+                                  ? "bg-[#047857]"
+                                  : app.status === "rejected"
+                                  ? "bg-red-600"
+                                  : "bg-amber-600"
+                              }`}
+                            />
                             {app.status}
                           </span>
                         </td>
-                        <td className="p-3 text-gray-400 text-[11px]">
+                        <td className="p-3.5 font-mono text-[#6b7487] text-[11px]">
                           {new Date(app.createdAt).toLocaleDateString()}
                         </td>
                       </tr>
@@ -2021,36 +2274,36 @@ export default function RetailerDashboardClient() {
 
       {/* ================= MODAL: FULFILL REQUISITION ================= */}
       {fulfillingRequisition && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b">
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] shadow-xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#111827]/[0.08]">
               <div>
-                <h3 className="font-bold text-base text-gray-900">
-                  Fulfill Requisition #{fulfillingRequisition.requisitionId}
+                <h3 className="font-medium text-base text-[#111827]">
+                  Fulfill requisition <span className="font-mono text-[#047857]">#{fulfillingRequisition.requisitionId}</span>
                 </h3>
-                <p className="text-xs text-gray-500">
-                  Requesting Store: <strong>{fulfillingRequisition.requestingStore?.storeName}</strong>
+                <p className="text-xs text-[#6b7487] mt-0.5">
+                  Requesting Store: <strong className="font-medium text-[#111827]">{fulfillingRequisition.requestingStore?.storeName}</strong>
                 </p>
               </div>
               <button
                 onClick={() => setFulfillingRequisition(null)}
-                className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
+                className="p-1.5 text-[#6b7487] hover:text-[#111827] hover:bg-[#eceff4] rounded-[8px] transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleFulfillmentSubmit} className="space-y-4">
               <div className="space-y-3">
-                <p className="text-xs font-bold text-gray-700">
+                <p className="text-xs font-medium text-[#4b5565]">
                   Select medicines and specify supply quantity & unit price:
                 </p>
 
                 {fulfillmentForm.map((item, idx) => (
                   <div
                     key={idx}
-                    className={`p-3 rounded-xl border transition ${
-                      item.isConfirmed ? "border-emerald-300 bg-emerald-50/30" : "border-gray-200 bg-gray-50/50 opacity-60"
+                    className={`p-3.5 rounded-[12px] border transition-colors ${
+                      item.isConfirmed ? "border-[#047857]/40 bg-[#047857]/[0.03]" : "border-[#111827]/[0.08] bg-[#f5f7fa] opacity-60"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -2063,19 +2316,19 @@ export default function RetailerDashboardClient() {
                             updated[idx].isConfirmed = e.target.checked;
                             setFulfillmentForm(updated);
                           }}
-                          className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
+                          className="w-4 h-4 accent-[#047857] rounded"
                         />
-                        <span className="font-bold text-xs text-gray-900">{item.medicineName}</span>
+                        <span className="font-medium text-xs text-[#111827]">{item.medicineName}</span>
                       </label>
-                      <span className="text-[11px] text-gray-500">
+                      <span className="text-[11px] font-mono text-[#6b7487] tabular-nums">
                         Requested: {item.quantityRequired} {item.unit}
                       </span>
                     </div>
 
                     {item.isConfirmed && (
-                      <div className="grid grid-cols-2 gap-3 mt-2 pt-2 border-t border-emerald-100">
+                      <div className="grid grid-cols-2 gap-3 mt-2.5 pt-2.5 border-t border-[#111827]/[0.08]">
                         <div>
-                          <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Quantity to Supply</label>
+                          <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Quantity to Supply</label>
                           <input
                             type="number"
                             min="1"
@@ -2086,11 +2339,11 @@ export default function RetailerDashboardClient() {
                               updated[idx].quantitySupplied = Number(e.target.value);
                               setFulfillmentForm(updated);
                             }}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs bg-white"
+                            className="w-full px-3 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none text-xs font-mono bg-white"
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Unit Price (৳)</label>
+                          <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Unit Price (৳)</label>
                           <input
                             type="number"
                             min="0"
@@ -2102,7 +2355,7 @@ export default function RetailerDashboardClient() {
                               updated[idx].unitPrice = Number(e.target.value);
                               setFulfillmentForm(updated);
                             }}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs bg-white"
+                            className="w-full px-3 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none text-xs font-mono bg-white"
                           />
                         </div>
                       </div>
@@ -2112,37 +2365,40 @@ export default function RetailerDashboardClient() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Invoice Notes / Remarks (Optional)</label>
+                <label className="block text-xs font-medium text-[#4b5565] mb-1.5">Invoice Notes / Remarks (Optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. Dispatched via courier or rider express"
                   value={fulfillmentNotes}
                   onChange={(e) => setFulfillmentNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs outline-none"
+                  className="w-full px-3.5 py-2 rounded-[10px] border border-[#111827]/[0.14] focus:border-[#047857] text-xs outline-none bg-white"
                 />
               </div>
 
-              <div className="pt-3 border-t flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-800">
-                  Total Supply Value: ৳
-                  {fulfillmentForm
-                    .filter((it) => it.isConfirmed)
-                    .reduce((sum, it) => sum + (Number(it.quantitySupplied) || 0) * (Number(it.unitPrice) || 0), 0)
-                    .toFixed(2)}
+              <div className="pt-3.5 border-t border-[#111827]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span className="text-xs font-medium text-[#111827]">
+                  Total Supply Value:{" "}
+                  <span className="font-mono font-semibold text-[#047857] tabular-nums">
+                    ৳
+                    {fulfillmentForm
+                      .filter((it) => it.isConfirmed)
+                      .reduce((sum, it) => sum + (Number(it.quantitySupplied) || 0) * (Number(it.unitPrice) || 0), 0)
+                      .toFixed(2)}
+                  </span>
                 </span>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 justify-end">
                   <button
                     type="button"
                     onClick={() => setFulfillingRequisition(null)}
-                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50"
+                    className="px-4 py-2 border border-[#111827]/[0.14] text-[#4b5565] rounded-[8px] text-xs font-medium hover:bg-[#eceff4] transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submittingFulfillment}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow flex items-center gap-1.5"
+                    className="px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-60"
                   >
                     {submittingFulfillment ? "Generating Invoice..." : "Confirm & Issue Invoice"}
                   </button>
@@ -2155,28 +2411,28 @@ export default function RetailerDashboardClient() {
 
       {/* ================= MODAL: DIGITAL INVOICE VIEWER (A4) ================= */}
       {selectedChallan && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-4">
           <div
             id="b2b-a4-invoice"
-            className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-10 space-y-8 max-h-[95vh] overflow-y-auto border border-gray-200 flex flex-col justify-between"
+            className="bg-white rounded-[16px] shadow-xl max-w-4xl w-full p-6 sm:p-10 space-y-8 max-h-[95vh] overflow-y-auto border border-[#111827]/[0.08] flex flex-col justify-between"
           >
             <div className="space-y-6">
               {/* Header */}
-              <div className="flex items-start justify-between border-b-2 border-emerald-600 pb-5">
+              <div className="flex items-start justify-between border-b-2 border-[#047857] pb-5">
                 <div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-800">
-                      MediSynthia
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111827]">
+                      Medi<span className="text-[#047857]">Synthia</span>
                     </span>
-                    <span className="text-xs uppercase font-bold tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-md">
+                    <span className="text-xs font-medium bg-[#eceff4] text-[#047857] border border-[#111827]/[0.08] px-2.5 py-1 rounded-[6px]">
                       B2B Pharmacy Invoice
                     </span>
                   </div>
-                  <p className="font-mono font-bold text-lg sm:text-xl text-gray-900 mt-2">
+                  <p className="font-mono font-medium text-lg sm:text-xl text-[#111827] mt-2 tabular-nums">
                     Invoice #{String(selectedChallan.challan?.challanNumber || "").replace(/^CHAL-/i, "INV-")}
                   </p>
-                  <p className="text-sm text-gray-500 mt-0.5">
-                    Issued on: {new Date(selectedChallan.challan?.createdAt || Date.now()).toLocaleDateString()}
+                  <p className="text-xs sm:text-sm text-[#6b7487] mt-0.5">
+                    Issued on: <span className="font-mono">{new Date(selectedChallan.challan?.createdAt || Date.now()).toLocaleDateString()}</span>
                   </p>
                 </div>
 
@@ -2189,18 +2445,18 @@ export default function RetailerDashboardClient() {
                         document.body.classList.remove("printing-b2b-invoice");
                       }, 500);
                     }}
-                    className="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-bold flex items-center gap-1.5 shadow-sm"
+                    className="px-3.5 py-2 border border-[#111827]/[0.14] hover:bg-[#eceff4] text-[#111827] rounded-[8px] text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
                     title="Print A4 Invoice"
                   >
-                    <Printer className="w-4 h-4" />
+                    <Printer className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
                     Print A4
                   </button>
                   <button
                     onClick={() => setSelectedChallan(null)}
-                    className="p-2 text-gray-400 hover:text-gray-700 rounded-lg"
+                    className="p-2 text-[#6b7487] hover:text-[#111827] hover:bg-[#eceff4] rounded-[8px] transition-colors"
                     title="Close"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-5 h-5" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
@@ -2216,47 +2472,49 @@ export default function RetailerDashboardClient() {
                 };
 
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm bg-gray-50 p-5 sm:p-6 rounded-xl border border-gray-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm bg-[#f5f7fa] p-5 sm:p-6 rounded-[12px] border border-[#111827]/[0.08]">
                     <div>
-                      <span className="text-xs uppercase font-bold text-emerald-700 block mb-1">
-                        Supplied By (Issuing Store):
+                      <span className="text-xs font-medium text-[#047857] block mb-1">
+                        Supplied By (Issuing Store)
                       </span>
-                      <p className="font-bold text-gray-900 text-base">
+                      <p className="font-medium text-[#111827] text-base">
                         {supplying?.storeName || selectedChallan.challan?.supplyingStoreName || "Pharmacy Partner"}
                       </p>
-                      <p className="text-gray-700 mt-1">Owner: {supplying?.ownerName || "Platform Administrator"}</p>
-                      <p className="text-gray-700">Phone: {supplying?.phone || "N/A"}</p>
+                      <p className="text-[#4b5565] text-xs mt-1.5">Owner: {supplying?.ownerName || "Platform Administrator"}</p>
+                      <p className="text-[#4b5565] text-xs mt-0.5 font-mono">Phone: {supplying?.phone || "N/A"}</p>
                       {supplying?.tradeLicenseNo && (
-                        <p className="text-gray-700">Trade Lic: {supplying.tradeLicenseNo}</p>
+                        <p className="text-[#4b5565] text-xs mt-0.5 font-mono">Trade Lic: {supplying.tradeLicenseNo}</p>
                       )}
                       {supplying?.drugLicenseNo && (
-                        <p className="text-gray-700">Drug Lic: {supplying.drugLicenseNo}</p>
+                        <p className="text-[#4b5565] text-xs mt-0.5 font-mono">Drug Lic: {supplying.drugLicenseNo}</p>
                       )}
                       {formatAddr(supplying?.storeAddress) && (
-                        <p className="text-gray-600 text-xs mt-1.5">
-                          📍 {formatAddr(supplying.storeAddress)}
+                        <p className="text-[#6b7487] text-xs mt-2 flex items-start gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-[#6b7487] shrink-0 mt-0.5" strokeWidth={1.5} />
+                          <span>{formatAddr(supplying.storeAddress)}</span>
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <span className="text-xs uppercase font-bold text-teal-700 block mb-1">
-                        Supplied To (Receiving Store):
+                      <span className="text-xs font-medium text-[#047857] block mb-1">
+                        Supplied To (Receiving Store)
                       </span>
-                      <p className="font-bold text-gray-900 text-base">
+                      <p className="font-medium text-[#111827] text-base">
                         {requesting?.storeName || "Receiving Pharmacy"}
                       </p>
-                      <p className="text-gray-700 mt-1">Owner: {requesting?.ownerName || "N/A"}</p>
-                      <p className="text-gray-700">Phone: {requesting?.phone || "N/A"}</p>
+                      <p className="text-[#4b5565] text-xs mt-1.5">Owner: {requesting?.ownerName || "N/A"}</p>
+                      <p className="text-[#4b5565] text-xs mt-0.5 font-mono">Phone: {requesting?.phone || "N/A"}</p>
                       {requesting?.tradeLicenseNo && (
-                        <p className="text-gray-700">Trade Lic: {requesting.tradeLicenseNo}</p>
+                        <p className="text-[#4b5565] text-xs mt-0.5 font-mono">Trade Lic: {requesting.tradeLicenseNo}</p>
                       )}
                       {requesting?.drugLicenseNo && (
-                        <p className="text-gray-700">Drug Lic: {requesting.drugLicenseNo}</p>
+                        <p className="text-[#4b5565] text-xs mt-0.5 font-mono">Drug Lic: {requesting.drugLicenseNo}</p>
                       )}
                       {formatAddr(requesting?.storeAddress) && (
-                        <p className="text-gray-600 text-xs mt-1.5">
-                          📍 {formatAddr(requesting.storeAddress)}
+                        <p className="text-[#6b7487] text-xs mt-2 flex items-start gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-[#6b7487] shrink-0 mt-0.5" strokeWidth={1.5} />
+                          <span>{formatAddr(requesting.storeAddress)}</span>
                         </p>
                       )}
                     </div>
@@ -2265,32 +2523,32 @@ export default function RetailerDashboardClient() {
               })()}
 
               {/* Items Table */}
-              <div className="border border-gray-200 rounded-xl overflow-hidden">
+              <div className="border border-[#111827]/[0.08] rounded-[12px] overflow-hidden">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-gray-100 text-gray-700 uppercase font-bold text-xs border-b border-gray-200">
+                  <thead className="bg-[#f5f7fa] text-[#4b5565] font-medium text-xs border-b border-[#111827]/[0.08]">
                     <tr>
-                      <th className="p-3.5 w-12">#</th>
-                      <th className="p-3.5">Medicine</th>
-                      <th className="p-3.5">Qty Supplied</th>
-                      <th className="p-3.5">Unit Price</th>
-                      <th className="p-3.5 text-right">Total (৳)</th>
+                      <th className="p-3.5 w-12 font-medium">#</th>
+                      <th className="p-3.5 font-medium">Medicine</th>
+                      <th className="p-3.5 font-medium">Qty Supplied</th>
+                      <th className="p-3.5 font-medium">Unit Price</th>
+                      <th className="p-3.5 text-right font-medium">Total (৳)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200 text-gray-800">
+                  <tbody className="divide-y divide-[#111827]/[0.08] text-[#111827]">
                     {(selectedChallan.challan?.items || selectedChallan.fulfillment?.items)?.map((it, idx) => (
                       <tr key={idx}>
-                        <td className="p-3.5 text-gray-500 font-mono">{idx + 1}</td>
-                        <td className="p-3.5 font-bold">{it.medicineName}</td>
-                        <td className="p-3.5 font-mono">{it.quantitySupplied}</td>
-                        <td className="p-3.5">৳{it.unitPrice}</td>
-                        <td className="p-3.5 font-bold text-right">৳{it.totalPrice}</td>
+                        <td className="p-3.5 text-[#6b7487] font-mono tabular-nums">{idx + 1}</td>
+                        <td className="p-3.5 font-medium">{it.medicineName}</td>
+                        <td className="p-3.5 font-mono tabular-nums">{it.quantitySupplied}</td>
+                        <td className="p-3.5 font-mono tabular-nums">৳{it.unitPrice}</td>
+                        <td className="p-3.5 font-mono font-medium text-right tabular-nums">৳{it.totalPrice}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t-2 border-gray-300 font-bold text-base bg-emerald-50/50">
-                      <td colSpan={4} className="p-3.5 text-right text-gray-900">Grand Total:</td>
-                      <td className="p-3.5 text-right text-emerald-800 text-lg">
+                    <tr className="border-t border-[#111827]/[0.14] font-medium text-base bg-[#f5f7fa]">
+                      <td colSpan={4} className="p-3.5 text-right text-[#111827]">Grand Total:</td>
+                      <td className="p-3.5 text-right font-mono font-semibold text-[#047857] text-lg tabular-nums">
                         ৳{(selectedChallan.challan?.totalAmount ?? selectedChallan.fulfillment?.totalAmount ?? 0).toFixed(2)}
                       </td>
                     </tr>
@@ -2300,11 +2558,12 @@ export default function RetailerDashboardClient() {
             </div>
 
             {/* Status & A4 Signature Footer */}
-            <div className="space-y-8 pt-6 border-t border-gray-200">
+            <div className="space-y-8 pt-6 border-t border-[#111827]/[0.08]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="flex items-center gap-2">
-                  <span className="text-gray-500 font-medium">Delivery Status:</span>
-                  <span className="font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-3 py-1 rounded-md border border-emerald-200">
+                  <span className="text-[#6b7487] text-xs font-medium">Delivery Status:</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111827] bg-[#f5f7fa] px-3 py-1 rounded-full border border-[#111827]/[0.08] capitalize">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
                     {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus)?.replace(/_/g, " ") || "Delivered"}
                   </span>
                 </div>
@@ -2312,18 +2571,18 @@ export default function RetailerDashboardClient() {
                 {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus) !== "received" && (
                   <button
                     onClick={() => handleUpdateChallanStatus(selectedChallan.challan?.challanNumber || selectedChallan.fulfillment?.challanNumber, "received")}
-                    className="print:hidden px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow"
+                    className="print:hidden px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-xs font-medium transition-colors"
                   >
                     Confirm Goods Received
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-8 pt-8 text-xs text-gray-500">
-                <div className="border-t border-gray-300 pt-2 text-center">
+              <div className="grid grid-cols-2 gap-8 pt-8 text-xs text-[#6b7487]">
+                <div className="border-t border-[#111827]/[0.2] pt-2 text-center">
                   Authorized Signature (Issuing Store)
                 </div>
-                <div className="border-t border-gray-300 pt-2 text-center">
+                <div className="border-t border-[#111827]/[0.2] pt-2 text-center">
                   Receiver Signature &amp; Stamp (Receiving Store)
                 </div>
               </div>
@@ -2334,54 +2593,54 @@ export default function RetailerDashboardClient() {
 
       {/* ================= MODAL: ADD PRODUCT ================= */}
       {showAddProductModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b">
-              <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
-                <Package className="w-5 h-5 text-emerald-600" />
-                {editingProduct ? "Edit Store Medicine" : "Add Medicine to Store Catalog"}
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] shadow-xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#111827]/[0.08]">
+              <h3 className="font-medium text-base text-[#111827] flex items-center gap-2">
+                <Package className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
+                {editingProduct ? "Edit store medicine" : "Add medicine to store catalog"}
               </h3>
               <button
                 onClick={() => {
                   setShowAddProductModal(false);
                   setEditingProduct(null);
                 }}
-                className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
+                className="p-1.5 text-[#6b7487] hover:text-[#111827] hover:bg-[#eceff4] rounded-[8px] transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleAddProductSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Product / Brand Name *</label>
+                <label className="block font-medium text-[#4b5565] mb-1">Product / Brand Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Napa Extra Tablet"
                   value={newProduct.productName}
                   onChange={(e) => setNewProduct({ ...newProduct, productName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Generic Name</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Generic Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Paracetamol + Caffeine"
                     value={newProduct.productGeneric}
                     onChange={(e) => setNewProduct({ ...newProduct, productGeneric: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Category</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Category</label>
                   <select
                     value={newProduct.category}
                     onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   >
                     <option value="">Select Category</option>
                     {categories.map((c) => (
@@ -2393,7 +2652,7 @@ export default function RetailerDashboardClient() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Price (৳) *</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Price (৳) *</label>
                   <input
                     type="number"
                     min="0"
@@ -2402,11 +2661,11 @@ export default function RetailerDashboardClient() {
                     placeholder="Regular price"
                     value={newProduct.productPrice}
                     onChange={(e) => setNewProduct({ ...newProduct, productPrice: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Discount %</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Discount %</label>
                   <input
                     type="number"
                     min="0"
@@ -2414,46 +2673,46 @@ export default function RetailerDashboardClient() {
                     placeholder="0"
                     value={newProduct.discountPercentage}
                     onChange={(e) => setNewProduct({ ...newProduct, discountPercentage: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Stock Qty</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Stock Qty</label>
                   <input
                     type="number"
                     min="0"
                     value={newProduct.totalQuantity}
                     onChange={(e) => setNewProduct({ ...newProduct, totalQuantity: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Strength (e.g. 500mg)</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Strength (e.g. 500mg)</label>
                   <input
                     type="text"
                     placeholder="500mg"
                     value={newProduct.strength}
                     onChange={(e) => setNewProduct({ ...newProduct, strength: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Dose Form</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Dose Form</label>
                   <input
                     type="text"
                     placeholder="Tablet, Syrup, Capsule"
                     value={newProduct.dose}
                     onChange={(e) => setNewProduct({ ...newProduct, dose: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">
+                <label className="block font-medium text-[#4b5565] mb-1">
                   Product Image {editingProduct ? "(optional)" : "*"}
                 </label>
                 <input
@@ -2461,7 +2720,7 @@ export default function RetailerDashboardClient() {
                   accept="image/*"
                   required={!editingProduct}
                   onChange={(e) => setProductImageFile(e.target.files?.[0] || null)}
-                  className="w-full px-3 py-1.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-emerald-50 file:text-emerald-700 file:font-semibold"
+                  className="w-full px-3 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none text-xs file:mr-2 file:py-1 file:px-3 file:rounded-[6px] file:border-0 file:text-xs file:bg-[#eceff4] file:text-[#111827] file:font-medium"
                 />
               </div>
 
@@ -2472,22 +2731,22 @@ export default function RetailerDashboardClient() {
                     type="checkbox"
                     checked={newProduct.isAvailable !== false}
                     onChange={(e) => setNewProduct({ ...newProduct, isAvailable: e.target.checked })}
-                    className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                    className="rounded accent-[#047857]"
                   />
-                  <label htmlFor="editProductAvailable" className="font-bold text-gray-700">
+                  <label htmlFor="editProductAvailable" className="font-medium text-[#111827]">
                     Available (In Stock)
                   </label>
                 </div>
               )}
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Short Description & Instructions</label>
+                <label className="block font-medium text-[#4b5565] mb-1">Short Description & Instructions</label>
                 <textarea
                   rows={2}
                   placeholder="Usage instructions, precautions..."
                   value={newProduct.productDescription}
                   onChange={(e) => setNewProduct({ ...newProduct, productDescription: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                 />
               </div>
 
@@ -2498,14 +2757,14 @@ export default function RetailerDashboardClient() {
                     setShowAddProductModal(false);
                     setEditingProduct(null);
                   }}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50"
+                  className="px-4 py-2 border border-[#111827]/[0.14] text-[#4b5565] rounded-[8px] font-medium hover:bg-[#eceff4] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingProduct}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow"
+                  className="px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] font-medium transition-colors disabled:opacity-60"
                 >
                   {submittingProduct ? "Saving..." : editingProduct ? "Save Changes" : "Add to Catalog"}
                 </button>
@@ -2517,64 +2776,64 @@ export default function RetailerDashboardClient() {
 
       {/* ================= MODAL: APPLY TO SELL MEDICINE (Criteria #4) ================= */}
       {showApplyMedicineModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b">
-              <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                Apply for Medicine Permission
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] shadow-xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#111827]/[0.08]">
+              <h3 className="font-medium text-base text-[#111827] flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
+                Apply for medicine permission
               </h3>
               <button
                 onClick={() => setShowApplyMedicineModal(false)}
-                className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
+                className="p-1.5 text-[#6b7487] hover:text-[#111827] hover:bg-[#eceff4] rounded-[8px] transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleApplyMedicineSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Medicine / Brand Name *</label>
+                <label className="block font-medium text-[#4b5565] mb-1">Medicine / Brand Name *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Ceevit 500mg"
                   value={medicineAppForm.medicineName}
                   onChange={(e) => setMedicineAppForm({ ...medicineAppForm, medicineName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Generic Name</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Generic Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Ascorbic Acid"
                     value={medicineAppForm.genericName}
                     onChange={(e) => setMedicineAppForm({ ...medicineAppForm, genericName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Manufacturer</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Manufacturer</label>
                   <input
                     type="text"
                     placeholder="e.g. Square Pharmaceuticals"
                     value={medicineAppForm.manufacturer}
                     onChange={(e) => setMedicineAppForm({ ...medicineAppForm, manufacturer: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Dosage Form</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Dosage Form</label>
                   <select
                     value={medicineAppForm.dosageForm}
                     onChange={(e) => setMedicineAppForm({ ...medicineAppForm, dosageForm: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   >
                     <option value="Tablet">Tablet</option>
                     <option value="Capsule">Capsule</option>
@@ -2587,26 +2846,26 @@ export default function RetailerDashboardClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-gray-700 mb-1">Strength (e.g. 500mg, 10ml)</label>
+                  <label className="block font-medium text-[#4b5565] mb-1">Strength (e.g. 500mg, 10ml)</label>
                   <input
                     type="text"
                     placeholder="500mg"
                     value={medicineAppForm.strength}
                     onChange={(e) => setMedicineAppForm({ ...medicineAppForm, strength: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">DGDA Drug License Number *</label>
+                <label className="block font-medium text-[#4b5565] mb-1">DGDA Drug License Number *</label>
                 <input
                   type="text"
                   required
                   placeholder={retailerData?.drugLicenseNo || "Enter official Drug License No"}
                   value={medicineAppForm.drugLicenseNo}
                   onChange={(e) => setMedicineAppForm({ ...medicineAppForm, drugLicenseNo: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none font-mono"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
                 />
               </div>
 
@@ -2616,21 +2875,21 @@ export default function RetailerDashboardClient() {
                   id="prescriptionRequired"
                   checked={medicineAppForm.prescriptionRequired}
                   onChange={(e) => setMedicineAppForm({ ...medicineAppForm, prescriptionRequired: e.target.checked })}
-                  className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500"
+                  className="w-4 h-4 accent-[#047857] rounded"
                 />
-                <label htmlFor="prescriptionRequired" className="font-semibold text-gray-700">
+                <label htmlFor="prescriptionRequired" className="font-medium text-[#111827]">
                   Prescription required for dispensing
                 </label>
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Additional Notes / Remarks</label>
+                <label className="block font-medium text-[#4b5565] mb-1">Additional Notes / Remarks</label>
                 <textarea
                   rows={2}
                   placeholder="Pharmacist reg number or licensing authority notes..."
                   value={medicineAppForm.notes}
                   onChange={(e) => setMedicineAppForm({ ...medicineAppForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                 />
               </div>
 
@@ -2638,14 +2897,14 @@ export default function RetailerDashboardClient() {
                 <button
                   type="button"
                   onClick={() => setShowApplyMedicineModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50"
+                  className="px-4 py-2 border border-[#111827]/[0.14] text-[#4b5565] rounded-[8px] font-medium hover:bg-[#eceff4] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingMedicineApp}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow"
+                  className="px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] font-medium transition-colors disabled:opacity-60"
                 >
                   {submittingMedicineApp ? "Submitting..." : "Submit Application"}
                 </button>
@@ -2657,48 +2916,49 @@ export default function RetailerDashboardClient() {
 
       {/* ================= MODAL: EDIT REQUISITION ================= */}
       {editingRequisition && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto border border-gray-200">
-            <div className="flex items-center justify-between pb-3 border-b">
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] shadow-xl max-w-2xl w-full p-6 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto border border-[#111827]/[0.08]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#111827]/[0.08]">
               <div>
-                <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
-                  <Pencil className="w-5 h-5 text-emerald-600" />
-                  Edit Requisition ({editingRequisition.requisitionId})
+                <h3 className="font-medium text-base text-[#111827] flex items-center gap-2">
+                  <Pencil className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                  <span>Edit requisition</span>
+                  <span className="font-mono text-sm text-[#047857]">({editingRequisition.requisitionId})</span>
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-[#6b7487] mt-0.5">
                   Update quantities, medicines, or instructions for this requisition
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingRequisition(null)}
-                className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
+                className="p-1.5 text-[#6b7487] hover:text-[#111827] hover:bg-[#eceff4] rounded-[8px] transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleEditRequisitionSubmit} className="space-y-4 text-xs">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-gray-700">Requested Medicines</label>
+                  <label className="font-medium text-[#111827]">Requested Medicines</label>
                   <button
                     type="button"
                     onClick={handleAddEditReqItem}
-                    className="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-bold flex items-center gap-1 transition"
+                    className="px-2.5 py-1 bg-[#eceff4] text-[#047857] hover:bg-[#047857]/10 rounded-[8px] font-medium flex items-center gap-1 transition-colors"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                     Add Another Medicine
                   </button>
                 </div>
 
                 {editReqItems.map((item, idx) => (
-                  <div key={idx} className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2.5">
+                  <div key={idx} className="p-3.5 bg-[#f5f7fa] rounded-[12px] border border-[#111827]/[0.08] space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-gray-700 text-[11px]">
+                      <span className="font-medium text-[#111827] text-[11px]">
                         Medicine #{idx + 1}
                         {item.quantitySupplied > 0 && (
-                          <span className="ml-2 text-emerald-700 font-semibold text-[10px] bg-emerald-100 px-2 py-0.5 rounded-full">
+                          <span className="ml-2 text-[#047857] font-mono text-[10px] bg-white border border-[#111827]/[0.08] px-2 py-0.5 rounded-full">
                             {item.quantitySupplied} already supplied
                           </span>
                         )}
@@ -2707,51 +2967,51 @@ export default function RetailerDashboardClient() {
                         <button
                           type="button"
                           onClick={() => handleRemoveEditReqItem(idx)}
-                          className="text-red-500 hover:text-red-700 p-1"
+                          className="text-red-700 hover:text-red-800 p-1"
                           title="Remove item"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                         </button>
                       )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div className="sm:col-span-2">
-                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Medicine Name *</label>
+                        <label className="block text-[10px] font-medium text-[#4b5565] mb-0.5">Medicine Name *</label>
                         <input
                           type="text"
                           required
                           placeholder="e.g. Napa Extra 500mg"
                           value={item.medicineName}
                           onChange={(e) => handleEditReqItemChange(idx, "medicineName", e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Generic Name</label>
+                        <label className="block text-[10px] font-medium text-[#4b5565] mb-0.5">Generic Name</label>
                         <input
                           type="text"
                           placeholder="e.g. Paracetamol"
                           value={item.genericName}
                           onChange={(e) => handleEditReqItemChange(idx, "genericName", e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       <div>
-                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Strength</label>
+                        <label className="block text-[10px] font-medium text-[#4b5565] mb-0.5">Strength</label>
                         <input
                           type="text"
                           placeholder="e.g. 500mg"
                           value={item.strength}
                           onChange={(e) => handleEditReqItemChange(idx, "strength", e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">
+                        <label className="block text-[10px] font-medium text-[#4b5565] mb-0.5">
                           Quantity Required *
                           {item.quantitySupplied > 0 && ` (Min: ${item.quantitySupplied})`}
                         </label>
@@ -2761,15 +3021,15 @@ export default function RetailerDashboardClient() {
                           min={item.quantitySupplied > 0 ? item.quantitySupplied : 1}
                           value={item.quantityRequired}
                           onChange={(e) => handleEditReqItemChange(idx, "quantityRequired", Number(e.target.value))}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-mono"
+                          className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Packaging Unit</label>
+                        <label className="block text-[10px] font-medium text-[#4b5565] mb-0.5">Packaging Unit</label>
                         <select
                           value={item.unit}
                           onChange={(e) => handleEditReqItemChange(idx, "unit", e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                         >
                           <option value="box">Box</option>
                           <option value="strip">Strip</option>
@@ -2780,11 +3040,11 @@ export default function RetailerDashboardClient() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-gray-600 mb-0.5">Urgency</label>
+                        <label className="block text-[10px] font-medium text-[#4b5565] mb-0.5">Urgency</label>
                         <select
                           value={item.urgency}
                           onChange={(e) => handleEditReqItemChange(idx, "urgency", e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                          className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                         >
                           <option value="normal">Normal</option>
                           <option value="urgent">Urgent</option>
@@ -2797,28 +3057,28 @@ export default function RetailerDashboardClient() {
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Special Notes / Delivery Instructions</label>
+                <label className="block font-medium text-[#4b5565] mb-1">Special Notes / Delivery Instructions</label>
                 <textarea
                   rows={2}
                   placeholder="Additional notes for supplying pharmacies..."
                   value={editReqNotes}
                   onChange={(e) => setEditReqNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t">
+              <div className="pt-3 flex justify-end gap-2 border-t border-[#111827]/[0.08]">
                 <button
                   type="button"
                   onClick={() => setEditingRequisition(null)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50"
+                  className="px-4 py-2 border border-[#111827]/[0.14] text-[#4b5565] rounded-[8px] font-medium hover:bg-[#eceff4] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingEditReq}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition shadow flex items-center gap-1.5"
+                  className="px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] font-medium transition-colors flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {submittingEditReq ? "Saving Changes..." : "Save Changes"}
                 </button>
@@ -2827,6 +3087,7 @@ export default function RetailerDashboardClient() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

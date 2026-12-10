@@ -26,15 +26,11 @@ import {
   Award,
   Bell,
   Tag,
-  Sparkles,
   ExternalLink,
   Trash2,
   CheckCheck,
   Store,
   CreditCard,
-  Clock,
-  CheckCircle,
-  XCircle,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
@@ -42,7 +38,6 @@ import {
   Upload,
   Eye,
 } from "lucide-react";
-
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
@@ -68,7 +63,7 @@ function OrdersSection({ navigate, initialView = "orders" }) {
       if (res.data.success) {
         setOrders(res.data.orders || []);
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to fetch orders");
     } finally {
       setLoading(false);
@@ -89,13 +84,12 @@ function OrdersSection({ navigate, initialView = "orders" }) {
     }
   }, [orders.length, totalPages, currentPage]);
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+  const formatDate = (dateString) =>
+    new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
     });
-  };
 
   const formatDateTime = (dateString) => {
     if (!dateString) return "—";
@@ -108,18 +102,17 @@ function OrdersSection({ navigate, initialView = "orders" }) {
     });
   };
 
-  const getStatusColor = (status) => {
+  const getOrderDotColor = (status) => {
     switch (status?.toLowerCase()) {
       case "delivered":
-        return "bg-green-100 text-green-700";
+        return "bg-[#16a34a]";
       case "processing":
       case "confirmed":
-        return "bg-blue-100 text-blue-700";
+        return "bg-[#047857]";
       case "cancelled":
-        return "bg-red-100 text-red-700";
-      case "pending":
+        return "bg-[#dc2626]";
       default:
-        return "bg-yellow-100 text-yellow-700";
+        return "bg-[#d97706]";
     }
   };
 
@@ -127,21 +120,23 @@ function OrdersSection({ navigate, initialView = "orders" }) {
     switch (status?.toLowerCase()) {
       case "completed":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
-            <CheckCircle className="w-3 h-3 text-emerald-600" /> Paid
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#111827]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+            Paid
           </span>
         );
       case "failed":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
-            <XCircle className="w-3 h-3 text-red-600" /> Failed
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#dc2626]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626]" />
+            Failed
           </span>
         );
-      case "pending":
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
-            <Clock className="w-3 h-3 text-amber-600" /> Pending
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#4b5565]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d97706]" />
+            Pending
           </span>
         );
     }
@@ -170,193 +165,196 @@ function OrdersSection({ navigate, initialView = "orders" }) {
     if (!text) return;
     navigator.clipboard.writeText(text);
     setCopiedTxn(text);
-    toast.success("Transaction ID copied to clipboard!");
+    toast.success("Transaction ID copied to clipboard");
     setTimeout(() => setCopiedTxn(null), 2500);
   };
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-        <p className="text-gray-600 text-sm sm:text-base">
-          Loading your orders...
-        </p>
+      <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 space-y-4">
+        {Array.from({ length: 3 }).map((_, idx) => (
+          <div key={idx} className="h-20 rounded-[10px] bg-[#f5f7fa]" />
+        ))}
       </div>
     );
   }
 
   if (orders.length === 0) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-        <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-semibold text-gray-800 mb-2">
-          No Orders Yet
-        </h3>
-        <p className="text-gray-500 text-sm mb-4">
-          You haven&apos;t placed any orders with us yet.
+      <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-10 text-center">
+        <div className="w-12 h-12 rounded-[12px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-center mx-auto mb-4 text-[#4b5565]">
+          <Package className="w-5 h-5" strokeWidth={1.5} />
+        </div>
+        <h3 className="text-[18px] font-medium text-[#111827] mb-1.5">No orders yet</h3>
+        <p className="text-[#4b5565] text-[14px] mb-5">
+          You haven&apos;t placed any orders yet.
         </p>
         <Link
           href="/products"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
+          className="h-10 px-5 inline-flex items-center justify-center bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[14px] font-medium transition-colors duration-150"
         >
-          Start Shopping
+          Browse catalog
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg sm:rounded-xl shadow-sm overflow-hidden border border-gray-100">
-      {/* Header with View Mode Switcher */}
-      <div className="p-4 sm:p-6 border-b bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] overflow-hidden">
+      {/* Header & View Switcher */}
+      <div className="p-4 sm:p-6 border-b border-[#111827]/[0.08] bg-[#f5f7fa] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2">
+          <h2 className="text-[18px] font-medium text-[#111827] flex items-center gap-2">
             {viewMode === "payments" ? (
               <>
-                <CreditCard className="w-5 h-5 text-emerald-600" />
-                Payment History
+                <CreditCard className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                Payment history
               </>
             ) : (
               <>
-                <Package className="w-5 h-5 text-emerald-600" />
-                My Orders
+                <Package className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                My orders
               </>
             )}
           </h2>
-          <p className="text-gray-500 text-xs sm:text-sm mt-1">
+          <p className="font-mono text-[#6b7487] text-[12px] tabular-nums mt-1">
             {orders.length} order{orders.length !== 1 ? "s" : ""} recorded
           </p>
         </div>
 
-        {/* View Switcher Tabs */}
-        <div className="inline-flex p-1 bg-gray-200/80 rounded-xl self-start sm:self-auto">
+        <div className="inline-flex p-1 bg-[#eceff4] border border-[#111827]/[0.08] rounded-[8px] self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => setViewMode("orders")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 ${
+            className={`h-8 px-3 text-[12px] font-medium rounded-[6px] transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer ${
               viewMode === "orders"
-                ? "bg-white text-gray-900 shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                ? "bg-white text-[#111827] shadow-[0_1px_2px_rgba(17,24,39,0.06)]"
+                : "text-[#4b5565] hover:text-[#111827]"
             }`}
           >
-            <Package className="w-3.5 h-3.5" />
-            Order Cards
+            <Package className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Order cards
           </button>
           <button
+            type="button"
             onClick={() => setViewMode("payments")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 ${
+            className={`h-8 px-3 text-[12px] font-medium rounded-[6px] transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer ${
               viewMode === "payments"
-                ? "bg-white text-emerald-700 shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                ? "bg-white text-[#047857] shadow-[0_1px_2px_rgba(17,24,39,0.06)]"
+                : "text-[#4b5565] hover:text-[#111827]"
             }`}
           >
-            <CreditCard className="w-3.5 h-3.5" />
-            Payment History (Table)
+            <CreditCard className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Payment table
           </button>
         </div>
       </div>
 
       {/* Mode 1: Payment History Table */}
       {viewMode === "payments" ? (
-        <div className="w-full">
-          <table className="w-full text-left text-xs sm:text-sm table-fixed border-collapse">
-            <thead className="bg-gray-50/90 border-b border-gray-200 text-gray-600 uppercase text-[11px] font-semibold tracking-wider">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left text-[13px] border-collapse min-w-[640px]">
+            <thead className="bg-[#f5f7fa] border-b border-[#111827]/[0.08] text-[#6b7487] text-[12px] font-medium">
               <tr>
-                <th className="py-3 px-3 sm:px-4 w-[28%] sm:w-[24%]">Order & Date</th>
-                <th className="py-3 px-2 sm:px-3 w-[16%] sm:w-[15%]">Amount</th>
-                <th className="py-3 px-2 sm:px-4 w-[28%] sm:w-[26%]">Payment & Trx</th>
-                <th className="py-3 px-2 sm:px-3 w-[14%] sm:w-[14%]">Payment</th>
-                <th className="py-3 px-2 sm:px-3 w-[10%] hidden md:table-cell">Order</th>
-                <th className="py-3 px-2 sm:px-3 text-right w-[14%] sm:w-[11%]">Action</th>
+                <th className="py-3 px-4">Order and date</th>
+                <th className="py-3 px-3">Amount</th>
+                <th className="py-3 px-4">Payment and transaction</th>
+                <th className="py-3 px-3">Payment</th>
+                <th className="py-3 px-3 hidden md:table-cell">Order</th>
+                <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#111827]/[0.08]">
               {currentOrders.map((order) => {
                 const isSSL = order.paymentMethod === "sslcommerz";
                 const isPaid = order.paymentStatus === "completed";
                 const txnId = order.transactionId || order.bankTranId || null;
 
                 return (
-                  <tr key={order._id} className="hover:bg-gray-50/80 transition-colors">
-                    {/* Order & Date */}
-                    <td className="py-3 px-3 sm:px-4">
+                  <tr key={order._id} className="hover:bg-[#f5f7fa]/60 transition-colors">
+                    <td className="py-3.5 px-4">
                       <button
+                        type="button"
                         onClick={() => navigate(`/order/${order.orderId}`)}
-                        className="font-mono font-semibold text-emerald-700 hover:underline flex items-center gap-1 truncate max-w-full"
+                        className="font-mono font-medium text-[#047857] hover:underline inline-flex items-center gap-1 cursor-pointer"
                         title={order.orderId}
                       >
-                        <span className="truncate">{order.orderId}</span>
-                        <ExternalLink className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                        <span>{order.orderId}</span>
+                        <ExternalLink className="w-3 h-3 text-[#6b7487]" strokeWidth={1.5} />
                       </button>
-                      <p className="text-[11px] text-gray-500 mt-0.5 leading-tight">
+                      <p className="font-mono text-[11px] text-[#6b7487] tabular-nums mt-0.5">
                         {formatDateTime(order.createdAt)}
                       </p>
                     </td>
 
-                    {/* Amount */}
-                    <td className="py-3 px-2 sm:px-3 font-bold text-gray-900">
+                    <td className="py-3.5 px-3 font-mono tabular-nums font-medium text-[#111827]">
                       ৳{order.totalAmount?.toFixed(2)}
                     </td>
 
-                    {/* Payment Method & Transaction ID */}
-                    <td className="py-3 px-2 sm:px-4">
-                      {isSSL ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                          <CreditCard className="w-3 h-3 text-blue-600 flex-shrink-0" />
-                          <span className="truncate">SSLCOMMERZ {order.cardType ? `(${order.cardType})` : ""}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <Truck className="w-3 h-3 text-emerald-600 flex-shrink-0" />
-                          <span>Cash on Delivery</span>
-                        </span>
-                      )}
+                    <td className="py-3.5 px-4">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.08]">
+                        {isSSL ? (
+                          <>
+                            <CreditCard className="w-3 h-3 text-[#4b5565]" strokeWidth={1.5} />
+                            SSLCOMMERZ {order.cardType ? `(${order.cardType})` : ""}
+                          </>
+                        ) : (
+                          <>
+                            <Truck className="w-3 h-3 text-[#4b5565]" strokeWidth={1.5} />
+                            Cash on delivery
+                          </>
+                        )}
+                      </span>
 
-                      {txnId ? (
-                        <div className="flex items-center gap-1 text-[11px] font-mono text-gray-500 mt-1">
-                          <span className="truncate max-w-[110px]" title={txnId}>{txnId}</span>
+                      {txnId && (
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#6b7487] mt-1">
+                          <span className="truncate max-w-[130px]" title={txnId}>
+                            {txnId}
+                          </span>
                           <button
+                            type="button"
                             onClick={(e) => copyToClipboard(e, txnId)}
-                            className="text-gray-400 hover:text-emerald-600 transition p-0.5 flex-shrink-0"
-                            title="Copy Transaction ID"
+                            className="text-[#6b7487] hover:text-[#047857] p-0.5 cursor-pointer"
+                            title="Copy transaction ID"
                           >
                             {copiedTxn === txnId ? (
-                              <Check className="w-3 h-3 text-emerald-600" />
+                              <Check className="w-3 h-3 text-[#047857]" strokeWidth={1.5} />
                             ) : (
-                              <Copy className="w-3 h-3" />
+                              <Copy className="w-3 h-3" strokeWidth={1.5} />
                             )}
                           </button>
                         </div>
-                      ) : null}
+                      )}
                     </td>
 
-                    {/* Payment Status */}
-                    <td className="py-3 px-2 sm:px-3">
-                      {getPaymentStatusBadge(order.paymentStatus)}
-                    </td>
+                    <td className="py-3.5 px-3">{getPaymentStatusBadge(order.paymentStatus)}</td>
 
-                    {/* Order Status (hidden on very small screens, visible on md+) */}
-                    <td className="py-3 px-2 sm:px-3 hidden md:table-cell">
-                      <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${getStatusColor(order.orderStatus)}`}>
+                    <td className="py-3.5 px-3 hidden md:table-cell">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] capitalize text-[#4b5565]">
+                        <span className={`w-1.5 h-1.5 rounded-full ${getOrderDotColor(order.orderStatus)}`} />
                         {order.orderStatus}
                       </span>
                     </td>
 
-                    {/* Action */}
-                    <td className="py-3 px-2 sm:px-3 text-right space-y-1">
+                    <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
                       {isSSL && !isPaid && (
                         <button
+                          type="button"
                           onClick={(e) => handlePayNow(e, order.orderId)}
                           disabled={retryingId === order.orderId}
-                          className="w-full px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] font-semibold transition shadow-sm flex items-center justify-center gap-1"
-                          title="Pay now with SSLCommerz"
+                          className="h-7 px-2.5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[6px] text-[11px] font-medium transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <RefreshCw className={`w-3 h-3 ${retryingId === order.orderId ? "animate-spin" : ""}`} />
-                          {retryingId === order.orderId ? "..." : "Pay Now"}
+                          <RefreshCw
+                            className={`w-3 h-3 ${retryingId === order.orderId ? "animate-spin" : ""}`}
+                            strokeWidth={1.5}
+                          />
+                          {retryingId === order.orderId ? "..." : "Pay now"}
                         </button>
                       )}
                       <button
+                        type="button"
                         onClick={() => navigate(`/order/${order.orderId}`)}
-                        className="w-full px-2 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[11px] font-medium transition"
+                        className="h-7 px-2.5 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] rounded-[6px] text-[11px] font-medium transition-colors cursor-pointer"
                       >
                         Details
                       </button>
@@ -367,35 +365,33 @@ function OrdersSection({ navigate, initialView = "orders" }) {
             </tbody>
           </table>
 
-          {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="p-3 sm:p-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 bg-gray-50/60">
-              <p className="text-xs text-gray-500">
-                Showing <span className="font-semibold text-gray-800">{startIndex + 1}</span> to{" "}
-                <span className="font-semibold text-gray-800">
-                  {Math.min(startIndex + ITEMS_PER_PAGE, orders.length)}
-                </span>{" "}
-                of <span className="font-semibold text-gray-800">{orders.length}</span> transactions
+            <div className="p-4 border-t border-[#111827]/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#f5f7fa]">
+              <p className="font-mono text-[12px] text-[#6b7487] tabular-nums">
+                {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, orders.length)} of{" "}
+                {orders.length}
               </p>
 
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
+                  type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
+                  className="h-8 px-2.5 text-[12px] font-medium rounded-[6px] border border-[#111827]/[0.12] bg-white text-[#111827] hover:bg-[#eceff4] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Prev</span>
+                  <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Prev
                 </button>
 
                 {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
                   <button
+                    type="button"
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`w-7 h-7 sm:w-8 sm:h-8 text-xs font-semibold rounded-lg transition ${
+                    className={`w-8 h-8 font-mono text-[12px] font-medium tabular-nums rounded-[6px] transition-colors cursor-pointer ${
                       currentPage === pageNum
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
+                        ? "bg-[#047857] text-white border border-[#047857]"
+                        : "bg-white text-[#4b5565] border border-[#111827]/[0.12] hover:text-[#111827]"
                     }`}
                   >
                     {pageNum}
@@ -403,12 +399,13 @@ function OrdersSection({ navigate, initialView = "orders" }) {
                 ))}
 
                 <button
+                  type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
+                  className="h-8 px-2.5 text-[12px] font-medium rounded-[6px] border border-[#111827]/[0.12] bg-white text-[#111827] hover:bg-[#eceff4] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
                 >
-                  <span className="hidden sm:inline">Next</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  Next
+                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -416,41 +413,41 @@ function OrdersSection({ navigate, initialView = "orders" }) {
         </div>
       ) : (
         /* Mode 2: Order Cards View */
-        <div className="divide-y">
+        <div className="divide-y divide-[#111827]/[0.08]">
           {orders.map((order) => (
             <div
               key={order._id}
               onClick={() => navigate(`/order/${order.orderId}`)}
-              className="p-3 sm:p-4 lg:p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="p-4 sm:p-6 hover:bg-[#f5f7fa]/60 transition-colors cursor-pointer space-y-4"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                    <h3 className="font-semibold text-gray-800 text-sm sm:text-base truncate">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h3 className="font-mono font-medium text-[#111827] text-[14px] sm:text-[15px]">
                       {order.orderId}
                     </h3>
-                    <span
-                      className={`px-2 sm:px-3 py-1 text-xs font-semibold rounded-full whitespace-nowrap ${getStatusColor(order.orderStatus)}`}
-                    >
-                      {order.orderStatus?.charAt(0).toUpperCase() + order.orderStatus?.slice(1)}
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[12px] font-medium rounded-[6px] bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827] capitalize">
+                      <span className={`w-1.5 h-1.5 rounded-full ${getOrderDotColor(order.orderStatus)}`} />
+                      {order.orderStatus}
                     </span>
                     {getPaymentStatusBadge(order.paymentStatus)}
                   </div>
-                  <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                  <p className="font-mono text-[12px] text-[#6b7487]">
                     Ordered on {formatDate(order.createdAt)}
                   </p>
                 </div>
-                <div className="text-right sm:text-right">
-                  <p className="text-base sm:text-lg font-semibold text-emerald-600">
+
+                <div className="sm:text-right">
+                  <p className="font-mono text-[16px] sm:text-[18px] font-medium text-[#111827] tabular-nums">
                     ৳{order.totalAmount?.toFixed(2)}
                   </p>
-                  <p className="text-xs sm:text-sm text-gray-500">
+                  <p className="font-mono text-[12px] text-[#6b7487] tabular-nums">
                     {order.items?.length} item{order.items?.length !== 1 ? "s" : ""}
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-2 -mx-3 sm:-mx-4 px-3 sm:px-4">
+              <div className="flex gap-2 overflow-x-auto scrollbar-hide">
                 {order.items?.slice(0, 5).map((item, idx) => (
                   <img
                     key={idx}
@@ -460,54 +457,60 @@ function OrdersSection({ navigate, initialView = "orders" }) {
                         : `${BACKEND_URL}${item.image}`
                     }
                     alt={item.name}
-                    className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded border flex-shrink-0"
+                    className="w-14 h-14 object-cover rounded-[8px] border border-[#111827]/[0.08] bg-[#f5f7fa] shrink-0"
                     onError={(e) => {
-                      e.target.src =
-                        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
+                      e.currentTarget.src =
+                        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><rect width="56" height="56" fill="%23f5f7fa"/><text x="50%" y="50%" text-anchor="middle" fill="%236b7487" font-size="10" dy=".3em">Item</text></svg>';
                     }}
                   />
                 ))}
                 {order.items?.length > 5 && (
-                  <div className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded border bg-gray-100 flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs sm:text-sm text-gray-500">
+                  <div className="w-14 h-14 rounded-[8px] border border-[#111827]/[0.08] bg-[#f5f7fa] flex items-center justify-center shrink-0">
+                    <span className="font-mono text-[12px] text-[#6b7487]">
                       +{order.items.length - 5}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-xs sm:text-sm">
+              <div className="pt-3 border-t border-[#111827]/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
                 <div>
-                  <p className="text-gray-500 font-medium">Shipping Address</p>
-                  <p className="text-gray-700 mt-0.5">
+                  <p className="text-[#6b7487] text-[12px]">Shipping address</p>
+                  <p className="text-[#111827] mt-0.5">
                     {order.shippingAddress?.street}, {order.shippingAddress?.city}
                   </p>
                 </div>
                 <div>
-                  <p className="text-gray-500 font-medium">Payment</p>
-                  <p className="text-gray-700 mt-0.5 capitalize flex items-center gap-1.5">
-                    {order.paymentMethod === "sslcommerz" ? "SSLCOMMERZ" : order.paymentMethod?.replace(/_/g, " ")}
+                  <p className="text-[#6b7487] text-[12px]">Payment</p>
+                  <p className="text-[#111827] mt-0.5 capitalize flex items-center gap-2 flex-wrap">
+                    {order.paymentMethod === "sslcommerz"
+                      ? "SSLCOMMERZ"
+                      : order.paymentMethod?.replace(/_/g, " ")}
                     {order.transactionId && (
-                      <span className="text-[11px] text-gray-400 font-mono font-normal">
-                        (Txn: {order.transactionId})
+                      <span className="font-mono text-[11px] text-[#6b7487]">
+                        ({order.transactionId})
                       </span>
                     )}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-2 flex items-center justify-between">
-                <p className="text-xs text-emerald-600">
-                  Click for more order details →
-                </p>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[12px] font-medium text-[#047857]">
+                  View order details →
+                </span>
                 {order.paymentMethod === "sslcommerz" && order.paymentStatus !== "completed" && (
                   <button
+                    type="button"
                     onClick={(e) => handlePayNow(e, order.orderId)}
                     disabled={retryingId === order.orderId}
-                    className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition shadow-sm inline-flex items-center gap-1"
+                    className="h-8 px-3 bg-[#047857] hover:bg-[#065f46] text-white rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <RefreshCw className={`w-3 h-3 ${retryingId === order.orderId ? "animate-spin" : ""}`} />
-                    {retryingId === order.orderId ? "Connecting..." : "Pay Now via SSLCOMMERZ"}
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${retryingId === order.orderId ? "animate-spin" : ""}`}
+                      strokeWidth={1.5}
+                    />
+                    {retryingId === order.orderId ? "Connecting..." : "Pay now"}
                   </button>
                 )}
               </div>
@@ -539,7 +542,7 @@ function LoyaltySection() {
         if (discountsRes.status === "fulfilled" && discountsRes.value.data?.success) {
           setSavedDiscounts(discountsRes.value.data.savedDiscounts || []);
         }
-      } catch (err) {
+      } catch {
         // silent
       } finally {
         setLoading(false);
@@ -548,26 +551,15 @@ function LoyaltySection() {
     fetchData();
   }, []);
 
-  const getTierGradient = (tier) => {
-    switch (tier?.toLowerCase()) {
-      case "gold":
-        return "from-amber-500 via-yellow-500 to-amber-600 text-white";
-      case "silver":
-        return "from-slate-400 via-gray-400 to-slate-500 text-white";
-      case "bronze":
-        return "from-amber-700 via-orange-600 to-amber-800 text-white";
-      default:
-        return "from-emerald-600 via-teal-600 to-emerald-700 text-white";
-    }
-  };
-
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-        <p className="text-gray-600 text-sm sm:text-base">
-          Loading rewards & loyalty status...
-        </p>
+      <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 space-y-4">
+        <div className="h-32 rounded-[12px] bg-[#eceff4]" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="h-24 rounded-[12px] bg-[#f5f7fa]" />
+          <div className="h-24 rounded-[12px] bg-[#f5f7fa]" />
+          <div className="h-24 rounded-[12px] bg-[#f5f7fa]" />
+        </div>
       </div>
     );
   }
@@ -581,58 +573,49 @@ function LoyaltySection() {
   return (
     <div className="space-y-6">
       {/* Tier Card */}
-      <div
-        className={`rounded-2xl p-6 sm:p-8 bg-gradient-to-r ${getTierGradient(
-          currentTier
-        )} shadow-lg relative overflow-hidden`}
-      >
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold tracking-wider uppercase mb-3">
-              <Award className="w-3.5 h-3.5" />
-              {currentTier} Member
+      <div className="rounded-[16px] p-6 sm:p-8 bg-[#065f46] text-white">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-white/15 text-[12px] font-medium">
+              <Award className="w-3.5 h-3.5" strokeWidth={1.5} />
+              {currentTier} member
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h2 className="text-[22px] sm:text-[28px] leading-8 font-medium">
               {discountPct > 0
-                ? `${discountPct}% Lifetime Discount Active`
-                : "Welcome to MediSynthia Rewards"}
+                ? `${discountPct}% lifetime discount active`
+                : "MediSynthia rewards"}
             </h2>
-            <p className="text-white/90 text-xs sm:text-sm mt-1 max-w-xl">
+            <p className="text-white/80 text-[13px] sm:text-[14px] max-w-xl leading-5">
               {discountPct > 0
-                ? `You automatically save ${discountPct}% on your eligible medicine purchases based on your customer loyalty tier.`
-                : "Complete more orders to unlock Bronze, Silver, and Gold automatic discounts!"}
+                ? `You automatically save ${discountPct}% on eligible medicine purchases based on your loyalty tier.`
+                : "Complete orders to unlock Bronze, Silver, and Gold automatic discounts."}
             </p>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/20 text-center min-w-[160px]">
-            <p className="text-xs uppercase tracking-wider text-white/80 font-medium">
-              Current Tier
-            </p>
-            <p className="text-2xl sm:text-3xl font-black mt-0.5">
-              {currentTier}
-            </p>
-            <p className="text-xs text-white/90 mt-1">
-              {discountPct}% OFF All Orders
+          <div className="bg-white/10 rounded-[12px] p-4 sm:p-5 border border-white/15 text-center min-w-[160px]">
+            <p className="text-[12px] text-white/75">Current tier</p>
+            <p className="text-[24px] font-medium mt-0.5">{currentTier}</p>
+            <p className="font-mono text-[12px] text-white/85 tabular-nums mt-1">
+              {discountPct}% off orders
             </p>
           </div>
         </div>
 
-        {/* Next Tier Progress */}
         {nextTier && (
-          <div className="mt-6 pt-5 border-t border-white/20 relative z-10">
-            <div className="flex justify-between items-center text-xs font-medium mb-1.5">
-              <span>Next Tier: {nextTier.tier}</span>
-              <span>
-                Spend ৳{nextTier.spentRequired.toFixed(2)} more & {nextTier.ordersRequired} more orders
+          <div className="mt-6 pt-5 border-t border-white/15">
+            <div className="flex flex-wrap justify-between items-center gap-2 text-[12px] mb-2">
+              <span>Next tier: {nextTier.tier}</span>
+              <span className="font-mono tabular-nums">
+                Spend ৳{nextTier.spentRequired.toFixed(2)} more and {nextTier.ordersRequired} more orders
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden">
               <div
-                className="h-full bg-white rounded-full transition-all duration-500"
+                className="h-full bg-white rounded-full transition-[width] duration-300"
                 style={{
                   width: `${Math.min(
                     100,
-                    Math.max(10, ((totalSpent) / (totalSpent + nextTier.spentRequired)) * 100)
+                    Math.max(10, (totalSpent / (totalSpent + nextTier.spentRequired)) * 100)
                   )}%`,
                 }}
               />
@@ -641,69 +624,74 @@ function LoyaltySection() {
         )}
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-          <p className="text-xs text-gray-500 font-medium">Total Spent</p>
-          <p className="text-2xl font-bold text-gray-800 mt-1">
+        <div className="bg-white p-5 rounded-[14px] border border-[#111827]/[0.08]">
+          <p className="text-[12px] text-[#6b7487]">Total spent</p>
+          <p className="font-mono text-[24px] font-medium text-[#111827] tabular-nums mt-1">
             ৳{totalSpent.toFixed(2)}
           </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">Across completed orders</p>
+          <p className="text-[12px] text-[#6b7487] mt-1">Across completed orders</p>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-          <p className="text-xs text-gray-500 font-medium">Completed Orders</p>
-          <p className="text-2xl font-bold text-gray-800 mt-1">
+        <div className="bg-white p-5 rounded-[14px] border border-[#111827]/[0.08]">
+          <p className="text-[12px] text-[#6b7487]">Completed orders</p>
+          <p className="font-mono text-[24px] font-medium text-[#111827] tabular-nums mt-1">
             {completedOrders}
           </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">Delivered purchases</p>
+          <p className="text-[12px] text-[#6b7487] mt-1">Delivered purchases</p>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-          <p className="text-xs text-gray-500 font-medium">Buying Discount</p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">
+        <div className="bg-white p-5 rounded-[14px] border border-[#111827]/[0.08]">
+          <p className="text-[12px] text-[#6b7487]">Buying discount</p>
+          <p className="font-mono text-[24px] font-medium text-[#047857] tabular-nums mt-1">
             {discountPct}%
           </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">Applied at checkout</p>
+          <p className="text-[12px] text-[#6b7487] mt-1">Applied at checkout</p>
         </div>
       </div>
 
-      {/* Saved Coupons Section */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <h3 className="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-          <Tag className="w-4 h-4 text-emerald-600" />
-          Saved Coupons & Promos ({savedDiscounts.length})
+      {/* Saved Coupons */}
+      <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-5 sm:p-6">
+        <h3 className="text-[16px] font-medium text-[#111827] mb-4 flex items-center gap-2">
+          <Tag className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+          Saved coupons and promos{" "}
+          <span className="font-mono text-[13px] text-[#6b7487] tabular-nums">
+            ({savedDiscounts.length})
+          </span>
         </h3>
 
         {savedDiscounts.length === 0 ? (
-          <div className="text-center py-8 text-gray-400 text-xs">
-            <Tag className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-            No saved coupon codes yet. Coupons you save from offers will appear here!
+          <div className="text-center py-8 text-[#6b7487] text-[13px] bg-[#f5f7fa] rounded-[12px] border border-[#111827]/[0.06]">
+            No saved coupon codes yet. Coupons saved from notifications appear here.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {savedDiscounts.map((item, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 flex items-center justify-between gap-3"
+                className="p-4 rounded-[12px] border border-dashed border-[#047857]/40 bg-[#f5f7fa] flex items-center justify-between gap-3"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-sm text-emerald-800 tracking-wider">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-medium text-[14px] text-[#047857]">
                       {item.couponCode}
                     </span>
                     {item.discountAmount && (
-                      <span className="text-[11px] font-semibold text-emerald-600 bg-white px-2 py-0.5 rounded shadow-sm">
-                        ৳{item.discountAmount} OFF
+                      <span className="font-mono text-[11px] font-medium text-[#111827] bg-white border border-[#111827]/[0.08] px-2 py-0.5 rounded-[4px] tabular-nums">
+                        ৳{item.discountAmount} off
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-600 mt-1">{item.title || "Special Discount Coupon"}</p>
+                  <p className="text-[12px] text-[#4b5565] mt-1 truncate">
+                    {item.title || "Special discount coupon"}
+                  </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(item.couponCode);
                     toast.success(`Copied code ${item.couponCode}`);
                   }}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm"
+                  className="h-8 px-3 text-[12px] font-medium rounded-[6px] bg-[#047857] hover:bg-[#065f46] text-white transition-colors shrink-0 cursor-pointer"
                 >
                   Copy
                 </button>
@@ -727,7 +715,7 @@ function NotificationsSection() {
       if (res.data?.success) {
         setNotifications(res.data.notifications || []);
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to load notifications");
     } finally {
       setLoading(false);
@@ -743,7 +731,7 @@ function NotificationsSection() {
       await axiosClient.patch("/notification/read-all");
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       toast.success("All notifications marked as read");
-    } catch (err) {}
+    } catch {}
   };
 
   const markSingleRead = async (id) => {
@@ -752,7 +740,7 @@ function NotificationsSection() {
       setNotifications((prev) =>
         prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
       );
-    } catch (err) {}
+    } catch {}
   };
 
   const deleteSingle = async (id) => {
@@ -760,50 +748,53 @@ function NotificationsSection() {
       await axiosClient.delete(`/notification/${id}`);
       setNotifications((prev) => prev.filter((n) => n._id !== id));
       toast.success("Notification deleted");
-    } catch (err) {}
+    } catch {}
   };
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-        <p className="text-gray-600 text-sm sm:text-base">
-          Loading your notifications...
-        </p>
+      <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-6 space-y-3">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className="h-16 rounded-[10px] bg-[#f5f7fa]" />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between gap-4">
+    <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] overflow-hidden">
+      <div className="p-4 sm:p-6 border-b border-[#111827]/[0.08] bg-[#f5f7fa] flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-gray-800 flex items-center gap-2">
-            <Bell className="w-5 h-5 text-emerald-600" />
-            All Notifications ({notifications.length})
+          <h2 className="text-[18px] font-medium text-[#111827] flex items-center gap-2">
+            <Bell className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+            All notifications{" "}
+            <span className="font-mono text-[13px] text-[#6b7487] tabular-nums">
+              ({notifications.length})
+            </span>
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Real-time updates regarding your orders, discounts, and system alerts
+          <p className="text-[13px] text-[#4b5565] mt-0.5">
+            Order updates, discounts, and system alerts
           </p>
         </div>
 
         {notifications.some((n) => !n.isRead) && (
           <button
+            type="button"
             onClick={markAllRead}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
+            className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium rounded-[6px] text-[#047857] bg-white border border-[#111827]/[0.08] hover:bg-[#eceff4] transition-colors cursor-pointer"
           >
-            <CheckCheck className="w-3.5 h-3.5" />
+            <CheckCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
             Mark all read
           </button>
         )}
       </div>
 
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-[#111827]/[0.08]">
         {notifications.length === 0 ? (
-          <div className="p-12 text-center text-gray-400">
-            <Bell className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-            <p className="text-sm font-medium">No notifications yet</p>
-            <p className="text-xs text-gray-400 mt-1">
+          <div className="p-10 text-center text-[#6b7487]">
+            <Bell className="w-8 h-8 text-[#6b7487] mx-auto mb-2" strokeWidth={1.5} />
+            <p className="text-[14px] font-medium text-[#111827]">No notifications yet</p>
+            <p className="text-[13px] text-[#6b7487] mt-1">
               Order and promo notifications will appear here.
             </p>
           </div>
@@ -811,19 +802,19 @@ function NotificationsSection() {
           notifications.map((notif) => (
             <div
               key={notif._id}
-              className={`p-4 sm:p-5 flex items-start justify-between gap-4 transition ${
-                notif.isRead ? "bg-white" : "bg-emerald-50/40"
+              className={`p-4 sm:p-5 flex items-start justify-between gap-4 transition-colors ${
+                notif.isRead ? "bg-white" : "bg-[#f5f7fa]/70"
               }`}
             >
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
                   {!notif.isRead && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
                   )}
-                  <h4 className="font-semibold text-sm text-gray-800">
+                  <h4 className="font-medium text-[14px] text-[#111827]">
                     {notif.title || "Notification"}
                   </h4>
-                  <span className="text-[11px] text-gray-400">
+                  <span className="font-mono text-[11px] text-[#6b7487] tabular-nums">
                     {new Date(notif.createdAt).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
@@ -832,36 +823,38 @@ function NotificationsSection() {
                     })}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                <p className="text-[13px] text-[#4b5565] leading-5">
                   {notif.message}
                 </p>
                 {notif.link && (
                   <Link
                     href={notif.link}
-                    className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-medium mt-2"
+                    className="inline-flex items-center gap-1 text-[12px] text-[#047857] hover:underline font-medium mt-2"
                   >
-                    View Details
-                    <ExternalLink className="w-3 h-3" />
+                    View details
+                    <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
                   </Link>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 flex-shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 {!notif.isRead && (
                   <button
+                    type="button"
                     onClick={() => markSingleRead(notif._id)}
-                    className="p-1.5 text-gray-400 hover:text-emerald-600 rounded-lg hover:bg-gray-100 transition"
+                    className="w-8 h-8 inline-flex items-center justify-center text-[#6b7487] hover:text-[#047857] rounded-[6px] hover:bg-[#eceff4] transition-colors cursor-pointer"
                     title="Mark as read"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => deleteSingle(notif._id)}
-                  className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-gray-100 transition"
+                  className="w-8 h-8 inline-flex items-center justify-center text-[#6b7487] hover:text-[#dc2626] rounded-[6px] hover:bg-[#fef2f2] transition-colors cursor-pointer"
                   title="Delete"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -891,6 +884,7 @@ export default function ProfileClient() {
       setActiveTab(tabParam);
     }
   }, [searchParams]);
+
   const [copiedToDelivery, setCopiedToDelivery] = useState(false);
   const [useHomeAsDelivery, setUseHomeAsDelivery] = useState(false);
 
@@ -900,7 +894,7 @@ export default function ProfileClient() {
       logout();
       toast.success("Logged out successfully");
       router.push("/login");
-    } catch (err) {
+    } catch {
       logout();
       router.push("/login");
       toast.error("Logged out");
@@ -1022,18 +1016,17 @@ export default function ProfileClient() {
       const res = await axiosClient.put("/user/profile", formData);
 
       if (res.data?.success) {
-        toast.success("Profile photo updated successfully!");
+        toast.success("Profile photo updated successfully");
         const updatedPhotoURL = res.data.data?.photoURL;
         setUser((prev) => ({ ...prev, photoURL: updatedPhotoURL }));
 
-        // Sync with localStorage
         const storedUser = localStorage.getItem("user");
         if (storedUser) {
           try {
             const parsed = JSON.parse(storedUser);
             parsed.photoURL = updatedPhotoURL;
             localStorage.setItem("user", JSON.stringify(parsed));
-          } catch (err) {}
+          } catch {}
         }
       } else {
         toast.error(res.data?.message || "Failed to update profile photo");
@@ -1095,9 +1088,10 @@ export default function ProfileClient() {
 
   const formatAddress = (addr) => {
     if (!addr) return "No address";
-    return [addr.street, addr.city, addr.state, addr.postalCode, addr.country]
+    const formatted = [addr.street, addr.city, addr.state, addr.postalCode, addr.country]
       .filter(Boolean)
       .join(", ");
+    return formatted || "No address";
   };
 
   const validateForm = () => {
@@ -1171,16 +1165,16 @@ export default function ProfileClient() {
       const deliveryToSave = useHomeAsDelivery ? editData.address : editData.deliveryAddress;
       const deliveryRes = await axiosClient.put(
         "/user/deleveryaddress",
-        deliveryToSave,
+        deliveryToSave
       );
       if (!deliveryRes.data.success) {
         toast.error(
-          deliveryRes.data.message || "Failed to update delivery address",
+          deliveryRes.data.message || "Failed to update delivery address"
         );
         return;
       }
 
-      toast.success("All changes saved successfully!");
+      toast.success("All changes saved successfully");
       setUser((prev) => ({
         ...prev,
         username: editData.username,
@@ -1223,25 +1217,33 @@ export default function ProfileClient() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 text-sm sm:text-base">
-            Loading profile...
-          </p>
+      <div className="min-h-screen bg-[#f5f7fa] pt-6 px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20">
+        <div className="w-full max-w-[2400px] mx-auto space-y-6">
+          <div className="h-28 rounded-[16px] bg-white border border-[#111827]/[0.08]" />
+          <div className="h-64 rounded-[16px] bg-white border border-[#111827]/[0.08]" />
         </div>
       </div>
     );
   }
 
+  const tabs = [
+    { id: "profile", label: "Profile details", icon: User },
+    { id: "orders", label: "Order history", icon: Package },
+    { id: "payment_history", label: "Payment history", icon: CreditCard },
+    { id: "loyalty", label: "Rewards and discounts", icon: Award },
+    { id: "notifications", label: "Notifications", icon: Bell },
+    { id: "prescriptions", label: "Prescriptions", icon: FileText },
+  ];
+
   return (
     <PrivateRoute>
-      <div className="min-h-screen bg-gray-50 py-4 sm:py-8 lg:py-12 px-3 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
-          <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8 mb-4 sm:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4">
+      <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
+        <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
+          {/* Profile Header Card */}
+          <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-4 sm:p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
               <div
-                className="relative group cursor-pointer flex-shrink-0"
+                className="relative group cursor-pointer shrink-0"
                 onClick={() => fileInputRef.current?.click()}
                 title="Click to change profile picture"
               >
@@ -1249,28 +1251,27 @@ export default function ProfileClient() {
                   <img
                     src={
                       (user.photoURL || user.avatar || user.picture).startsWith("http")
-                        ? (user.photoURL || user.avatar || user.picture)
+                        ? user.photoURL || user.avatar || user.picture
                         : `${BACKEND_URL}${user.photoURL || user.avatar || user.picture}`
                     }
                     alt={user.username || "Profile"}
                     referrerPolicy="no-referrer"
                     onError={() => setPhotoError(true)}
-                    className="w-14 h-14 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-emerald-600 shadow-md"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#111827]/[0.12]"
                   />
                 ) : (
-                  <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 text-xl sm:text-2xl font-bold flex-shrink-0 shadow-sm border border-emerald-200">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#eceff4] flex items-center justify-center text-[#047857] text-[22px] font-medium border border-[#111827]/[0.08]">
                     {user.username?.charAt(0)?.toUpperCase() || "U"}
                   </div>
                 )}
 
-                <div className="absolute inset-0 bg-black/40 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition duration-200 text-white">
-                  <Camera className="w-5 h-5 sm:w-6 sm:h-6" />
-                  <span className="text-[10px] font-medium hidden sm:block mt-0.5">Edit</span>
+                <div className="absolute inset-0 bg-[#111827]/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-white">
+                  <Camera className="w-5 h-5" strokeWidth={1.5} />
                 </div>
 
                 {uploadingPhoto && (
-                  <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center text-white">
-                    <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="absolute inset-0 bg-[#111827]/60 rounded-full flex items-center justify-center text-white text-[11px] font-mono">
+                    ...
                   </div>
                 )}
 
@@ -1284,44 +1285,51 @@ export default function ProfileClient() {
               </div>
 
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold text-gray-800 truncate">
+                <h1 className="text-[20px] sm:text-[24px] font-medium text-[#111827] truncate">
                   {user.username}
                 </h1>
-                <p className="text-gray-500 text-xs sm:text-sm truncate">
+                <p className="text-[#4b5565] text-[13px] sm:text-[14px] truncate">
                   {user.email}
                 </p>
-                <p className="text-[11px] text-emerald-600 mt-0.5 cursor-pointer hover:underline" onClick={() => fileInputRef.current?.click()}>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-[12px] text-[#047857] hover:underline mt-0.5 cursor-pointer"
+                >
                   Change photo
-                </p>
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
+            <div className="flex items-center gap-2 flex-wrap">
               {activeTab === "profile" &&
                 (!isEditing ? (
                   <button
+                    type="button"
                     onClick={() => setIsEditing(true)}
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-emerald-600 text-white text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-emerald-700 transition"
+                    className="h-9 px-3.5 inline-flex items-center gap-1.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
                   >
-                    <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    Edit Profile
+                    <Edit2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Edit profile
                   </button>
                 ) : (
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={saveAll}
                       disabled={saving}
-                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-emerald-600 text-white text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-emerald-700 transition disabled:opacity-50"
+                      className="h-9 px-3.5 inline-flex items-center gap-1.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      {saving ? "Saving..." : "Save All"}
+                      <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      {saving ? "Saving..." : "Save all"}
                     </button>
                     <button
+                      type="button"
                       onClick={cancelEdit}
                       disabled={saving}
-                      className="inline-flex items-center justify-center gap-1 px-3 py-2 border border-gray-300 text-gray-700 text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-gray-50 transition"
+                      className="h-9 px-3 inline-flex items-center gap-1 bg-white hover:bg-[#eceff4] border border-[#111827]/[0.14] text-[#111827] text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Cancel
                     </button>
                   </div>
@@ -1330,107 +1338,67 @@ export default function ProfileClient() {
               {user?.role !== "user" && (isRetailer || user?.role === "retailer") && (
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-emerald-100 transition font-semibold"
+                  className="h-9 px-3.5 inline-flex items-center gap-1.5 bg-[#eceff4] hover:bg-[#e2e7ef] border border-[#111827]/[0.12] text-[#111827] text-[13px] font-medium rounded-[8px] transition-colors"
                   title="Pharmacy Retailer Portal"
                 >
-
-                  <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
-                  <span>Pharmacy Portal</span>
+                  <Store className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                  <span>Pharmacy portal</span>
                 </Link>
               )}
 
               <button
+                type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 border border-red-200 text-red-600 text-xs sm:text-sm rounded-lg sm:rounded-xl hover:bg-red-50 transition ml-auto sm:ml-0"
+                className="h-9 px-3 inline-flex items-center gap-1.5 border border-[#111827]/[0.14] hover:border-[#dc2626]/40 text-[#4b5565] hover:text-[#dc2626] hover:bg-[#fef2f2] text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer ml-auto sm:ml-0"
               >
-                <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span className="hidden sm:inline">Logout</span>
               </button>
-
             </div>
           </div>
 
-          <div className="flex border-b border-gray-200 mb-4 sm:mb-8 overflow-x-auto scrollbar-hide">
-            <button
-              onClick={() => setActiveTab("profile")}
-              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
-                activeTab === "profile"
-                  ? "border-emerald-600 text-emerald-600 font-semibold"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <User className="w-4 h-4" />
-              Profile Details
-            </button>
-            <button
-              onClick={() => setActiveTab("orders")}
-              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
-                activeTab === "orders"
-                  ? "border-emerald-600 text-emerald-600 font-semibold"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <Package className="w-4 h-4" />
-              Order History
-            </button>
-            <button
-              onClick={() => setActiveTab("payment_history")}
-              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
-                activeTab === "payment_history" || activeTab === "payments"
-                  ? "border-emerald-600 text-emerald-600 font-semibold"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <CreditCard className="w-4 h-4" />
-              Payment History
-            </button>
-            <button
-              onClick={() => setActiveTab("loyalty")}
-              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
-                activeTab === "loyalty"
-                  ? "border-emerald-600 text-emerald-600 font-semibold"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <Award className="w-4 h-4" />
-              Rewards & Discounts
-            </button>
-            <button
-              onClick={() => setActiveTab("notifications")}
-              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
-                activeTab === "notifications"
-                  ? "border-emerald-600 text-emerald-600 font-semibold"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <Bell className="w-4 h-4" />
-              Notifications
-            </button>
-            <button
-              onClick={() => setActiveTab("prescriptions")}
-              className={`py-2 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
-                activeTab === "prescriptions"
-                  ? "border-emerald-600 text-emerald-600 font-semibold"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <FileText className="w-4 h-4" />
-              Prescriptions
-            </button>
+          {/* Navigation Tabs */}
+          <div className="flex border-b border-[#111827]/[0.08] mb-6 overflow-x-auto scrollbar-hide gap-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive =
+                activeTab === tab.id ||
+                (tab.id === "payment_history" && activeTab === "payments");
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`py-3 px-4 font-medium text-[13px] sm:text-[14px] whitespace-nowrap border-b-2 transition-colors inline-flex items-center gap-2 cursor-pointer ${
+                    isActive
+                      ? "border-[#047857] text-[#111827]"
+                      : "border-transparent text-[#6b7487] hover:text-[#111827]"
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 ${isActive ? "text-[#047857]" : "text-[#6b7487]"}`}
+                    strokeWidth={1.5}
+                  />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
+          {/* Tab Content */}
           {activeTab === "profile" && (
-            <div className="space-y-4 sm:space-y-8">
-              <div className="bg-white rounded-lg sm:rounded-xl shadow-sm p-4 sm:p-6 lg:p-8">
-                <h2 className="text-base sm:text-lg font-semibold text-gray-800 mb-4 sm:mb-6 flex items-center gap-2">
-                  <User className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" />
-                  Personal Information
+            <div className="space-y-6">
+              {/* Personal Info */}
+              <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-5 sm:p-6">
+                <h2 className="text-[16px] font-medium text-[#111827] mb-5 flex items-center gap-2">
+                  <User className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                  Personal information
                 </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Full Name
+                    <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                      Full name
                     </label>
                     {isEditing ? (
                       <div>
@@ -1439,42 +1407,37 @@ export default function ProfileClient() {
                           name="username"
                           value={editData.username}
                           onChange={handleEditChange}
-                          className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
+                          className={`w-full h-10 px-3.5 border text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 ${
                             errors.username
-                              ? "border-red-500"
-                              : "border-gray-300"
+                              ? "border-[#dc2626]"
+                              : "border-[#111827]/[0.14] focus:border-[#047857]"
                           }`}
                         />
                         {errors.username && (
-                          <p className="text-red-500 text-xs mt-1">
-                            {errors.username}
-                          </p>
+                          <p className="text-[#dc2626] text-[12px] mt-1">{errors.username}</p>
                         )}
                       </div>
                     ) : (
-                      <p className="text-gray-800 text-sm sm:text-base font-medium py-2">
+                      <p className="text-[#111827] text-[14px] font-medium py-1.5">
                         {user.username || "Not specified"}
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Email Address (Cannot be changed)
+                    <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                      Email address (cannot be changed)
                     </label>
-                    <div className="flex items-center gap-2 py-2 text-gray-500 text-sm sm:text-base">
-                      <Mail className="w-4 h-4 text-gray-400" />
+                    <div className="flex items-center gap-2 py-1.5 text-[#4b5565] text-[14px]">
+                      <Mail className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
                       <span>{user.email}</span>
-                      <Shield
-                        className="w-4 h-4 text-emerald-600 ml-auto"
-                        title="Verified Email"
-                      />
+                      <Shield className="w-4 h-4 text-[#047857] ml-auto" strokeWidth={1.5} title="Verified email" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Phone Number
+                    <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                      Phone number
                     </label>
                     {isEditing ? (
                       <div>
@@ -1483,20 +1446,20 @@ export default function ProfileClient() {
                           name="phone"
                           value={editData.phone}
                           onChange={handleEditChange}
-                          placeholder="e.g. 01700000000"
-                          className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
-                            errors.phone ? "border-red-500" : "border-gray-300"
+                          placeholder="01700000000"
+                          className={`w-full h-10 px-3.5 border font-mono text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 ${
+                            errors.phone
+                              ? "border-[#dc2626]"
+                              : "border-[#111827]/[0.14] focus:border-[#047857]"
                           }`}
                         />
                         {errors.phone && (
-                          <p className="text-red-500 text-xs mt-1">
-                            {errors.phone}
-                          </p>
+                          <p className="text-[#dc2626] text-[12px] mt-1">{errors.phone}</p>
                         )}
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 py-2 text-gray-800 text-sm sm:text-base font-medium">
-                        <Phone className="w-4 h-4 text-gray-400" />
+                      <div className="flex items-center gap-2 py-1.5 text-[#111827] font-mono text-[14px] font-medium">
+                        <Phone className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
                         <span>{user.phone || "Not specified"}</span>
                       </div>
                     )}
@@ -1504,30 +1467,31 @@ export default function ProfileClient() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg sm:rounded-xl shadow-sm p-4 sm:p-6 lg:p-8">
-                <h2 className="text-base sm:text-lg font-semibold text-gray-800 mb-4 sm:mb-6 flex items-center gap-2">
-                  <Home className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" />
-                  Home / Primary Address
+              {/* Home Address */}
+              <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-5 sm:p-6">
+                <h2 className="text-[16px] font-medium text-[#111827] mb-5 flex items-center gap-2">
+                  <Home className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                  Home / primary address
                 </h2>
 
                 {isEditing ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                        Street Address
+                      <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                        Street address
                       </label>
                       <input
                         type="text"
                         name="address.street"
                         value={editData.address.street}
                         onChange={handleEditChange}
-                        placeholder="House/Holding no, Road no, Area"
-                        className="w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm border-gray-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                        placeholder="House/holding no, road no, area"
+                        className="w-full h-10 px-3.5 border border-[#111827]/[0.14] text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                        City/Upazila
+                      <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                        City / Upazila
                       </label>
                       <input
                         type="text"
@@ -1535,12 +1499,12 @@ export default function ProfileClient() {
                         value={editData.address.city}
                         onChange={handleEditChange}
                         placeholder="City"
-                        className="w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm border-gray-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                        className="w-full h-10 px-3.5 border border-[#111827]/[0.14] text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                        State/District
+                      <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                        State / District
                       </label>
                       <input
                         type="text"
@@ -1548,12 +1512,12 @@ export default function ProfileClient() {
                         value={editData.address.state}
                         onChange={handleEditChange}
                         placeholder="District"
-                        className="w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm border-gray-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                        className="w-full h-10 px-3.5 border border-[#111827]/[0.14] text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                        Postal Code
+                      <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                        Postal code
                       </label>
                       <input
                         type="text"
@@ -1561,11 +1525,11 @@ export default function ProfileClient() {
                         value={editData.address.postalCode}
                         onChange={handleEditChange}
                         placeholder="Postal code"
-                        className="w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm border-gray-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                        className="w-full h-10 px-3.5 border border-[#111827]/[0.14] font-mono text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
                         Country
                       </label>
                       <input
@@ -1573,38 +1537,39 @@ export default function ProfileClient() {
                         name="address.country"
                         value={editData.address.country}
                         onChange={handleEditChange}
-                        className="w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm border-gray-300 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                        className="w-full h-10 px-3.5 border border-[#111827]/[0.14] text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 outline-none"
                       />
                     </div>
                   </div>
                 ) : (
-                  <p className="text-gray-700 text-sm sm:text-base py-2">
+                  <p className="text-[#4b5565] text-[14px] py-1">
                     {formatAddress(user.address)}
                   </p>
                 )}
               </div>
 
-              <div className="bg-white rounded-lg sm:rounded-xl shadow-sm p-4 sm:p-6 lg:p-8">
-                <div className="flex items-center justify-between mb-4 sm:mb-6">
-                  <h2 className="text-base sm:text-lg font-semibold text-gray-800 flex items-center gap-2">
-                    <Truck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" />
-                    Delivery Address
+              {/* Delivery Address */}
+              <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-5 sm:p-6">
+                <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
+                  <h2 className="text-[16px] font-medium text-[#111827] flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+                    Delivery address
                   </h2>
                   {isEditing && (
                     <button
                       type="button"
                       onClick={copyAddressToDelivery}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                      className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#047857] bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08] rounded-[6px] transition-colors cursor-pointer"
                     >
                       {copiedToDelivery ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          Copied!
+                          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Copied
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" />
-                          Copy Home Address
+                          <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Copy home address
                         </>
                       )}
                     </button>
@@ -1613,50 +1578,45 @@ export default function ProfileClient() {
 
                 {isEditing ? (
                   <div className="space-y-4">
-                    <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl border">
+                    <label className="flex items-center gap-2.5 p-3 bg-[#f5f7fa] rounded-[8px] border border-[#111827]/[0.08] cursor-pointer">
                       <input
                         type="checkbox"
-                        id="useHomeAsDelivery"
                         checked={useHomeAsDelivery}
                         onChange={toggleUseHomeAsDelivery}
-                        className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
+                        className="w-4 h-4 accent-[#047857] rounded-[4px]"
                       />
-                      <label
-                        htmlFor="useHomeAsDelivery"
-                        className="text-xs sm:text-sm text-gray-700 font-medium cursor-pointer"
-                      >
-                        Use Home Address as Delivery Address
-                      </label>
-                    </div>
+                      <span className="text-[13px] text-[#111827] font-medium">
+                        Use home address as delivery address
+                      </span>
+                    </label>
 
                     {!useHomeAsDelivery && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                         <div className="sm:col-span-2">
-                          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                            Street Address{" "}
-                            <span className="text-red-500">*</span>
+                          <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                            Street address <span className="text-[#dc2626]">*</span>
                           </label>
                           <input
                             type="text"
                             name="street"
                             value={editData.deliveryAddress.street}
                             onChange={handleDeliveryChange}
-                            placeholder="House/Holding no, Road no, Area"
-                            className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
+                            placeholder="House/holding no, road no, area"
+                            className={`w-full h-10 px-3.5 border text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white outline-none focus:ring-2 focus:ring-[#047857]/20 ${
                               errors["delivery.street"]
-                                ? "border-red-500"
-                                : "border-gray-300"
+                                ? "border-[#dc2626]"
+                                : "border-[#111827]/[0.14] focus:border-[#047857]"
                             }`}
                           />
                           {errors["delivery.street"] && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-[#dc2626] text-[12px] mt-1">
                               {errors["delivery.street"]}
                             </p>
                           )}
                         </div>
                         <div>
-                          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                            City/Upazila <span className="text-red-500">*</span>
+                          <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                            City / Upazila <span className="text-[#dc2626]">*</span>
                           </label>
                           <input
                             type="text"
@@ -1664,22 +1624,21 @@ export default function ProfileClient() {
                             value={editData.deliveryAddress.city}
                             onChange={handleDeliveryChange}
                             placeholder="City"
-                            className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
+                            className={`w-full h-10 px-3.5 border text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white outline-none focus:ring-2 focus:ring-[#047857]/20 ${
                               errors["delivery.city"]
-                                ? "border-red-500"
-                                : "border-gray-300"
+                                ? "border-[#dc2626]"
+                                : "border-[#111827]/[0.14] focus:border-[#047857]"
                             }`}
                           />
                           {errors["delivery.city"] && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-[#dc2626] text-[12px] mt-1">
                               {errors["delivery.city"]}
                             </p>
                           )}
                         </div>
                         <div>
-                          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                            State/District{" "}
-                            <span className="text-red-500">*</span>
+                          <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                            State / District <span className="text-[#dc2626]">*</span>
                           </label>
                           <input
                             type="text"
@@ -1687,21 +1646,21 @@ export default function ProfileClient() {
                             value={editData.deliveryAddress.state}
                             onChange={handleDeliveryChange}
                             placeholder="District"
-                            className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
+                            className={`w-full h-10 px-3.5 border text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white outline-none focus:ring-2 focus:ring-[#047857]/20 ${
                               errors["delivery.state"]
-                                ? "border-red-500"
-                                : "border-gray-300"
+                                ? "border-[#dc2626]"
+                                : "border-[#111827]/[0.14] focus:border-[#047857]"
                             }`}
                           />
                           {errors["delivery.state"] && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-[#dc2626] text-[12px] mt-1">
                               {errors["delivery.state"]}
                             </p>
                           )}
                         </div>
                         <div>
-                          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                            Postal Code <span className="text-red-500">*</span>
+                          <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                            Postal code <span className="text-[#dc2626]">*</span>
                           </label>
                           <input
                             type="text"
@@ -1709,35 +1668,35 @@ export default function ProfileClient() {
                             value={editData.deliveryAddress.postalCode}
                             onChange={handleDeliveryChange}
                             placeholder="Postal code"
-                            className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
+                            className={`w-full h-10 px-3.5 border font-mono text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white outline-none focus:ring-2 focus:ring-[#047857]/20 ${
                               errors["delivery.postalCode"]
-                                ? "border-red-500"
-                                : "border-gray-300"
+                                ? "border-[#dc2626]"
+                                : "border-[#111827]/[0.14] focus:border-[#047857]"
                             }`}
                           />
                           {errors["delivery.postalCode"] && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-[#dc2626] text-[12px] mt-1">
                               {errors["delivery.postalCode"]}
                             </p>
                           )}
                         </div>
                         <div>
-                          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                            Country <span className="text-red-500">*</span>
+                          <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                            Country <span className="text-[#dc2626]">*</span>
                           </label>
                           <input
                             type="text"
                             name="country"
                             value={editData.deliveryAddress.country}
                             onChange={handleDeliveryChange}
-                            className={`w-full px-3 sm:px-4 py-2 border text-xs sm:text-sm rounded-lg sm:rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${
+                            className={`w-full h-10 px-3.5 border text-[14px] rounded-[8px] bg-[#f5f7fa] focus:bg-white outline-none focus:ring-2 focus:ring-[#047857]/20 ${
                               errors["delivery.country"]
-                                ? "border-red-500"
-                                : "border-gray-300"
+                                ? "border-[#dc2626]"
+                                : "border-[#111827]/[0.14] focus:border-[#047857]"
                             }`}
                           />
                           {errors["delivery.country"] && (
-                            <p className="text-red-500 text-xs mt-1">
+                            <p className="text-[#dc2626] text-[12px] mt-1">
                               {errors["delivery.country"]}
                             </p>
                           )}
@@ -1746,18 +1705,18 @@ export default function ProfileClient() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-gray-700 text-sm sm:text-base py-2">
+                  <p className="text-[#4b5565] text-[14px] py-1">
                     {formatAddress(user.deliveryAddress)}
                   </p>
                 )}
 
                 {isEditing && (
-                  <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-100 mt-4">
+                  <div className="flex items-center justify-end gap-3 pt-5 border-t border-[#111827]/[0.08] mt-5">
                     <button
                       type="button"
                       onClick={cancelEdit}
                       disabled={saving}
-                      className="px-5 py-2.5 border border-gray-300 text-gray-700 text-xs sm:text-sm font-medium rounded-xl hover:bg-gray-50 transition"
+                      className="h-10 px-4 border border-[#111827]/[0.14] text-[#111827] text-[14px] font-medium rounded-[8px] hover:bg-[#f5f7fa] transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -1765,10 +1724,10 @@ export default function ProfileClient() {
                       type="button"
                       onClick={saveAll}
                       disabled={saving}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 bg-emerald-600 text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-emerald-700 transition shadow-sm disabled:opacity-50"
+                      className="h-10 inline-flex items-center gap-2 px-5 bg-[#047857] hover:bg-[#065f46] text-white text-[14px] font-medium rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      <Save className="w-4 h-4" />
-                      {saving ? "Saving Changes..." : "Save Changes"}
+                      <Save className="w-4 h-4" strokeWidth={1.5} />
+                      {saving ? "Saving..." : "Save changes"}
                     </button>
                   </div>
                 )}
@@ -1776,20 +1735,22 @@ export default function ProfileClient() {
             </div>
           )}
 
-          {(activeTab === "orders" || activeTab === "payment_history" || activeTab === "payments") && (
+          {(activeTab === "orders" ||
+            activeTab === "payment_history" ||
+            activeTab === "payments") && (
             <OrdersSection
               navigate={(url) => router.push(url)}
-              initialView={activeTab === "payment_history" || activeTab === "payments" ? "payments" : "orders"}
+              initialView={
+                activeTab === "payment_history" || activeTab === "payments"
+                  ? "payments"
+                  : "orders"
+              }
             />
           )}
 
-          {activeTab === "loyalty" && (
-            <LoyaltySection />
-          )}
+          {activeTab === "loyalty" && <LoyaltySection />}
 
-          {activeTab === "notifications" && (
-            <NotificationsSection />
-          )}
+          {activeTab === "notifications" && <NotificationsSection />}
 
           {activeTab === "prescriptions" && (
             <PrescriptionsSection userId={user?._id || user?.id} />
@@ -1856,36 +1817,40 @@ function PrescriptionsSection({ userId }) {
   };
 
   return (
-    <div className="bg-white rounded-lg sm:rounded-xl shadow-sm p-4 sm:p-6 lg:p-8">
+    <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-5 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-base sm:text-lg font-semibold text-gray-800 flex items-center gap-2">
-            <FileText className="w-5 h-5 text-emerald-600" />
-            My Uploaded Prescriptions
+          <h2 className="text-[18px] font-medium text-[#111827] flex items-center gap-2">
+            <FileText className="w-4 h-4 text-[#047857]" strokeWidth={1.5} />
+            My uploaded prescriptions
           </h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            View or manage prescriptions you have uploaded for pharmacist review.
+          <p className="text-[13px] text-[#4b5565] mt-0.5">
+            View or manage prescriptions uploaded for pharmacist review.
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setShowUploadModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition self-start sm:self-auto"
+          className="h-9 px-4 inline-flex items-center gap-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[13px] font-medium transition-colors self-start sm:self-auto cursor-pointer"
         >
-          <Upload className="w-4 h-4" />
-          Upload Prescription
+          <Upload className="w-4 h-4" strokeWidth={1.5} />
+          Upload prescription
         </button>
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="h-28 rounded-[12px] bg-[#f5f7fa]" />
+          <div className="h-28 rounded-[12px] bg-[#f5f7fa]" />
         </div>
       ) : prescriptions.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
-          <FileText className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-600 font-medium">No prescriptions uploaded yet</p>
-          <p className="text-xs text-gray-400 mt-1">
-            Upload a prescription to order prescription-only medicines easily.
+        <div className="text-center py-10 border border-dashed border-[#111827]/[0.14] rounded-[12px] bg-[#f5f7fa]">
+          <FileText className="w-8 h-8 text-[#6b7487] mx-auto mb-2" strokeWidth={1.5} />
+          <p className="text-[#111827] text-[14px] font-medium">
+            No prescriptions uploaded yet
+          </p>
+          <p className="text-[12px] text-[#6b7487] mt-1">
+            Upload a prescription to order prescription-only medicines.
           </p>
         </div>
       ) : (
@@ -1893,22 +1858,22 @@ function PrescriptionsSection({ userId }) {
           {prescriptions.map((p) => {
             const fileUrl = getFileUrl(p.prescriptionUrl);
             const isPdf = fileUrl.toLowerCase().endsWith(".pdf");
-            const statusColor =
+            const dotColor =
               p.status === "approved" || p.status === "verified"
-                ? "bg-emerald-100 text-emerald-700"
+                ? "bg-[#16a34a]"
                 : p.status === "rejected"
-                ? "bg-red-100 text-red-700"
-                : "bg-amber-100 text-amber-700";
+                ? "bg-[#dc2626]"
+                : "bg-[#d97706]";
 
             return (
               <div
                 key={p._id}
-                className="border border-gray-200 rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-emerald-200 transition"
+                className="border border-[#111827]/[0.08] rounded-[12px] p-4 flex flex-col justify-between gap-3 bg-white"
               >
                 <div className="flex gap-3">
-                  <div className="w-16 h-16 rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-[8px] bg-[#f5f7fa] border border-[#111827]/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                     {isPdf ? (
-                      <FileText className="w-7 h-7 text-red-500" />
+                      <FileText className="w-6 h-6 text-[#dc2626]" strokeWidth={1.5} />
                     ) : fileUrl ? (
                       <img
                         src={fileUrl}
@@ -1916,42 +1881,44 @@ function PrescriptionsSection({ userId }) {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <FileText className="w-7 h-7 text-gray-400" />
+                      <FileText className="w-6 h-6 text-[#6b7487]" strokeWidth={1.5} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${statusColor}`}>
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-medium capitalize text-[#111827]">
+                        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
                         {p.status || "pending"}
                       </span>
-                      <span className="text-[11px] text-gray-400">
+                      <span className="font-mono text-[11px] text-[#6b7487] tabular-nums">
                         {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : ""}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-800 font-medium mt-1.5 line-clamp-2">
+                    <p className="text-[13px] text-[#4b5565] mt-1.5 line-clamp-2">
                       {p.notes || "No notes provided"}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-[#111827]/[0.08]">
                   {fileUrl && (
                     <a
                       href={fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                      className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#111827] bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08] rounded-[6px] transition-colors"
                     >
-                      <Eye className="w-3.5 h-3.5" />
-                      View File
+                      <Eye className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
+                      View file
                     </a>
                   )}
                   <button
+                    type="button"
                     onClick={() => handleDelete(p._id)}
                     disabled={deletingId === p._id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition disabled:opacity-50"
+                    className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#dc2626] bg-[#fef2f2] hover:bg-[#fee2e2] rounded-[6px] transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     {deletingId === p._id ? "Deleting..." : "Delete"}
                   </button>
                 </div>
@@ -1961,16 +1928,14 @@ function PrescriptionsSection({ userId }) {
         </div>
       )}
 
-      {showUploadModal && (
-        <UploadPrescriptionModal
-          isOpen={showUploadModal}
-          onClose={() => setShowUploadModal(false)}
-          onSuccess={() => {
-            setShowUploadModal(false);
-            fetchPrescriptions();
-          }}
-        />
-      )}
+      <UploadPrescriptionModal
+        open={showUploadModal}
+        onClose={() => setShowUploadModal(false)}
+        onSuccess={() => {
+          setShowUploadModal(false);
+          fetchPrescriptions();
+        }}
+      />
     </div>
   );
 }

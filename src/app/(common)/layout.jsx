@@ -40,7 +40,7 @@ export default function CommonLayout({ children }) {
   return (
     <AuthProvider>
       <CartProvider>
-        <div className="flex flex-col min-h-screen">
+        <div className="flex flex-col min-h-screen overflow-x-clip">
           <Toaster position="top-right" reverseOrder={false} />
           <ScrollToTop />
           <Navbar />

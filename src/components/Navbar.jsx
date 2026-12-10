@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   LogOut,
   Store,
+  FileUp,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,8 +27,14 @@ export default function Navbar() {
   const router = useRouter();
   const { cart } = useCart();
   const { isAuthenticated, logout, user, isRetailer } = useAuth();
-  const hasRetailerAccess = isRetailer || user?.role === "retailer" || user?.sellerType === "retailer" || user?.sellerType === "store_owner";
+  const hasRetailerAccess =
+    isRetailer ||
+    user?.role === "retailer" ||
+    user?.sellerType === "retailer" ||
+    user?.sellerType === "store_owner";
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [drawerVisible, setDrawerVisible] = useState(false);
 
   const [expandedCategory, setExpandedCategory] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -40,6 +47,8 @@ export default function Navbar() {
   const [searchInput, setSearchInput] = useState("");
   const categoriesRef = useRef(null);
   const searchTimeoutRef = useRef(null);
+  const desktopSearchRef = useRef(null);
+  const mobileSearchRef = useRef(null);
 
   const defaultAvatar = "https://i.pravatar.cc/40?img=68";
   const rawPhoto = user?.photoURL || user?.avatar || user?.picture;
@@ -58,7 +67,7 @@ export default function Navbar() {
 
   const scrollCategories = (direction) => {
     if (categoriesRef.current) {
-      const scrollAmount = 200;
+      const scrollAmount = 220;
       categoriesRef.current.scrollBy({
         left: direction === "left" ? -scrollAmount : scrollAmount,
         behavior: "smooth",
@@ -76,7 +85,7 @@ export default function Navbar() {
         toast.error(res?.data?.message || "Failed to load categories");
         setCategories([]);
       }
-    } catch (err) {
+    } catch {
       toast.error("Error fetching categories");
     } finally {
       setLoadingCats(false);
@@ -89,7 +98,7 @@ export default function Navbar() {
     setLoadingSubs(true);
     try {
       const res = await axiosClient.get(
-        `/subcategory/by-category/${categoryId}`,
+        `/subcategory/by-category/${categoryId}`
       );
       if (res.data.success) {
         const subs = res.data.subCategories || res.data.subcategories || [];
@@ -98,7 +107,7 @@ export default function Navbar() {
           [categoryId]: subs,
         }));
       }
-    } catch (err) {
+    } catch {
       // Silent catch
     } finally {
       setLoadingSubs(false);
@@ -115,13 +124,52 @@ export default function Navbar() {
       if (el) {
         document.documentElement.style.setProperty(
           "--navbar-height",
-          `${el.offsetHeight}px`,
+          `${el.offsetHeight}px`
         );
       }
     };
     setNavbarHeight();
     window.addEventListener("resize", setNavbarHeight);
     return () => window.removeEventListener("resize", setNavbarHeight);
+  }, []);
+
+  useEffect(() => {
+    if (mobileMenu) {
+      setDrawerMounted(true);
+      const raf = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setDrawerVisible(true));
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+
+    setDrawerVisible(false);
+    const timer = setTimeout(() => setDrawerMounted(false), 280);
+    return () => clearTimeout(timer);
+  }, [mobileMenu]);
+
+  useEffect(() => {
+    if (!mobileMenu) return;
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setMobileMenu(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [mobileMenu]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const isDesktop = window.innerWidth >= 768;
+        const target = isDesktop ? desktopSearchRef.current : mobileSearchRef.current;
+        if (target) {
+          target.focus();
+          target.select();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const handleSearch = (e) => {
@@ -154,7 +202,7 @@ export default function Navbar() {
     }, 500);
   };
 
-  const onUploadSuccess = (prescription) => {
+  const onUploadSuccess = () => {
     // Prescription uploaded successfully
   };
 
@@ -176,253 +224,301 @@ export default function Navbar() {
   return (
     <nav
       id="site-navbar"
-      className="fixed top-0 left-0 right-0 z-50 bg-white shadow-md"
+      className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#111827]/[0.12] shadow-[0_1px_3px_rgba(17,24,39,0.05)]"
     >
-      <div className="hidden md:block border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center gap-6">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="text-2xl font-extrabold text-emerald-600 hover:opacity-90"
-            >
-              MediSynthia
-            </Link>
-            <span className="text-sm text-gray-500 hidden lg:inline">
-              Trusted pharmacy & health store
-            </span>
-          </div>
-
-          <div className="flex-1">
-            <form
-              onSubmit={handleSearch}
-              className="flex items-center max-w-3xl mx-auto"
-            >
-              <input
-                name="search"
-                type="search"
-                value={searchInput}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search medicines, symptoms or brands..."
-                className="w-full px-4 py-2 border border-gray-200 rounded-l-full focus:ring-2 focus:ring-emerald-300 outline-none shadow-sm"
-              />
-              <button
-                type="submit"
-                className="ml-2 px-4 py-2 rounded-r-full bg-emerald-600 hover:bg-emerald-700 text-white transition"
+      {/* Desktop Navbar */}
+      <div className="hidden md:block">
+        <div className="border-b border-[#111827]/[0.08]">
+          <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 h-16 flex items-center justify-between gap-4 lg:gap-6">
+            {/* Brand */}
+            <div className="flex items-baseline gap-3 shrink-0">
+              <Link
+                href="/"
+                className="text-[22px] leading-none font-semibold tracking-[-0.02em] text-[#047857] hover:opacity-90 transition-opacity duration-150"
               >
-                <Search className="w-4 h-4" />
+                MediSynthia
+              </Link>
+              <span className="text-[12px] text-[#4b5565] hidden xl:inline">
+                Trusted pharmacy and health store
+              </span>
+            </div>
+
+            {/* Unified Search Input with Ctrl+K */}
+            <div className="flex-1 max-w-2xl">
+              <form
+                onSubmit={handleSearch}
+                className="flex items-center h-10 bg-[#f5f7fa] border border-[#111827]/[0.14] focus-within:border-[#047857] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#047857]/15 rounded-[8px] overflow-hidden transition-[border-color,background-color] duration-150"
+              >
+                <Search
+                  className="w-4 h-4 text-[#4b5565] ml-3 shrink-0"
+                  strokeWidth={1.5}
+                />
+                <input
+                  ref={desktopSearchRef}
+                  name="search"
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search medicines, generics, or brands"
+                  className="w-full h-full px-2.5 text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-transparent outline-none"
+                />
+                <kbd className="hidden lg:inline-flex items-center gap-0.5 mr-2 px-1.5 py-0.5 font-mono text-[11px] leading-4 text-[#4b5565] bg-white border border-[#111827]/[0.14] rounded-[4px] shrink-0 select-none">
+                  Ctrl K
+                </kbd>
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="h-full px-4 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border-l border-[#111827]/[0.12] text-[13px] font-medium transition-colors duration-150 cursor-pointer shrink-0"
+                >
+                  Search
+                </button>
+              </form>
+            </div>
+
+            {/* Right Controls */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowUploadModal(true)}
+                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                <FileUp className="w-4 h-4" strokeWidth={1.5} />
+                <span>Upload prescription</span>
               </button>
-            </form>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowUploadModal(true)}
-              className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition text-sm font-medium"
-            >
-              Upload Prescription
-            </button>
+              {isAuthenticated && hasRetailerAccess && (
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium transition-colors duration-150 whitespace-nowrap"
+                  title="Retailer dashboard"
+                >
+                  <Store className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+                  <span>Dashboard</span>
+                </Link>
+              )}
 
-            <Link
-              href="/cart"
-              className="relative p-2 rounded-md hover:bg-gray-100"
-              title="Cart"
-            >
-              <ShoppingCart className="w-6 h-6 text-gray-700" />
-              {cart.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
+              <Link
+                href="/cart"
+                className="relative h-9 px-3 inline-flex items-center gap-2 rounded-[8px] bg-[#eceff4] hover:bg-[#e2e7ef] border border-[#111827]/[0.18] text-[#111827] text-[13px] font-medium transition-colors duration-150 shrink-0"
+                title="Cart"
+                aria-label="Cart"
+              >
+                <ShoppingCart className="w-[18px] h-[18px] text-[#047857]" strokeWidth={1.75} />
+                <span>Cart</span>
+                <span
+                  className={`font-mono text-[11px] font-medium tabular-nums min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full ${
+                    cart.length > 0
+                      ? "bg-[#047857] text-white"
+                      : "bg-white text-[#4b5565] border border-[#111827]/[0.12]"
+                  }`}
+                >
                   {cart.length}
                 </span>
+              </Link>
+
+              {isAuthenticated && (
+                <div className="flex items-center">
+                  <NotificationPanel />
+                </div>
               )}
-            </Link>
 
-            {isAuthenticated && (
-              <div className="hidden md:flex items-center">
-                <NotificationPanel />
-              </div>
-            )}
-
-            {isAuthenticated && hasRetailerAccess && (
-              <Link
-                href="/dashboard"
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition"
-                title="Retailer Dashboard"
-              >
-                <Store className="w-4 h-4" />
-                <span>Dashboard</span>
-              </Link>
-            )}
-
-            {isAuthenticated ? (
-              <div className="flex items-center gap-2.5">
-                <Link href="/profile" title="My Profile">
-                  <img
-                    src={profileAvatar}
-                    alt="profile"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = defaultAvatar;
-                    }}
-                    className="w-9 h-9 rounded-full border-2 border-emerald-600 object-cover cursor-pointer hover:opacity-90 transition"
-                  />
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 text-xs sm:text-sm font-medium transition"
-                  title="Logout"
+              {isAuthenticated ? (
+                <div className="flex items-center gap-2 pl-0.5">
+                  <Link
+                    href="/profile"
+                    title="My profile"
+                    className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
+                  >
+                    <img
+                      src={profileAvatar}
+                      alt="Profile"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = defaultAvatar;
+                      }}
+                      className="w-9 h-9 rounded-full border border-[#047857]/50 object-cover hover:opacity-90 transition-opacity duration-150"
+                    />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] hover:border-[#dc2626]/40 text-[#111827] hover:text-[#dc2626] hover:bg-[#fef2f2] text-[13px] font-medium transition-colors duration-150 cursor-pointer"
+                    title="Logout"
+                  >
+                    <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="h-9 px-4 inline-flex items-center justify-center rounded-[8px] bg-[#111827] hover:bg-[#1f2937] text-white text-[13px] font-medium transition-colors duration-150"
                 >
-                  <LogOut className="w-4 h-4" />
-                  <span>Logout</span>
-                </button>
-              </div>
-            ) : (
-
-              <Link
-                href="/login"
-                className="px-5 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition text-base font-medium"
-              >
-                Login
-              </Link>
-            )}
+                  Login
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="relative bg-emerald-50">
-          <button
-            onClick={() => scrollCategories("left")}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white shadow-lg rounded-full p-1 hover:bg-gray-100 hover:shadow-xl transition-all hidden md:block"
-            style={{ marginLeft: "0.5rem" }}
-          >
-            <ChevronLeft className="w-5 h-5 text-emerald-600" />
-          </button>
+        {/* Category Navigation Strip */}
+        <div className="relative bg-[#f5f7fa]">
+          <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 relative flex items-center">
+            <button
+              type="button"
+              onClick={() => scrollCategories("left")}
+              aria-label="Scroll categories left"
+              className="w-7 h-7 shrink-0 bg-white hover:bg-[#eceff4] text-[#111827] border border-[#111827]/[0.14] rounded-[6px] inline-flex items-center justify-center transition-colors duration-150 cursor-pointer mr-2"
+            >
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+            </button>
 
-          <button
-            onClick={() => scrollCategories("right")}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white shadow-lg rounded-full p-1 hover:bg-gray-100 hover:shadow-xl transition-all hidden md:block"
-            style={{ marginRight: "0.5rem" }}
-          >
-            <ChevronRight className="w-5 h-5 text-emerald-600" />
-          </button>
-
-          <div
-            ref={categoriesRef}
-            className="overflow-x-auto scrollbar-hide mx-10"
-          >
-            <div className="flex items-center gap-3 py-3 min-w-max px-4">
-              {loadingCats ? (
-                <span className="text-gray-500 text-sm">
-                  Loading categories...
-                </span>
-              ) : categories.length === 0 ? (
-                <span className="text-gray-500 text-sm">No categories</span>
-              ) : (
-                categories.map((cat) => (
-                  <div
-                    key={cat._id}
-                    className="relative flex-shrink-0"
-                    onMouseEnter={(e) => handleMouseEnter(cat._id, e)}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <Link
-                      href={`/category/${encodeURIComponent(cat.name)}`}
-                      className="flex items-center gap-1 px-3 py-2 rounded-md text-gray-700 hover:bg-emerald-100 transition text-sm font-medium whitespace-nowrap"
+            <div
+              ref={categoriesRef}
+              className="overflow-x-auto scrollbar-hide flex-1"
+            >
+              <div className="flex items-center gap-1.5 py-2 min-w-max">
+                {loadingCats ? (
+                  <span className="text-[#4b5565] text-[13px] py-1 px-2">
+                    Loading categories...
+                  </span>
+                ) : categories.length === 0 ? (
+                  <span className="text-[#4b5565] text-[13px] py-1 px-2">
+                    No categories
+                  </span>
+                ) : (
+                  categories.map((cat) => (
+                    <div
+                      key={cat._id}
+                      className="relative shrink-0"
+                      onMouseEnter={(e) => handleMouseEnter(cat._id, e)}
+                      onMouseLeave={handleMouseLeave}
                     >
-                      <span>{cat.name}</span>
-                      <ChevronDown
-                        className={`w-3 h-3 transition-all duration-200 ${
-                          (subcategories[cat._id] &&
-                            subcategories[cat._id].length > 0) ||
-                          loadingSubs
-                            ? "opacity-100 visible text-gray-500"
-                            : "opacity-0 invisible"
-                        }`}
-                      />
-                    </Link>
-                  </div>
-                ))
-              )}
+                      <Link
+                        href={`/category/${encodeURIComponent(cat.name)}`}
+                        className="h-8 px-3 rounded-[6px] text-[#111827] hover:text-[#047857] hover:bg-white border border-transparent hover:border-[#111827]/[0.08] inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-150"
+                      >
+                        <span>{cat.name}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-opacity duration-150 ${
+                            (subcategories[cat._id] &&
+                              subcategories[cat._id].length > 0) ||
+                            loadingSubs
+                              ? "opacity-80 text-[#4b5565]"
+                              : "opacity-0"
+                          }`}
+                          strokeWidth={1.5}
+                        />
+                      </Link>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => scrollCategories("right")}
+              aria-label="Scroll categories right"
+              className="w-7 h-7 shrink-0 bg-white hover:bg-[#eceff4] text-[#111827] border border-[#111827]/[0.14] rounded-[6px] inline-flex items-center justify-center transition-colors duration-150 cursor-pointer ml-2"
+            >
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
           </div>
 
           {activeDropdown &&
             subcategories[activeDropdown] &&
             subcategories[activeDropdown].length > 0 && (
               <div
-                className="fixed bg-white border rounded-lg shadow-xl z-50"
+                className="fixed bg-white border border-[#111827]/[0.08] rounded-[12px] shadow-[0_8px_24px_rgba(17,24,39,0.08)] z-50 py-1.5"
                 style={{
                   top: dropdownPosition.top,
                   left: dropdownPosition.left,
-                  minWidth: "200px",
+                  minWidth: "210px",
                 }}
                 onMouseEnter={() => setActiveDropdown(activeDropdown)}
                 onMouseLeave={handleMouseLeave}
               >
-                <div className="py-2">
-                  {subcategories[activeDropdown].map((sub) => {
-                    const cat = categories.find(
-                      (c) => c._id === activeDropdown,
-                    );
-                    return (
-                      <Link
-                        key={sub._id}
-                        href={`/category/${encodeURIComponent(
-                          cat?.name || "",
-                        )}/${encodeURIComponent(sub.name)}`}
-                        className="block px-4 py-2 text-sm text-gray-600 hover:bg-emerald-50 hover:text-emerald-700"
-                        onClick={() => {
-                          setActiveDropdown(null);
-                          setMobileMenu(false);
-                        }}
-                      >
-                        {sub.name}
-                      </Link>
-                    );
-                  })}
-                </div>
+                {subcategories[activeDropdown].map((sub) => {
+                  const cat = categories.find((c) => c._id === activeDropdown);
+                  return (
+                    <Link
+                      key={sub._id}
+                      href={`/category/${encodeURIComponent(
+                        cat?.name || ""
+                      )}/${encodeURIComponent(sub.name)}`}
+                      className="block px-3.5 py-2 text-[13px] text-[#4b5565] hover:bg-[#f5f7fa] hover:text-[#047857] transition-colors duration-150"
+                      onClick={() => {
+                        setActiveDropdown(null);
+                        setMobileMenu(false);
+                      }}
+                    >
+                      {sub.name}
+                    </Link>
+                  );
+                })}
               </div>
             )}
         </div>
       </div>
 
-      <div className="md:hidden border-b border-gray-200">
-        <div className="flex items-center justify-between px-4 py-3">
-          <button onClick={() => setMobileMenu(true)}>
-            <Menu className="w-6 h-6 text-gray-700" />
+      {/* Mobile Navbar */}
+      <div className="md:hidden">
+        <div className="flex items-center justify-between px-3 h-14">
+          <button
+            type="button"
+            onClick={() => setMobileMenu(true)}
+            aria-label="Open menu"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#f5f7fa] text-[#111827] transition-colors duration-150"
+          >
+            <Menu className="w-5 h-5" strokeWidth={1.5} />
           </button>
 
-          <Link href="/" className="text-lg font-bold text-emerald-600">
+          <Link
+            href="/"
+            className="text-[18px] leading-none font-semibold tracking-[-0.02em] text-[#047857]"
+          >
             MediSynthia
           </Link>
 
-          <div className="flex items-center gap-2">
-            <Link href="/cart" className="relative p-1">
-              <ShoppingCart className="w-6 h-6 text-gray-700" />
-              {cart.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center rounded-full">
-                  {cart.length}
-                </span>
-              )}
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/cart"
+              aria-label="Cart"
+              className="relative h-8 px-2 inline-flex items-center gap-1.5 rounded-[8px] bg-[#eceff4] border border-[#111827]/[0.16] text-[#111827]"
+            >
+              <ShoppingCart className="w-[17px] h-[17px] text-[#047857]" strokeWidth={1.75} />
+              <span
+                className={`font-mono text-[11px] font-medium tabular-nums min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full ${
+                  cart.length > 0
+                    ? "bg-[#047857] text-white"
+                    : "bg-white text-[#4b5565] border border-[#111827]/[0.12]"
+                }`}
+              >
+                {cart.length}
+              </span>
             </Link>
 
             {isAuthenticated && <NotificationPanel />}
 
             {isAuthenticated ? (
-              <Link href="/profile">
+              <Link href="/profile" aria-label="My profile">
                 <img
                   src={profileAvatar}
-                  alt="profile"
+                  alt="Profile"
                   referrerPolicy="no-referrer"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = defaultAvatar;
                   }}
-                  className="w-8 h-8 rounded-full border-2 border-emerald-600 object-cover"
+                  className="w-8 h-8 rounded-full border border-[#111827]/[0.15] object-cover"
                 />
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="px-3 py-1 rounded-md bg-emerald-600 text-white text-center hover:bg-emerald-700 transition text-sm font-medium"
+                className="h-8 px-3 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white inline-flex items-center justify-center text-[13px] font-medium transition-colors duration-150"
               >
                 Login
               </Link>
@@ -430,66 +526,100 @@ export default function Navbar() {
           </div>
         </div>
 
-        <div className="px-4 pb-3">
-          <form onSubmit={handleSearch} className="flex">
+        <div className="px-3 pb-3">
+          <form
+            onSubmit={handleSearch}
+            className="flex items-center h-9 bg-[#f5f7fa] border border-[#111827]/[0.14] focus-within:border-[#047857] focus-within:bg-white rounded-[8px] overflow-hidden transition-colors duration-150"
+          >
+            <Search
+              className="w-4 h-4 text-[#4b5565] ml-3 shrink-0"
+              strokeWidth={1.5}
+            />
             <input
+              ref={mobileSearchRef}
               name="search"
               type="search"
               value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search medicines..."
-              className="w-full px-4 py-2 border border-gray-200 rounded-l-full focus:ring-2 focus:ring-emerald-300 outline-none"
+              placeholder="Search medicines"
+              className="w-full h-full px-2.5 text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-transparent outline-none"
             />
             <button
               type="submit"
-              className="ml-2 px-4 py-2 rounded-r-full bg-emerald-600 text-white"
+              aria-label="Search"
+              className="h-full px-3 bg-[#eceff4] text-[#111827] border-l border-[#111827]/[0.12] text-[13px] font-medium shrink-0"
             >
-              <Search className="w-4 h-4" />
+              Go
             </button>
           </form>
         </div>
       </div>
 
-      {mobileMenu && (
-        <>
+      {/* Mobile Drawer */}
+      {drawerMounted && (
+        <div className="fixed inset-0 z-50 md:hidden">
           <div
-            className="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm z-40"
+            className={`fixed inset-0 bg-[#111827]/40 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              drawerVisible ? "opacity-100" : "opacity-0"
+            }`}
             onClick={() => setMobileMenu(false)}
+            aria-hidden="true"
           />
-          <aside className="fixed top-0 left-0 w-72 h-full bg-white shadow-lg z-50 p-4 overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-emerald-600">Menu</h2>
-              <button onClick={() => setMobileMenu(false)}>
-                <X className="w-6 h-6 text-gray-700" />
+          <aside
+            className={`fixed top-0 left-0 w-72 max-w-[85vw] h-full bg-white border-r border-[#111827]/[0.08] shadow-[0_8px_24px_rgba(17,24,39,0.12)] z-50 p-4 overflow-y-auto flex flex-col transition-transform duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              drawerVisible ? "translate-x-0" : "-translate-x-full"
+            }`}
+          >
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#111827]/[0.08]">
+              <span className="text-[18px] font-semibold tracking-[-0.02em] text-[#047857]">
+                MediSynthia
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenu(false)}
+                aria-label="Close menu"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] hover:bg-[#f5f7fa] text-[#4b5565]"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
               </button>
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 setShowUploadModal(true);
                 setMobileMenu(false);
               }}
-              className="w-full px-3 py-2 mb-3 rounded-md bg-emerald-600 text-white text-center hover:bg-emerald-700"
+              className="w-full h-10 px-3 mb-4 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150"
             >
-              Upload Prescription
+              <FileUp className="w-4 h-4" strokeWidth={1.5} />
+              Upload prescription
             </button>
 
-            <nav>
+            <p className="text-[12px] font-medium text-[#6b7487] px-2 mb-2">
+              Categories
+            </p>
+
+            <nav className="flex-1 space-y-1">
               {loadingCats ? (
-                <p className="text-gray-500 text-sm">Loading categories...</p>
+                <p className="text-[#6b7487] text-[13px] px-2">
+                  Loading categories...
+                </p>
               ) : categories.length === 0 ? (
-                <p className="text-gray-500 text-sm">No categories available</p>
+                <p className="text-[#6b7487] text-[13px] px-2">
+                  No categories available
+                </p>
               ) : (
                 categories.map((cat) => {
                   const open = expandedCategory === cat._id;
                   const catSubcategories = subcategories[cat._id] || [];
                   return (
-                    <div key={cat._id} className="mb-2">
-                      <div className="w-full flex items-center justify-between px-2 py-2 rounded-md hover:bg-emerald-50">
+                    <div key={cat._id}>
+                      <div className="w-full flex items-center justify-between px-2 h-9 rounded-[8px] hover:bg-[#f5f7fa] transition-colors duration-150">
                         <Link
                           href={`/category/${encodeURIComponent(cat.name)}`}
                           onClick={() => setMobileMenu(false)}
-                          className="text-gray-700 font-medium hover:text-emerald-700 flex-1 text-left"
+                          className="text-[14px] text-[#111827] font-medium hover:text-[#047857] flex-1 text-left truncate"
                         >
                           {cat.name}
                         </Link>
@@ -501,26 +631,29 @@ export default function Navbar() {
                               setExpandedCategory(open ? null : cat._id);
                               if (!open) fetchSubcategories(cat._id);
                             }}
-                            className="p-1 hover:bg-emerald-100 rounded"
+                            className="w-7 h-7 inline-flex items-center justify-center hover:bg-[#eceff4] rounded-[6px]"
                             aria-label="Toggle subcategories"
                           >
                             <ChevronRight
-                              className={`w-5 h-5 text-gray-500 transition-transform ${open ? "rotate-90" : ""}`}
+                              className={`w-4 h-4 text-[#6b7487] transition-transform duration-150 ${
+                                open ? "rotate-90" : ""
+                              }`}
+                              strokeWidth={1.5}
                             />
                           </button>
                         )}
                       </div>
 
                       {open && catSubcategories.length > 0 && (
-                        <div className="mt-2 ml-3 space-y-1">
+                        <div className="mt-1 ml-3 pl-2 border-l border-[#111827]/[0.08] space-y-0.5">
                           {catSubcategories.map((sub) => (
                             <Link
                               key={sub._id}
                               href={`/category/${encodeURIComponent(
-                                cat.name,
+                                cat.name
                               )}/${encodeURIComponent(sub.name)}`}
                               onClick={() => setMobileMenu(false)}
-                              className="block px-2 py-1 text-gray-600 hover:text-emerald-700"
+                              className="block px-2 py-1.5 text-[13px] text-[#4b5565] hover:text-[#047857] rounded-[6px] hover:bg-[#f5f7fa]"
                             >
                               {sub.name}
                             </Link>
@@ -534,59 +667,59 @@ export default function Navbar() {
             </nav>
 
             {isAuthenticated ? (
-              <div className="mt-6 pt-4 border-t border-gray-200 space-y-2">
+              <div className="mt-6 pt-4 border-t border-[#111827]/[0.08] space-y-1.5">
                 {hasRetailerAccess && (
                   <Link
                     href="/dashboard"
                     onClick={() => setMobileMenu(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                    className="flex items-center gap-2.5 px-3 h-9 text-[13px] font-medium text-[#111827] bg-[#eceff4] hover:bg-[#e2e7ef] rounded-[8px] transition-colors duration-150"
                   >
-                    <Store className="w-4 h-4 text-emerald-700" />
-                    <span>Retailer Dashboard</span>
+                    <Store className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
+                    <span>Retailer dashboard</span>
                   </Link>
                 )}
                 <Link
                   href="/profile"
                   onClick={() => setMobileMenu(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-emerald-50 rounded-lg transition"
+                  className="flex items-center gap-2.5 px-3 h-9 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa] rounded-[8px] transition-colors duration-150"
                 >
-
                   <img
                     src={profileAvatar}
-                    alt="profile"
+                    alt="Profile"
                     referrerPolicy="no-referrer"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
                       e.currentTarget.src = defaultAvatar;
                     }}
-                    className="w-6 h-6 rounded-full border border-emerald-600 object-cover"
+                    className="w-5 h-5 rounded-full border border-[#111827]/[0.15] object-cover"
                   />
-                  <span>My Profile</span>
+                  <span>My profile</span>
                 </Link>
                 <button
+                  type="button"
                   onClick={() => {
                     setMobileMenu(false);
                     handleLogout();
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition"
+                  className="w-full flex items-center gap-2.5 px-3 h-9 text-[13px] font-medium text-[#dc2626] hover:bg-[#fef2f2] rounded-[8px] transition-colors duration-150"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-4 h-4" strokeWidth={1.5} />
                   <span>Logout</span>
                 </button>
               </div>
             ) : (
-              <div className="mt-6 pt-4 border-t border-gray-200">
+              <div className="mt-6 pt-4 border-t border-[#111827]/[0.08]">
                 <Link
                   href="/login"
                   onClick={() => setMobileMenu(false)}
-                  className="block w-full py-2 bg-emerald-600 text-white text-center rounded-lg font-medium text-sm hover:bg-emerald-700 transition"
+                  className="w-full h-10 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] inline-flex items-center justify-center rounded-[8px] font-medium text-[14px] transition-colors duration-150"
                 >
                   Login / Register
                 </Link>
               </div>
             )}
           </aside>
-        </>
+        </div>
       )}
 
       <UploadPrescriptionModal

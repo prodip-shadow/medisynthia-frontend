@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import axiosClient from "@/api/axiosClient";
 import ProductCard from "@/components/ProductCard";
 import { toast } from "react-hot-toast";
@@ -11,22 +10,40 @@ import {
   ChevronLeft,
   ArrowUpDown,
   Package,
-  Filter,
-  X,
+  RotateCcw,
 } from "lucide-react";
 import { trackCategoryView } from "@/utils/interestTracker";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 const ITEMS_PER_PAGE = 20;
 
-export default function CategoryDetailsClient({ categorySlug, subcategorySlug }) {
-  const router = useRouter();
+function ProductCardSkeleton() {
+  return (
+    <div className="bg-white border border-[#111827]/[0.08] rounded-[14px] overflow-hidden flex flex-col">
+      <div className="w-full aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]" />
+      <div className="p-4 flex flex-col gap-4">
+        <div className="space-y-2">
+          <div className="h-4 w-4/5 rounded-[4px] bg-[#eceff4]" />
+          <div className="h-3.5 w-3/5 rounded-[4px] bg-[#f5f7fa]" />
+        </div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="h-5 w-20 rounded-[4px] bg-[#eceff4]" />
+            <div className="h-3.5 w-14 rounded-[4px] bg-[#f5f7fa]" />
+          </div>
+          <div className="h-10 w-full rounded-[8px] bg-[#eceff4]" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
+export default function CategoryDetailsClient({ categorySlug, subcategorySlug }) {
   const decodedCategory = useMemo(() => {
     if (!categorySlug) return "";
     try {
       return decodeURIComponent(categorySlug).replace(/-/g, " ");
-    } catch (e) {
+    } catch {
       return categorySlug.replace(/-/g, " ");
     }
   }, [categorySlug]);
@@ -35,17 +52,15 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     if (!subcategorySlug) return "";
     try {
       return decodeURIComponent(subcategorySlug).replace(/-/g, " ");
-    } catch (e) {
+    } catch {
       return subcategorySlug.replace(/-/g, " ");
     }
   }, [subcategorySlug]);
 
-  const [categories, setCategories] = useState([]);
   const [currentCategoryObj, setCurrentCategoryObj] = useState(null);
   const [subcategories, setSubcategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadingSubs, setLoadingSubs] = useState(false);
 
   // Filters & Sorting
   const [sortBy, setSortBy] = useState("default");
@@ -59,7 +74,6 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
         const res = await axiosClient.get("/category");
         if (res.data?.success) {
           const list = res.data.categories || [];
-          setCategories(list);
           const found = list.find(
             (c) =>
               c.name?.toLowerCase().trim() === decodedCategory.toLowerCase().trim() ||
@@ -70,7 +84,7 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
             trackCategoryView({ categoryId: found._id });
           }
         }
-      } catch (err) {
+      } catch {
         // silent
       }
     };
@@ -82,7 +96,6 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     if (!currentCategoryObj?._id) return;
 
     const fetchSubs = async () => {
-      setLoadingSubs(true);
       try {
         const res = await axiosClient.get(
           `/subcategory/by-category/${currentCategoryObj._id}`
@@ -90,10 +103,8 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
         if (res.data?.success) {
           setSubcategories(res.data.subCategories || res.data.subcategories || []);
         }
-      } catch (err) {
+      } catch {
         // silent
-      } finally {
-        setLoadingSubs(false);
       }
     };
 
@@ -106,12 +117,11 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     try {
       const res = await axiosClient.get("/product/getproduct?page=1&limit=1000");
       if (res.data?.success) {
-        const all = res.data.products || [];
-        setProducts(all);
+        setProducts(res.data.products || []);
       } else {
         setProducts([]);
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to load products");
     } finally {
       setLoading(false);
@@ -125,7 +135,6 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
   // 4. Filter products matching current category and optional subcategory
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
-      // Category Match
       const pCatName = p.category?.name || (typeof p.category === "string" ? p.category : "");
       const pCatId = p.category?._id || p.category;
 
@@ -135,14 +144,14 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
 
       if (!catMatches) return false;
 
-      // Subcategory Match (if specified)
       if (decodedSubcategory) {
-        const pSubName = p.subCategory?.name || (typeof p.subCategory === "string" ? p.subCategory : "");
-        const subMatches = pSubName.toLowerCase().trim() === decodedSubcategory.toLowerCase().trim();
+        const pSubName =
+          p.subCategory?.name || (typeof p.subCategory === "string" ? p.subCategory : "");
+        const subMatches =
+          pSubName.toLowerCase().trim() === decodedSubcategory.toLowerCase().trim();
         if (!subMatches) return false;
       }
 
-      // In-stock Filter
       if (inStockOnly && !p.isAvailable) {
         return false;
       }
@@ -179,132 +188,132 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Reset page when category or subcategory changes
   useEffect(() => {
     setPage(1);
   }, [categorySlug, subcategorySlug, sortBy, inStockOnly]);
 
+  const hasActiveControls = inStockOnly || sortBy !== "default";
+  const activeTitle = decodedSubcategory || decodedCategory;
+  const categoryPathSegment = encodeURIComponent(
+    currentCategoryObj?.name || decodedCategory
+  );
+
+  const handleResetControls = () => {
+    setInStockOnly(false);
+    setSortBy("default");
+  };
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] pb-16">
-      {/* Category Banner (matches Homepage Banner proportions, right below Navbar) */}
-      {currentCategoryObj?.bannerUrl && (
-        <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 pt-4">
-          <div className="relative w-full aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-2xl shadow-md border border-gray-100 bg-gray-50">
-            <img
-              src={
-                currentCategoryObj.bannerUrl.startsWith("http")
-                  ? currentCategoryObj.bannerUrl
-                  : `${BACKEND_URL}${currentCategoryObj.bannerUrl.startsWith("/") ? "" : "/"}${currentCategoryObj.bannerUrl}`
-              }
-              alt={decodedSubcategory || decodedCategory}
-              className="w-full h-full object-cover block"
-            />
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
+        {/* Category Banner */}
+        {currentCategoryObj?.bannerUrl && (
+          <div className="mb-6">
+            <div className="relative w-full aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-[16px] border border-[#111827]/[0.08] bg-[#eceff4]">
+              <img
+                src={
+                  currentCategoryObj.bannerUrl.startsWith("http")
+                    ? currentCategoryObj.bannerUrl
+                    : `${BACKEND_URL}${
+                        currentCategoryObj.bannerUrl.startsWith("/") ? "" : "/"
+                      }${currentCategoryObj.bannerUrl}`
+                }
+                alt={activeTitle}
+                className="w-full h-full object-cover block"
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-14 xl:px-20 2xl:px-28 pt-5">
-        {/* Clean Category Header (matching reference layout) */}
-        <div className="mb-5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 capitalize">
-            {decodedSubcategory || decodedCategory}
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Products in {decodedSubcategory || decodedCategory} category
-          </p>
-
-          {/* Filter Chips & Controls Row */}
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 font-medium">
-                <Filter className="w-3.5 h-3.5 text-gray-400" />
-                Filters:
+        {/* Category Header & Controls */}
+        <header className="mb-6 space-y-5">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 text-[13px] leading-5 text-[#6b7487] flex-wrap"
+          >
+            <Link
+              href="/"
+              className="hover:text-[#111827] transition-colors duration-150"
+            >
+              Home
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
+            <Link
+              href="/products"
+              className="hover:text-[#111827] transition-colors duration-150"
+            >
+              All products
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
+            {decodedSubcategory ? (
+              <>
+                <Link
+                  href={`/category/${categoryPathSegment}`}
+                  className="hover:text-[#111827] transition-colors duration-150 capitalize"
+                >
+                  {decodedCategory}
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
+                <span className="text-[#111827] font-medium capitalize">
+                  {decodedSubcategory}
+                </span>
+              </>
+            ) : (
+              <span className="text-[#111827] font-medium capitalize">
+                {decodedCategory}
               </span>
+            )}
+          </nav>
 
-              <button
-                type="button"
-                onClick={() => router.push("/products")}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-medium hover:bg-emerald-200 transition"
-                title="Remove category filter"
-              >
-                <span className="capitalize">Category: {decodedCategory}</span>
-                <X className="w-3.5 h-3.5" />
-              </button>
-
-              {decodedSubcategory && (
-                <button
-                  type="button"
-                  onClick={() => router.push(`/category/${encodeURIComponent(categorySlug)}`)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-medium hover:bg-emerald-200 transition"
-                  title="Remove subcategory filter"
-                >
-                  <span className="capitalize">Subcategory: {decodedSubcategory}</span>
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-
-              <Link
-                href="/products"
-                className="text-xs sm:text-sm font-medium text-red-500 hover:text-red-600 ml-1 transition"
-              >
-                Clear all
-              </Link>
-            </div>
-
-            <div className="flex items-center gap-3 flex-wrap">
-              <label className="flex items-center gap-1.5 cursor-pointer select-none text-xs sm:text-sm text-gray-600">
-                <input
-                  type="checkbox"
-                  checked={inStockOnly}
-                  onChange={(e) => setInStockOnly(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer"
-                />
-                <span>In-Stock Only</span>
-              </label>
-
-              <div className="flex items-center gap-1.5">
-                <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="text-xs sm:text-sm bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-700 cursor-pointer"
-                >
-                  <option value="default">Default</option>
-                  <option value="price-low">Price: Low to High</option>
-                  <option value="price-high">Price: High to Low</option>
-                  <option value="discount">Biggest Discount</option>
-                  <option value="name">Product Name (A-Z)</option>
-                </select>
+          {/* Title Row */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <h1 className="text-[28px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-medium text-[#111827] capitalize">
+                  {activeTitle}
+                </h1>
+                {!loading && (
+                  <span className="font-mono text-[13px] leading-5 text-[#6b7487] tabular-nums">
+                    {sortedProducts.length}{" "}
+                    {sortedProducts.length === 1 ? "item" : "items"}
+                  </span>
+                )}
               </div>
+              <p className="text-[14px] leading-5 text-[#4b5565]">
+                Verified medicines and pharmacy essentials in{" "}
+                <span className="capitalize">{activeTitle}</span>
+              </p>
             </div>
           </div>
 
-          {/* Subcategory Pills (if any) */}
+          {/* Subcategory Tabs */}
           {subcategories.length > 0 && (
-            <div className="mt-3 flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
               <Link
-                href={`/category/${encodeURIComponent(categorySlug)}`}
-                className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                href={`/category/${categoryPathSegment}`}
+                className={`h-8 px-3 rounded-[8px] text-[13px] font-medium whitespace-nowrap inline-flex items-center border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
                   !decodedSubcategory
-                    ? "bg-emerald-600 text-white border-emerald-600"
-                    : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300"
+                    ? "bg-[#047857] text-white border-[#047857]"
+                    : "bg-white text-[#4b5565] border-[#111827]/[0.08] hover:border-[#111827]/[0.18] hover:text-[#111827]"
                 }`}
               >
-                All {decodedCategory}
+                All <span className="capitalize ml-1">{decodedCategory}</span>
               </Link>
               {subcategories.map((sub) => {
                 const isActive =
-                  decodedSubcategory.toLowerCase().trim() === sub.name?.toLowerCase().trim();
+                  decodedSubcategory.toLowerCase().trim() ===
+                  sub.name?.toLowerCase().trim();
                 return (
                   <Link
                     key={sub._id}
-                    href={`/category/${encodeURIComponent(categorySlug)}/${encodeURIComponent(
+                    href={`/category/${categoryPathSegment}/${encodeURIComponent(
                       sub.name
                     )}`}
-                    className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                    className={`h-8 px-3 rounded-[8px] text-[13px] font-medium whitespace-nowrap inline-flex items-center border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
                       isActive
-                        ? "bg-emerald-600 text-white border-emerald-600"
-                        : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300"
+                        ? "bg-[#047857] text-white border-[#047857]"
+                        : "bg-white text-[#4b5565] border-[#111827]/[0.08] hover:border-[#111827]/[0.18] hover:text-[#111827]"
                     }`}
                   >
                     {sub.name}
@@ -314,57 +323,129 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
             </div>
           )}
 
-          {/* Product Count */}
-          <p className="text-xs sm:text-sm text-gray-500 mt-4">
-            Showing {paginatedProducts.length} of {sortedProducts.length} products
-          </p>
-        </div>
+          {/* Integrated Filter & Sort Toolbar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 px-4 bg-white border border-[#111827]/[0.08] rounded-[12px]">
+            <div className="flex items-center gap-4 flex-wrap">
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[14px] text-[#111827]">
+                <input
+                  type="checkbox"
+                  checked={inStockOnly}
+                  onChange={(e) => setInStockOnly(e.target.checked)}
+                  className="w-4 h-4 accent-[#047857] rounded-[4px] border-[#111827]/20 cursor-pointer"
+                />
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" aria-hidden="true" />
+                  In stock only
+                </span>
+              </label>
 
-        {/* Product Cards Grid */}
+              {hasActiveControls && (
+                <button
+                  type="button"
+                  onClick={handleResetControls}
+                  className="inline-flex items-center gap-1.5 text-[13px] text-[#6b7487] hover:text-[#111827] transition-colors duration-150 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between sm:justify-end gap-4">
+              {!loading && sortedProducts.length > 0 && (
+                <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
+                  Showing {paginatedProducts.length} of {sortedProducts.length}
+                </span>
+              )}
+
+              <div className="inline-flex items-center gap-2">
+                <ArrowUpDown className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
+                <select
+                  aria-label="Sort products"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="h-9 text-[13px] bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08] rounded-[8px] px-3 text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 cursor-pointer transition-colors duration-150"
+                >
+                  <option value="default">Sort: Default</option>
+                  <option value="price-low">Price: low to high</option>
+                  <option value="price-high">Price: high to low</option>
+                  <option value="discount">Highest discount</option>
+                  <option value="name">Name (A–Z)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Product Grid */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p className="text-gray-500 text-sm">Loading category products...</p>
+          <div
+            aria-label="Loading products"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4"
+          >
+            {Array.from({ length: 12 }, (_, idx) => (
+              <ProductCardSkeleton key={idx} />
+            ))}
           </div>
         ) : sortedProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl p-12 text-center border border-gray-100 shadow-sm max-w-lg mx-auto">
-            <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-600">
-              <Package className="w-8 h-8" />
+          <div className="bg-white rounded-[16px] p-10 text-center border border-[#111827]/[0.08] max-w-md mx-auto mt-8">
+            <div className="w-12 h-12 bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] flex items-center justify-center mx-auto mb-4 text-[#4b5565]">
+              <Package className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h3 className="text-lg font-bold text-gray-800">No Products in this Category</h3>
-            <p className="text-gray-500 text-xs sm:text-sm mt-1 mb-6">
-              We are currently updating our stock for {decodedSubcategory || decodedCategory}. Check back soon or browse other categories!
+            <h2 className="text-[18px] leading-6 font-medium text-[#111827]">
+              No products in this category
+            </h2>
+            <p className="text-[#4b5565] text-[14px] leading-5 mt-2 mb-6">
+              {inStockOnly
+                ? `No in-stock items match your filter for ${activeTitle}. Try showing out-of-stock items or browse other categories.`
+                : `We are currently restocking ${activeTitle}. Check back soon or browse other categories.`}
             </p>
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition text-sm font-semibold shadow-sm"
-            >
-              Browse All Products
-            </Link>
+            <div className="flex items-center justify-center gap-3">
+              {inStockOnly && (
+                <button
+                  type="button"
+                  onClick={handleResetControls}
+                  className="h-10 px-4 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] rounded-[8px] text-[14px] font-medium transition-colors duration-150 cursor-pointer"
+                >
+                  Show all items
+                </button>
+              )}
+              <Link
+                href="/products"
+                className="h-10 px-4 inline-flex items-center justify-center bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[14px] font-medium transition-colors duration-150"
+              >
+                Browse all products
+              </Link>
+            </div>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
               {paginatedProducts.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}
             </div>
 
-            {/* Pagination Controls */}
+            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-200">
-                <span className="text-xs sm:text-sm text-gray-500">
-                  Showing {(page - 1) * ITEMS_PER_PAGE + 1}–
-                  {Math.min(page * ITEMS_PER_PAGE, sortedProducts.length)} of {sortedProducts.length} items
+              <nav
+                aria-label="Pagination"
+                className="mt-10 pt-6 border-t border-[#111827]/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4"
+              >
+                <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
+                  {(page - 1) * ITEMS_PER_PAGE + 1}–
+                  {Math.min(page * ITEMS_PER_PAGE, sortedProducts.length)} of{" "}
+                  {sortedProducts.length} items
                 </span>
 
-                <div className="flex items-center gap-1 sm:gap-2">
+                <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={() => handlePageChange(page - 1)}
                     disabled={page <= 1}
-                    className="p-2 sm:px-3 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
+                    className="h-9 px-3 bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[8px] text-[13px] font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
                     <span className="hidden sm:inline">Previous</span>
                   </button>
 
@@ -375,14 +456,18 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
                       return (
                         <React.Fragment key={pageNum}>
                           {prev && pageNum - prev > 1 && (
-                            <span className="px-2 text-gray-400 text-xs">...</span>
+                            <span className="px-2 font-mono text-[12px] text-[#6b7487]">
+                              ...
+                            </span>
                           )}
                           <button
+                            type="button"
                             onClick={() => handlePageChange(pageNum)}
-                            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs sm:text-sm font-semibold transition ${
+                            aria-current={page === pageNum ? "page" : undefined}
+                            className={`w-9 h-9 rounded-[8px] font-mono text-[13px] font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
                               page === pageNum
-                                ? "bg-emerald-600 text-white shadow-md shadow-emerald-200"
-                                : "text-gray-700 hover:bg-gray-100 border border-gray-200"
+                                ? "bg-[#047857] text-white border border-[#047857]"
+                                : "bg-white text-[#4b5565] hover:text-[#111827] border border-[#111827]/[0.08] hover:border-[#111827]/[0.18]"
                             }`}
                           >
                             {pageNum}
@@ -392,15 +477,16 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
                     })}
 
                   <button
+                    type="button"
                     onClick={() => handlePageChange(page + 1)}
                     disabled={page >= totalPages}
-                    className="p-2 sm:px-3 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1"
+                    className="h-9 px-3 bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[8px] text-[13px] font-medium text-[#111827] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span className="hidden sm:inline">Next</span>
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
                   </button>
                 </div>
-              </div>
+              </nav>
             )}
           </>
         )}

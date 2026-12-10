@@ -1,193 +1,270 @@
 "use client";
 
-import React, { useEffect } from "react";
-import AOS from "aos";
+import React from "react";
 import Link from "next/link";
-import "aos/dist/aos.css";
-import { FaHeartbeat, FaUserMd, FaTruck, FaShieldAlt, FaFacebookF, FaTwitter, FaLinkedinIn, FaAward, FaCertificate } from "react-icons/fa";
-import { Carousel } from "react-responsive-carousel";
-import "react-responsive-carousel/lib/styles/carousel.min.css";
+import {
+  HeartPulse,
+  Stethoscope,
+  Truck,
+  ShieldCheck,
+  Award,
+  BadgeCheck,
+  ArrowRight,
+} from "lucide-react";
 
 export default function AboutUsClient() {
-  useEffect(() => {
-    AOS.init({ duration: 1000 });
-  }, []);
-
   const teamMembers = [
-    { name: "Dr. Ahsunul Ahmed", role: "Chief Pharmacist", img: "/team1.jpg", social: { fb: "#", tw: "#", li: "#" } },
-    { name: "Sara Khan", role: "Operations Manager", img: "/team2.jpg", social: { fb: "#", tw: "#", li: "#" } },
-    { name: "Rafiq Islam", role: "Logistics Head", img: "/team3.jpg", social: { fb: "#", tw: "#", li: "#" } },
-    { name: "Nadia Rahman", role: "Customer Support Lead", img: "/team4.jpg", social: { fb: "#", tw: "#", li: "#" } },
+    { name: "Dr. Ahsunul Ahmed", role: "Chief pharmacist", img: "/team1.jpg" },
+    { name: "Sara Khan", role: "Operations manager", img: "/team2.jpg" },
+    { name: "Rafiq Islam", role: "Logistics head", img: "/team3.jpg" },
+    { name: "Nadia Rahman", role: "Customer support lead", img: "/team4.jpg" },
   ];
 
   const features = [
-    { icon: <FaHeartbeat />, title: "Quality Medicines", desc: "Authentic medicines delivered safely to your doorstep." },
-    { icon: <FaUserMd />, title: "Expert Guidance", desc: "Certified pharmacists available for online consultation." },
-    { icon: <FaTruck />, title: "Fast Delivery", desc: "Reliable delivery across Bangladesh with tracking support." },
-    { icon: <FaShieldAlt />, title: "Secure Payments", desc: "Encrypted, safe, and multiple payment options." },
+    {
+      icon: HeartPulse,
+      title: "Quality medicines",
+      desc: "Authentic medicines delivered safely to your doorstep.",
+    },
+    {
+      icon: Stethoscope,
+      title: "Expert guidance",
+      desc: "Certified pharmacists available for online consultation.",
+    },
+    {
+      icon: Truck,
+      title: "Fast delivery",
+      desc: "Reliable delivery across Bangladesh with tracking support.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Secure payments",
+      desc: "Encrypted, safe, and multiple payment options.",
+    },
   ];
 
   const statistics = [
-    { label: "Medicines Delivered", value: 12000 },
-    { label: "Happy Customers", value: 8000 },
-    { label: "Certified Pharmacists", value: 25 },
-    { label: "Cities Covered", value: 50 },
+    { label: "Medicines delivered", value: "12,000+" },
+    { label: "Happy customers", value: "8,000+" },
+    { label: "Certified pharmacists", value: "25+" },
+    { label: "Cities covered", value: "50+" },
   ];
 
   const testimonials = [
-    { name: "Farhana Akter", feedback: "MediSynthia is super reliable! Fast delivery and genuine medicines." },
-    { name: "Rashed Khan", feedback: "Great customer service and excellent guidance from pharmacists." },
-    { name: "Sabbir Ahmed", feedback: "User-friendly platform, and I trust the quality 100%." },
+    {
+      name: "Farhana Akter",
+      feedback: "MediSynthia is super reliable. Fast delivery and genuine medicines.",
+    },
+    {
+      name: "Rashed Khan",
+      feedback: "Great customer service and excellent guidance from pharmacists.",
+    },
+    {
+      name: "Sabbir Ahmed",
+      feedback: "User-friendly platform, and I trust the quality completely.",
+    },
   ];
 
   const awards = [
-    { title: "Best Online Pharmacy 2025", icon: <FaAward /> },
-    { title: "Certified Safe Delivery", icon: <FaCertificate /> },
+    { title: "Best Online Pharmacy 2025", icon: Award },
+    { title: "Certified Safe Delivery", icon: BadgeCheck },
   ];
 
   return (
-    <div className="w-full text-gray-800">
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-green-400 to-[rgb(7,150,105)] text-white py-32 px-6 text-center">
-        <h1 className="text-5xl md:text-6xl font-bold mb-6" data-aos="fade-down">Welcome to MediSynthia</h1>
-        <p className="max-w-3xl mx-auto text-lg md:text-xl mb-8" data-aos="fade-up">
-          Your trusted online pharmacy in Bangladesh. Authentic medicines, expert guidance, and fast delivery at your fingertips.
-        </p>
-        <Link href="/">
-          <button className="bg-white text-[rgb(7,150,105)] font-semibold px-8 py-3 rounded-full hover:scale-105 transition-transform" data-aos="zoom-in">
-            Explore Our Service
-          </button>
-        </Link>
-      </section>
-
-      {/* Statistics Section */}
-      <section className="py-20 px-6 md:px-20 bg-gray-50">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          {statistics.map((stat, idx) => (
-            <div key={idx} className="bg-white shadow-lg rounded-lg p-6 hover:shadow-2xl transition-shadow" data-aos="fade-up" data-aos-delay={idx*100}>
-              <h3 className="text-4xl font-bold text-[rgb(7,150,105)] mb-2">{stat.value.toLocaleString()}+</h3>
-              <p className="text-gray-600">{stat.label}</p>
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-6 space-y-12 sm:space-y-16">
+        {/* Hero */}
+        <section className="bg-[#065f46] text-white rounded-[16px] p-8 sm:p-12 lg:p-16">
+          <div className="max-w-2xl space-y-4">
+            <h1 className="text-[28px] sm:text-[40px] leading-[1.1] tracking-[-0.02em] font-medium">
+              About MediSynthia
+            </h1>
+            <p className="text-[15px] sm:text-[17px] leading-6 text-white/85">
+              Your trusted online pharmacy in Bangladesh. Authentic medicines, certified pharmacist guidance, and reliable delivery at your fingertips.
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/products"
+                className="h-10 px-5 bg-white hover:bg-[#f5f7fa] text-[#111827] text-[14px] font-medium rounded-[8px] inline-flex items-center gap-2 transition-colors duration-150"
+              >
+                Explore catalog
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* Features Section */}
-      <section className="py-20 px-6 md:px-20">
-        <h2 className="text-3xl font-bold text-center mb-12" data-aos="fade-up">Why Choose MediSynthia?</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {features.map((feature, idx) => (
-            <div
-              key={idx}
-              className="bg-white shadow-lg rounded-lg p-6 text-center hover:scale-105 transition-transform duration-300"
-              data-aos="flip-left"
-              data-aos-delay={idx * 150}
-            >
-              <div className="flex justify-center items-center mb-4">
-                <div className="text-4xl text-[rgb(7,150,105)]">
-                  {feature.icon}
-                </div>
+        {/* Statistics */}
+        <section aria-label="Key figures">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {statistics.map((stat, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-[#111827]/[0.08] rounded-[14px] p-5 sm:p-6"
+              >
+                <p className="font-mono text-[26px] sm:text-[32px] leading-none font-medium text-[#047857] tabular-nums">
+                  {stat.value}
+                </p>
+                <p className="text-[13px] sm:text-[14px] text-[#4b5565] mt-2">
+                  {stat.label}
+                </p>
               </div>
-              <h3 className="font-semibold text-xl mb-2">{feature.title}</h3>
-              <p className="text-gray-600">{feature.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
 
-      {/* Team Section */}
-      <section className="py-20 px-6 md:px-20 bg-gray-100">
-        <h2 className="text-3xl font-bold text-center mb-12" data-aos="fade-up">Meet Our Experts</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
-          {teamMembers.map((member, idx) => (
-            <div key={idx} className="bg-white rounded-lg shadow-lg overflow-hidden hover:scale-105 transition-transform duration-300" data-aos="fade-up" data-aos-delay={idx*100}>
-              <div className="relative group">
-                <img src={member.img} alt={member.name} className="w-full h-56 object-cover" />
-                <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="flex gap-4 text-white text-xl">
-                    <a href={member.social.fb}><FaFacebookF /></a>
-                    <a href={member.social.tw}><FaTwitter /></a>
-                    <a href={member.social.li}><FaLinkedinIn /></a>
+        {/* Why Choose MediSynthia */}
+        <section className="space-y-6">
+          <div className="space-y-1">
+            <h2 className="text-[22px] sm:text-[26px] leading-7 tracking-[-0.015em] font-medium text-[#111827]">
+              Why choose MediSynthia
+            </h2>
+            <p className="text-[14px] text-[#4b5565]">
+              Clinical standards across sourcing, verification, and delivery
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {features.map((feature, idx) => {
+              const Icon = feature.icon;
+              return (
+                <div
+                  key={idx}
+                  className="bg-white border border-[#111827]/[0.08] rounded-[14px] p-5 space-y-3"
+                >
+                  <div className="w-10 h-10 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-center text-[#047857]">
+                    <Icon className="w-5 h-5" strokeWidth={1.5} />
                   </div>
+                  <h3 className="text-[16px] font-medium text-[#111827]">
+                    {feature.title}
+                  </h3>
+                  <p className="text-[13px] sm:text-[14px] leading-5 text-[#4b5565]">
+                    {feature.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Mission & Vision */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white border border-[#111827]/[0.08] rounded-[14px] p-6 sm:p-8 space-y-2">
+            <h2 className="text-[18px] font-medium text-[#111827]">Our mission</h2>
+            <p className="text-[14px] leading-6 text-[#4b5565]">
+              Make healthcare accessible, safe, and convenient for everyone with verified medicines and expert pharmacist guidance.
+            </p>
+          </div>
+          <div className="bg-white border border-[#111827]/[0.08] rounded-[14px] p-6 sm:p-8 space-y-2">
+            <h2 className="text-[18px] font-medium text-[#111827]">Our vision</h2>
+            <p className="text-[14px] leading-6 text-[#4b5565]">
+              To be the most reliable online pharmacy in Bangladesh, empowering people to live healthier lives.
+            </p>
+          </div>
+        </section>
+
+        {/* Team */}
+        <section className="space-y-6">
+          <div className="space-y-1">
+            <h2 className="text-[22px] sm:text-[26px] leading-7 tracking-[-0.015em] font-medium text-[#111827]">
+              Leadership and pharmacy team
+            </h2>
+            <p className="text-[14px] text-[#4b5565]">
+              Dedicated pharmacists and operations specialists
+            </p>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {teamMembers.map((member, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-[#111827]/[0.08] rounded-[14px] overflow-hidden"
+              >
+                <div className="aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]">
+                  <img
+                    src={member.img}
+                    alt={member.name}
+                    className="w-full h-full object-cover block"
+                  />
+                </div>
+                <div className="p-4">
+                  <h3 className="text-[15px] font-medium text-[#111827]">
+                    {member.name}
+                  </h3>
+                  <p className="text-[13px] text-[#6b7487] mt-0.5 capitalize">
+                    {member.role}
+                  </p>
                 </div>
               </div>
-              <div className="p-4 text-center">
-                <h3 className="text-xl font-semibold">{member.name}</h3>
-                <p className="text-gray-500">{member.role}</p>
-              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Awards & Testimonials */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 space-y-4">
+            <h2 className="text-[20px] font-medium text-[#111827]">
+              Recognition
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              {awards.map((award, idx) => {
+                const Icon = award.icon;
+                return (
+                  <div
+                    key={idx}
+                    className="bg-white border border-[#111827]/[0.08] rounded-[14px] p-5 flex items-center gap-4"
+                  >
+                    <div className="w-10 h-10 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-center text-[#047857] shrink-0">
+                      <Icon className="w-5 h-5" strokeWidth={1.5} />
+                    </div>
+                    <h3 className="text-[15px] font-medium text-[#111827]">
+                      {award.title}
+                    </h3>
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Mission & Vision Section */}
-      <section className="py-20 px-6 md:px-20 text-center">
-        <h2 className="text-3xl font-bold mb-6" data-aos="fade-up">Our Mission & Vision</h2>
-        <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
-          <div data-aos="fade-right">
-            <h3 className="text-2xl font-semibold mb-2">Mission</h3>
-            <p className="text-gray-700">Make healthcare accessible, safe, and convenient for everyone with trusted medicines and expert guidance.</p>
           </div>
-          <div data-aos="fade-left">
-            <h3 className="text-2xl font-semibold mb-2">Vision</h3>
-            <p className="text-gray-700">To be the most reliable online pharmacy in Bangladesh, empowering people to live healthier lives.</p>
-          </div>
-        </div>
-      </section>
 
-      {/* Awards Section */}
-      <section className="py-20 px-6 md:px-20 bg-gray-50">
-        <h2 className="text-3xl font-bold text-center mb-12" data-aos="fade-up">Our Achievements</h2>
-        <div className="flex justify-center gap-12">
-          {awards.map((award, idx) => (
-            <div
-              key={idx}
-              className="bg-white shadow-lg rounded-lg p-8 text-center hover:shadow-2xl transition-shadow"
-              data-aos="zoom-in"
-              data-aos-delay={idx * 100}
-            >
-              <div className="flex justify-center items-center mb-4">
-                <div className="text-5xl text-[rgb(7,150,105)]">
-                  {award.icon}
+          <div className="lg:col-span-7 space-y-4">
+            <h2 className="text-[20px] font-medium text-[#111827]">
+              Customer feedback
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {testimonials.map((t, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white border border-[#111827]/[0.08] rounded-[14px] p-5 flex flex-col justify-between gap-4"
+                >
+                  <p className="text-[13px] sm:text-[14px] leading-5 text-[#4b5565]">
+                    {t.feedback}
+                  </p>
+                  <p className="text-[13px] font-medium text-[#047857]">
+                    {t.name}
+                  </p>
                 </div>
-              </div>
-              <h3 className="text-xl font-semibold">{award.title}</h3>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* Testimonials Section */}
-      <section className="py-20 px-6 md:px-20">
-        <h2 className="text-3xl font-bold text-center mb-12" data-aos="fade-up">What Our Customers Say</h2>
-        <Carousel
-          autoPlay
-          infiniteLoop
-          showThumbs={false}
-          showStatus={false}
-          interval={5000}
-        >
-          {testimonials.map((t, idx) => (
-            <div key={idx} className="bg-white p-8 shadow-lg rounded-lg max-w-2xl mx-auto" data-aos="fade-up">
-              <p className="text-gray-700 mb-4 text-lg italic">"{t.feedback}"</p>
-              <h4 className="font-semibold text-[rgb(7,150,105)]">{t.name}</h4>
-            </div>
-          ))}
-        </Carousel>
-      </section>
-
-      {/* CTA Footer */}
-      <section className="bg-gradient-to-r from-green-400 to-[rgb(7,150,105)] text-white py-24 px-6 text-center" data-aos="fade-up">
-        <h2 className="text-4xl font-bold mb-6">Ready to Experience MediSynthia?</h2>
-        <p className="max-w-2xl mx-auto mb-8 text-lg">
-          Join thousands of happy customers and get your medicines delivered safely to your doorstep.
-        </p>
-        <Link href="/">
-          <button className="bg-white text-[rgb(7,150,105)] font-semibold px-8 py-3 rounded-full hover:scale-105 transition-transform">
-            Shop Now
-          </button>
-        </Link>
-      </section>
+        {/* CTA */}
+        <section className="bg-white border border-[#111827]/[0.08] rounded-[16px] p-6 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-[20px] sm:text-[24px] font-medium text-[#111827]">
+              Ready to order from MediSynthia?
+            </h2>
+            <p className="text-[14px] text-[#4b5565]">
+              Browse verified medicines and healthcare products with doorstep delivery.
+            </p>
+          </div>
+          <Link
+            href="/products"
+            className="h-10 px-5 bg-[#047857] hover:bg-[#065f46] text-white text-[14px] font-medium rounded-[8px] inline-flex items-center justify-center gap-2 shrink-0 transition-colors duration-150"
+          >
+            Shop now
+            <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+          </Link>
+        </section>
+      </div>
     </div>
   );
 }

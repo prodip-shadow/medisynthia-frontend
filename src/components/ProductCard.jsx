@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
+import { ShoppingCart, Phone } from "lucide-react";
 import axiosClient from "../api/axiosClient.js";
 import { useCart } from "../context/CartContext.jsx";
 
@@ -16,7 +17,7 @@ function ProductImage({ src, alt, className }) {
       const baseName = src?.replace(/\.[^/.]+$/, '') || '';
       const extensions = ['.png', '.jpg', '.jpeg', '.webp'];
       const currentExt = src?.match(/\.[^/.]+$/)?.[0] || '';
-      
+
       for (const ext of extensions) {
         if (ext === currentExt) continue;
         const newUrl = baseName + ext;
@@ -28,7 +29,7 @@ function ProductImage({ src, alt, className }) {
       }
       return;
     }
-    
+
     tried.current.add(src);
     setImgSrc(src + (src.includes('?') ? '&' : '?') + 't=' + Date.now());
   };
@@ -46,7 +47,7 @@ function ProductImage({ src, alt, className }) {
 
 export default function ProductCard({ product, showDiscountBadge = true }) {
   const { addToCart } = useCart();
-  
+
   const price = Number(product.productPrice) || 0;
   const isCallForPrice = price <= 0;
   const prodDisc = Number(product.discountPercentage) || 0;
@@ -66,103 +67,105 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
   };
 
   return (
-    <div className="group bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex flex-col">
-      <Link href={`/product/${product._id}`} className="block">
-        <div className="relative overflow-hidden bg-gray-50">
+    <article className="group bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col">
+      <Link
+        href={`/product/${product._id}`}
+        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#047857]/40"
+      >
+        <div className="relative overflow-hidden bg-[#f5f7fa] border-b border-[#111827]/[0.06]">
           <ProductImage
             src={product.productImgUrl?.startsWith('http') ? product.productImgUrl : `${BACKEND_URL}${product.productImgUrl}`}
             alt={product.productName}
-            className="w-full aspect-[4/3] md:aspect-[3/2] object-cover transform group-hover:scale-105 transition-transform duration-300"
+            className="w-full aspect-[4/3] object-cover block"
           />
 
           {showDiscountBadge && isOnSale && (
-            <div className="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-lg shadow-md">
-              {prodDisc}% OFF
-            </div>
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-white/95 text-[#dc2626] border border-[#111827]/[0.08] font-mono text-[11px] sm:text-[12px] leading-4 font-medium tabular-nums px-1.5 sm:px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
+              -{prodDisc}%
+            </span>
           )}
 
           {isCallForPrice && (
-            <div className="absolute top-2 left-2 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1">
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-              </svg>
-              Price on Call
-            </div>
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-white/95 text-[#4b5565] border border-[#111827]/[0.08] text-[11px] sm:text-[12px] leading-4 font-medium px-1.5 sm:px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)] inline-flex items-center gap-1 sm:gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
+              Price on call
+            </span>
           )}
         </div>
       </Link>
-      
-      <div className="p-3 sm:p-3.5 md:p-4 flex-1 flex flex-col justify-between">
-        <div>
-          <Link href={`/product/${product._id}`}>
-            <h3 className="font-semibold text-gray-800 text-sm md:text-base line-clamp-2 group-hover:text-emerald-600 transition-colors">
+
+      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3 sm:gap-4">
+        <div className="space-y-1">
+          <Link
+            href={`/product/${product._id}`}
+            className="block focus-visible:outline-none focus-visible:underline"
+          >
+            <h3 className="font-medium text-[#111827] text-[13px] sm:text-[15px] leading-[18px] sm:leading-[20px] line-clamp-2 group-hover:text-[#047857] transition-colors duration-150">
               {product.productName}
             </h3>
           </Link>
-          <p className="text-gray-500 text-xs md:text-sm mt-1 line-clamp-1">
-            {product.productGeneric || product.productSuplier || "Healthcare Product"}
+          <p className="text-[#6b7487] text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] line-clamp-1">
+            {product.productGeneric || product.productSuplier || "Healthcare product"}
           </p>
         </div>
-        
-        <div className="mt-3">
-          <div className="flex items-center justify-between mb-2.5">
-            <div className="flex flex-col">
+
+        <div className="space-y-2.5 sm:space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+            <div className="flex flex-col min-w-0">
               {isCallForPrice ? (
-                <span className="text-amber-600 font-bold text-sm md:text-base flex items-center gap-1">
-                  Call for Price
+                <span className="text-[#4b5565] font-medium text-[13px] sm:text-[14px] leading-5">
+                  Call for price
                 </span>
               ) : isOnSale ? (
                 <>
-                  <span className="text-emerald-600 font-bold text-lg md:text-xl">
+                  <span className="font-mono tabular-nums text-[#111827] font-medium text-[15px] sm:text-[18px] leading-5 sm:leading-6">
                     ৳{effectivePrice.toFixed(2)}
                   </span>
-                  <span className="text-gray-400 line-through text-sm">
+                  <span className="font-mono tabular-nums text-[#6b7487] line-through text-[11px] sm:text-[12px] leading-4">
                     ৳{price.toFixed(2)}
                   </span>
                 </>
               ) : (
-                <span className="text-emerald-600 font-bold text-lg md:text-xl">
+                <span className="font-mono tabular-nums text-[#111827] font-medium text-[15px] sm:text-[18px] leading-5 sm:leading-6">
                   ৳{price.toFixed(2)}
                 </span>
               )}
             </div>
-            {product.isAvailable ? (
-              <span className="text-xs text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
-                In Stock
-              </span>
-            ) : (
-              <span className="text-xs text-red-600 bg-red-100 px-2 py-0.5 rounded-full">
-                Out of Stock
-              </span>
-            )}
+
+            <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] leading-4 text-[#4b5565] shrink-0 pb-0.5">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  product.isAvailable ? "bg-[#16a34a]" : "bg-[#dc2626]"
+                }`}
+                aria-hidden="true"
+              />
+              {product.isAvailable ? "In stock" : "Out of stock"}
+            </span>
           </div>
-          
+
           {isCallForPrice ? (
             <a
               href="tel:+8801800633479"
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold py-2.5 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm"
+              className="w-full h-9 sm:h-10 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] text-[13px] sm:text-[14px] font-medium px-2.5 sm:px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
               title="Call hotline to inquire price and order"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-              </svg>
-              Call for Price
+              <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#4b5565]" strokeWidth={1.5} />
+              Call for price
             </a>
           ) : (
             <button
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              type="button"
+              className="w-full h-9 sm:h-10 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] sm:text-[14px] font-medium px-2.5 sm:px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-1 cursor-pointer"
               onClick={handleAddToCart}
               disabled={!product.isAvailable}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-              Add to Cart
+              <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
+              Add to cart
             </button>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
