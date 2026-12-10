@@ -104,7 +104,7 @@ export default function FaqsClient() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-8 sm:pt-12">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-8 sm:pt-12">
         {/* Centered Header */}
         <header className="max-w-2xl mx-auto text-center space-y-3 mb-8 sm:mb-10">
           <span className="inline-flex items-center px-2.5 py-1 rounded-[6px] bg-white border border-[#111827]/[0.08] text-[#047857] text-[12px] font-medium">

@@ -1217,8 +1217,8 @@ export default function ProfileClient() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f5f7fa] pt-6 px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
-        <div className="w-full max-w-[1760px] mx-auto space-y-6">
+      <div className="min-h-screen bg-[#f5f7fa] pt-6 px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20">
+        <div className="w-full max-w-[2400px] mx-auto space-y-6">
           <div className="h-28 rounded-[16px] bg-white border border-[#111827]/[0.08]" />
           <div className="h-64 rounded-[16px] bg-white border border-[#111827]/[0.08]" />
         </div>
@@ -1238,7 +1238,7 @@ export default function ProfileClient() {
   return (
     <PrivateRoute>
       <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
-        <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-4 sm:pt-6">
+        <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
           {/* Profile Header Card */}
           <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] p-4 sm:p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">

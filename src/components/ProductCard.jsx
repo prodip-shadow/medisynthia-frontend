@@ -80,13 +80,13 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
           />
 
           {showDiscountBadge && isOnSale && (
-            <span className="absolute top-3 left-3 bg-white/95 text-[#dc2626] border border-[#111827]/[0.08] font-mono text-[12px] leading-4 font-medium tabular-nums px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-white/95 text-[#dc2626] border border-[#111827]/[0.08] font-mono text-[11px] sm:text-[12px] leading-4 font-medium tabular-nums px-1.5 sm:px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)]">
               -{prodDisc}%
             </span>
           )}
 
           {isCallForPrice && (
-            <span className="absolute top-3 left-3 bg-white/95 text-[#4b5565] border border-[#111827]/[0.08] text-[12px] leading-4 font-medium px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)] inline-flex items-center gap-1.5">
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-white/95 text-[#4b5565] border border-[#111827]/[0.08] text-[11px] sm:text-[12px] leading-4 font-medium px-1.5 sm:px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)] inline-flex items-center gap-1 sm:gap-1.5">
               <Phone className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
               Price on call
             </span>

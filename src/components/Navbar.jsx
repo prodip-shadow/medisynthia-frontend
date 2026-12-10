@@ -229,7 +229,7 @@ export default function Navbar() {
       {/* Desktop Navbar */}
       <div className="hidden md:block">
         <div className="border-b border-[#111827]/[0.08]">
-          <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 h-16 flex items-center justify-between gap-4 lg:gap-6">
+          <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 h-16 flex items-center justify-between gap-4 lg:gap-6">
             {/* Brand */}
             <div className="flex items-baseline gap-3 shrink-0">
               <Link
@@ -364,7 +364,7 @@ export default function Navbar() {
 
         {/* Category Navigation Strip */}
         <div className="relative bg-[#f5f7fa]">
-          <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 relative flex items-center">
+          <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 relative flex items-center">
             <button
               type="button"
               onClick={() => scrollCategories("left")}

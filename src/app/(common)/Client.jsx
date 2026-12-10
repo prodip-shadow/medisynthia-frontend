@@ -129,7 +129,7 @@ export default function HomeClient() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-12 sm:pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-4 sm:pt-6">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
         {/* Hero Banner Stage */}
         <section aria-label="Featured offers" className="w-full">
           {loadingAds ? (

@@ -120,7 +120,7 @@ export default function ContactClient() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-6 space-y-10 sm:space-y-12">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-6 space-y-10 sm:space-y-12">
         {/* Header */}
         <header className="space-y-2 max-w-2xl">
           <h1 className="text-[28px] sm:text-[36px] leading-[1.15] tracking-[-0.02em] font-medium text-[#111827]">

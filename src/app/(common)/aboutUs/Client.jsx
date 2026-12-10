@@ -72,7 +72,7 @@ export default function AboutUsClient() {
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-6 space-y-12 sm:space-y-16">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-6 space-y-12 sm:space-y-16">
         {/* Hero */}
         <section className="bg-[#065f46] text-white rounded-[16px] p-8 sm:p-12 lg:p-16">
           <div className="max-w-2xl space-y-4">

@@ -35,7 +35,7 @@ function resolveImageUrl(rawUrl) {
 function ProductDetailsSkeleton() {
   return (
     <div className="min-h-screen bg-[#f5f7fa] pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-4 sm:pt-6">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
         <div className="h-4 w-56 rounded-[4px] bg-[#eceff4] mb-6" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
           <div className="lg:col-span-7 space-y-4">
@@ -335,7 +335,7 @@ export default function ProductDetailsClient({ id }) {
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-4 sm:pt-6">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"

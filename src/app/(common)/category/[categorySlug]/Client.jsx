@@ -205,7 +205,7 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16">
-      <div className="w-full max-w-[1760px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 pt-4 sm:pt-6">
+      <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 pt-4 sm:pt-6">
         {/* Category Banner */}
         {currentCategoryObj?.bannerUrl && (
           <div className="mb-6">

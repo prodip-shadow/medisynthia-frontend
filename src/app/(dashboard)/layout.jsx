@@ -17,7 +17,7 @@ function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-[#111827]/[0.08]">
-      <div className="w-full max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 h-16 flex items-center justify-between gap-4">
+      <div className="w-full max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 h-16 flex items-center justify-between gap-4">
         {/* Left: Wordmark & Store Context */}
         <div className="flex items-center gap-4 min-w-0">
           <Link
@@ -110,7 +110,7 @@ export default function DashboardLayout({ children }) {
         <div className="min-h-screen bg-[#f5f7fa] flex flex-col text-[#111827] antialiased">
           <Toaster position="top-right" reverseOrder={false} />
           <DashboardHeader />
-          <main className="flex-1 w-full max-w-[1760px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-6">
+          <main className="flex-1 w-full max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 2xl:px-20 py-6">
             {children}
           </main>
           <footer className="bg-white border-t border-[#111827]/[0.08] py-4 px-4 text-center text-xs text-[#6b7487]">
