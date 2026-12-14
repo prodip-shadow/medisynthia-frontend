@@ -3,8 +3,9 @@ import OrderDetailsClient from "./Client";
 export async function generateMetadata({ params }) {
   const { orderId } = await params;
   return {
-    title: `Order ${orderId} - MediSynthia`,
-    description: `View details for order ${orderId} on MediSynthia`,
+    title: `Order ${orderId}`,
+    description: `View details for order ${orderId} on MediSynthia.`,
+    robots: { index: false, follow: false },
   };
 }
 

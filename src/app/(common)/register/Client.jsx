@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, ArrowRight, ShieldCheck, Truck, Clock } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axiosClient from "@/api/axiosClient";
 import { setupTokenRefresh, clearTokenRefresh } from "@/utils/tokenManager";
@@ -467,9 +468,12 @@ export default function RegisterClient() {
           </div>
 
           <div className="w-full max-w-sm bg-white border border-[#111827]/[0.08] rounded-[16px] p-6 flex items-center justify-center shadow-[0_1px_3px_rgba(17,24,39,0.04)]">
-            <img
+            <Image
               src="/assets/l.png"
               alt="MediSynthia pharmacy illustration"
+              width={340}
+              height={208}
+              quality={90}
               className="w-full max-h-52 object-contain block"
             />
           </div>
@@ -689,6 +693,14 @@ export default function RegisterClient() {
             >
               {loading ? "Registering..." : "Create account"}
             </button>
+
+            <p className="text-center text-[#6b7487] text-[12px]">
+              By creating an account, you agree to our{" "}
+              <Link href="/privacy-policy" className="text-[#047857] hover:underline font-medium">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
 
           <div className="my-5 flex items-center gap-3">

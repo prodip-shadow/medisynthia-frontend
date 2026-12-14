@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   HeartPulse,
   Stethoscope,
@@ -178,11 +179,14 @@ export default function AboutUsClient() {
                 key={idx}
                 className="bg-white border border-[#111827]/[0.08] rounded-[14px] overflow-hidden"
               >
-                <div className="aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]">
-                  <img
+                <div className="relative aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]">
+                  <Image
                     src={member.img}
                     alt={member.name}
-                    className="w-full h-full object-cover block"
+                    fill
+                    quality={85}
+                    sizes="(max-width: 1024px) 50vw, 25vw"
+                    className="object-cover block"
                   />
                 </div>
                 <div className="p-4">

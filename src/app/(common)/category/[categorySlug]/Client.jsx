@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import ProductCard from "@/components/ProductCard";
 import { toast } from "react-hot-toast";
@@ -13,6 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { trackCategoryView } from "@/utils/interestTracker";
+import { getCategoryPath } from "@/utils/seoUrls";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 const ITEMS_PER_PAGE = 20;
@@ -67,17 +69,21 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
   const [inStockOnly, setInStockOnly] = useState(false);
   const [page, setPage] = useState(1);
 
-  // 1. Fetch all categories to locate current category by name
+  // 1. Fetch all categories to locate current category by slug, ID, or name
   useEffect(() => {
     const fetchCats = async () => {
       try {
         const res = await axiosClient.get("/category");
         if (res.data?.success) {
           const list = res.data.categories || [];
+          const rawSlug = decodeURIComponent(categorySlug || "").toLowerCase().trim();
+          const decodedNorm = decodedCategory.toLowerCase().trim();
           const found = list.find(
             (c) =>
-              c.name?.toLowerCase().trim() === decodedCategory.toLowerCase().trim() ||
-              c._id === categorySlug
+              (c.slug && c.slug.toLowerCase().trim() === rawSlug) ||
+              c._id === categorySlug ||
+              c.name?.toLowerCase().trim() === decodedNorm ||
+              c.name?.toLowerCase().trim() === rawSlug
           );
           if (found) {
             setCurrentCategoryObj(found);
@@ -132,23 +138,49 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     fetchProducts();
   }, [fetchProducts]);
 
+  const currentSubcategoryObj = useMemo(() => {
+    if (!subcategorySlug || subcategories.length === 0) return null;
+    const rawSub = decodeURIComponent(subcategorySlug).toLowerCase().trim();
+    const decodedSubNorm = decodedSubcategory.toLowerCase().trim();
+    return (
+      subcategories.find(
+        (s) =>
+          (s.slug && s.slug.toLowerCase().trim() === rawSub) ||
+          s._id === subcategorySlug ||
+          s.name?.toLowerCase().trim() === decodedSubNorm ||
+          s.name?.toLowerCase().trim() === rawSub
+      ) || null
+    );
+  }, [subcategories, subcategorySlug, decodedSubcategory]);
+
   // 4. Filter products matching current category and optional subcategory
   const filteredProducts = useMemo(() => {
+    const rawCatSlug = decodeURIComponent(categorySlug || "").toLowerCase().trim();
+    const rawSubSlug = decodeURIComponent(subcategorySlug || "").toLowerCase().trim();
+
     return products.filter((p) => {
       const pCatName = p.category?.name || (typeof p.category === "string" ? p.category : "");
+      const pCatSlug = p.category?.slug || "";
       const pCatId = p.category?._id || p.category;
 
       const catMatches =
+        (currentCategoryObj && String(pCatId) === String(currentCategoryObj._id)) ||
+        (pCatSlug && pCatSlug.toLowerCase().trim() === rawCatSlug) ||
         pCatName.toLowerCase().trim() === decodedCategory.toLowerCase().trim() ||
-        (currentCategoryObj && pCatId === currentCategoryObj._id);
+        pCatName.toLowerCase().trim() === rawCatSlug;
 
       if (!catMatches) return false;
 
-      if (decodedSubcategory) {
+      if (subcategorySlug) {
         const pSubName =
           p.subCategory?.name || (typeof p.subCategory === "string" ? p.subCategory : "");
+        const pSubSlug = p.subCategory?.slug || "";
+        const pSubId = p.subCategory?._id || p.subCategory;
         const subMatches =
-          pSubName.toLowerCase().trim() === decodedSubcategory.toLowerCase().trim();
+          (currentSubcategoryObj && String(pSubId) === String(currentSubcategoryObj._id)) ||
+          (pSubSlug && pSubSlug.toLowerCase().trim() === rawSubSlug) ||
+          pSubName.toLowerCase().trim() === decodedSubcategory.toLowerCase().trim() ||
+          pSubName.toLowerCase().trim() === rawSubSlug;
         if (!subMatches) return false;
       }
 
@@ -158,7 +190,16 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
 
       return true;
     });
-  }, [products, decodedCategory, decodedSubcategory, currentCategoryObj, inStockOnly]);
+  }, [
+    products,
+    categorySlug,
+    subcategorySlug,
+    decodedCategory,
+    decodedSubcategory,
+    currentCategoryObj,
+    currentSubcategoryObj,
+    inStockOnly,
+  ]);
 
   // 5. Sorted Products
   const sortedProducts = useMemo(() => {
@@ -193,10 +234,10 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
   }, [categorySlug, subcategorySlug, sortBy, inStockOnly]);
 
   const hasActiveControls = inStockOnly || sortBy !== "default";
-  const activeTitle = decodedSubcategory || decodedCategory;
-  const categoryPathSegment = encodeURIComponent(
-    currentCategoryObj?.name || decodedCategory
-  );
+  const displayCategoryName = currentCategoryObj?.name || decodedCategory;
+  const displaySubcategoryName = currentSubcategoryObj?.name || decodedSubcategory;
+  const activeTitle = displaySubcategoryName || displayCategoryName;
+  const categoryHref = getCategoryPath(currentCategoryObj || categorySlug);
 
   const handleResetControls = () => {
     setInStockOnly(false);
@@ -210,7 +251,7 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
         {currentCategoryObj?.bannerUrl && (
           <div className="mb-6">
             <div className="relative w-full aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-[16px] border border-[#111827]/[0.08] bg-[#eceff4]">
-              <img
+              <Image
                 src={
                   currentCategoryObj.bannerUrl.startsWith("http")
                     ? currentCategoryObj.bannerUrl
@@ -219,7 +260,11 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
                       }${currentCategoryObj.bannerUrl}`
                 }
                 alt={activeTitle}
-                className="w-full h-full object-cover block"
+                fill
+                priority
+                quality={95}
+                sizes="100vw"
+                className="object-cover block"
               />
             </div>
           </div>
@@ -249,19 +294,19 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
             {decodedSubcategory ? (
               <>
                 <Link
-                  href={`/category/${categoryPathSegment}`}
+                  href={categoryHref}
                   className="hover:text-[#111827] transition-colors duration-150 capitalize"
                 >
-                  {decodedCategory}
+                  {displayCategoryName}
                 </Link>
                 <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
                 <span className="text-[#111827] font-medium capitalize">
-                  {decodedSubcategory}
+                  {displaySubcategoryName}
                 </span>
               </>
             ) : (
               <span className="text-[#111827] font-medium capitalize">
-                {decodedCategory}
+                {displayCategoryName}
               </span>
             )}
           </nav>
@@ -291,25 +336,24 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
           {subcategories.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
               <Link
-                href={`/category/${categoryPathSegment}`}
+                href={categoryHref}
                 className={`h-8 px-3 rounded-[8px] text-[13px] font-medium whitespace-nowrap inline-flex items-center border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
                   !decodedSubcategory
                     ? "bg-[#047857] text-white border-[#047857]"
                     : "bg-white text-[#4b5565] border-[#111827]/[0.08] hover:border-[#111827]/[0.18] hover:text-[#111827]"
                 }`}
               >
-                All <span className="capitalize ml-1">{decodedCategory}</span>
+                All <span className="capitalize ml-1">{displayCategoryName}</span>
               </Link>
               {subcategories.map((sub) => {
                 const isActive =
+                  (currentSubcategoryObj && String(currentSubcategoryObj._id) === String(sub._id)) ||
                   decodedSubcategory.toLowerCase().trim() ===
-                  sub.name?.toLowerCase().trim();
+                    sub.name?.toLowerCase().trim();
                 return (
                   <Link
                     key={sub._id}
-                    href={`/category/${categoryPathSegment}/${encodeURIComponent(
-                      sub.name
-                    )}`}
+                    href={getCategoryPath(currentCategoryObj || categorySlug, sub)}
                     className={`h-8 px-3 rounded-[8px] text-[13px] font-medium whitespace-nowrap inline-flex items-center border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
                       isActive
                         ? "bg-[#047857] text-white border-[#047857]"

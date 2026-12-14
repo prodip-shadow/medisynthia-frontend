@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
+import Image from "next/image";
 import {
   ShoppingCart,
   X,
@@ -13,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCart } from "../context/CartContext";
 import axiosClient from "../api/axiosClient";
+import { confirmAction } from "../utils/confirmAlert";
 import { toast } from "react-hot-toast";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
@@ -20,16 +22,13 @@ const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 function Thumb({ image, name }) {
   if (image) {
     return (
-      <img
+      <Image
         src={image.startsWith("http") ? image : `${BACKEND_URL}${image}`}
         alt={name || "Product"}
+        width={96}
+        height={96}
+        quality={85}
         className="w-28 h-28 md:w-24 md:h-24 rounded-xl object-cover shadow-sm"
-        onError={(e) => {
-          e.target.style.display = "none";
-          if (e.target.nextSibling) {
-            e.target.nextSibling.style.display = "flex";
-          }
-        }}
       />
     );
   }
@@ -361,8 +360,13 @@ export default function CartDrawer() {
             </button>
 
             <button
-              onClick={() => {
-                if (window.confirm("Clear all items from cart?")) {
+              onClick={async () => {
+                const confirmed = await confirmAction({
+                  title: "Clear cart?",
+                  text: "All items in your cart will be removed.",
+                  confirmButtonText: "Yes, clear cart",
+                });
+                if (confirmed) {
                   clearCart();
                 }
               }}

@@ -9,7 +9,7 @@ import ProductCard from "@/components/ProductCard.jsx";
 import { Filter, X, ChevronLeft, ChevronRight, Package, RotateCcw } from "lucide-react";
 import { trackSearch } from "@/utils/interestTracker";
 
-const ITEMS_PER_PAGE = 20;
+const ITEMS_PER_PAGE = 120;
 
 function ProductCardSkeleton() {
   return (
@@ -49,6 +49,7 @@ export default function ProductsClient() {
   const subcategory = searchParams.get("sub");
   const searchQuery = searchParams.get("search");
   const genericParam = searchParams.get("generic");
+  const isMedicineParam = searchParams.get("isMedicine");
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -165,14 +166,18 @@ export default function ProductsClient() {
       });
     }
 
+    if (isMedicineParam === "true") {
+      result = result.filter((p) => Boolean(p.isMedicine));
+    }
+
     setFilteredProducts(result);
     setTotalProducts(result.length);
     setPage(1);
-  }, [category, subcategory, searchQuery, genericParam, allProducts]);
+  }, [category, subcategory, searchQuery, genericParam, isMedicineParam, allProducts]);
 
   useEffect(() => {
     setPage(1);
-  }, [category, subcategory, searchQuery, genericParam]);
+  }, [category, subcategory, searchQuery, genericParam, isMedicineParam]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
@@ -378,7 +383,7 @@ export default function ProductsClient() {
         {loading ? (
           <div
             aria-label="Loading products"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4"
           >
             {Array.from({ length: 12 }).map((_, idx) => (
               <ProductCardSkeleton key={idx} />
@@ -419,7 +424,7 @@ export default function ProductsClient() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
               {currentProducts.map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}

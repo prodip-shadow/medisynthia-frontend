@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import PrivateRoute from "@/components/PrivateRoute";
@@ -285,15 +286,16 @@ export default function OrderDetailsClient({ orderId }) {
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
       case "delivered":
-        return "bg-green-100 text-green-800 border-green-200";
+        return "bg-[#ecfdf5] text-[#047857] border-[#047857]/20";
       case "processing":
       case "confirmed":
-        return "bg-blue-100 text-blue-800 border-blue-200";
+      case "shipped":
+        return "bg-[#eff6ff] text-[#1d4ed8] border-[#2563eb]/20";
       case "cancelled":
-        return "bg-red-100 text-red-800 border-red-200";
+        return "bg-[#fef2f2] text-[#dc2626] border-[#dc2626]/20";
       case "pending":
       default:
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
+        return "bg-[#fffbeb] text-[#b45309] border-[#d97706]/20";
     }
   };
 
@@ -370,10 +372,10 @@ export default function OrderDetailsClient({ orderId }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="pt-[var(--navbar-height)] min-h-screen bg-[#f5f7fa] flex items-center justify-center p-4">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 text-sm sm:text-base">
+          <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#047857]/20 border-t-[#047857] mx-auto mb-3"></div>
+          <p className="text-[#4b5565] text-[14px]">
             Loading order details...
           </p>
         </div>
@@ -408,41 +410,41 @@ export default function OrderDetailsClient({ orderId }) {
   const currentStep = getStepIndex(order.orderStatus);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-4 sm:py-8 lg:py-12 px-3 sm:px-6 lg:px-8">
+    <div className="pt-[var(--navbar-height)] min-h-screen bg-[#f5f7fa] text-[#111827] py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
-        <div className="mb-4 sm:mb-6 flex items-center justify-between">
+        <div className="mb-4 sm:mb-5 flex items-center justify-between gap-3">
           <button
             onClick={() => router.push(token ? "/profile?tab=orders" : "/")}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-600 hover:text-emerald-600 transition"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4b5565] hover:text-[#047857] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
             {token ? "Back to My Orders" : "Back to Home"}
           </button>
 
           {order.isGuestOrder && (
-            <span className="text-xs bg-amber-100 text-amber-800 font-medium px-3 py-1 rounded-full">
+            <span className="text-[11.5px] bg-[#fffbeb] border border-[#d97706]/20 text-[#b45309] font-medium px-2.5 py-1 rounded-[6px]">
               Guest Order Tracking
             </span>
           )}
         </div>
 
-        <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm overflow-hidden mb-6">
-          <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
+        <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] shadow-[0_1px_2px_rgba(17,24,39,0.04)] overflow-hidden mb-6">
+          <div className="p-5 sm:p-6 bg-[#f5f7fa]/70 border-b border-[#111827]/[0.08]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold font-mono">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="text-[20px] sm:text-[24px] font-semibold font-mono text-[#111827] tracking-tight">
                     {order.orderId}
                   </h1>
                   <span
-                    className={`px-3 py-1 text-xs font-semibold rounded-full border ${getStatusColor(order.orderStatus)}`}
+                    className={`px-2.5 py-0.5 text-[11.5px] font-medium rounded-[6px] border ${getStatusColor(order.orderStatus)}`}
                   >
                     {order.orderStatus?.charAt(0).toUpperCase() +
                       order.orderStatus?.slice(1)}
                   </span>
                 </div>
-                <p className="text-emerald-100 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
+                <p className="text-[#4b5565] text-[12.5px] mt-1 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
                   Ordered on {formatDate(order.createdAt)}
                 </p>
               </div>
@@ -451,27 +453,27 @@ export default function OrderDetailsClient({ orderId }) {
                 <button
                   onClick={handleViewInvoice}
                   disabled={loadingInvoice}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg backdrop-blur-sm transition shadow-sm disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
                   title="View A4 Invoice"
                 >
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4 text-[#4b5565]" strokeWidth={1.75} />
                   <span>{loadingInvoice ? "Loading..." : "View Invoice"}</span>
                 </button>
 
                 <button
                   onClick={handleDownloadInvoice}
                   disabled={downloadingPdf}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold rounded-lg transition shadow-sm disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
                   title="Download A4 PDF Invoice"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" strokeWidth={1.75} />
                   <span>{downloadingPdf ? "Generating PDF..." : "Download PDF"}</span>
                 </button>
 
                 {canEdit && (
                   <button
                     onClick={() => setShowCancelModal(true)}
-                    className="px-3 sm:px-4 py-2 bg-red-500/80 hover:bg-red-600 text-white text-xs sm:text-sm rounded-lg transition"
+                    className="h-9 px-3.5 bg-[#fef2f2] hover:bg-[#fee2e2] text-[#dc2626] border border-[#dc2626]/20 text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
                   >
                     Cancel Order
                   </button>
@@ -482,25 +484,25 @@ export default function OrderDetailsClient({ orderId }) {
 
           {/* Delivery Timeline Stepper (#6 & #9) */}
           {order.orderStatus?.toLowerCase() === "cancelled" ? (
-            <div className="p-4 bg-red-50 border-b border-red-200 flex items-center gap-3 text-red-800">
-              <XCircle className="w-6 h-6 text-red-600 flex-shrink-0" />
+            <div className="p-4 sm:px-6 bg-[#fef2f2] border-b border-[#dc2626]/15 flex items-center gap-3 text-[#991b1b]">
+              <XCircle className="w-5 h-5 text-[#dc2626] shrink-0" strokeWidth={1.75} />
               <div>
-                <h4 className="font-bold text-sm">Order Cancelled</h4>
-                <p className="text-xs text-red-700">This order has been cancelled and is no longer being processed.</p>
+                <h4 className="font-semibold text-[13.5px]">Order Cancelled</h4>
+                <p className="text-[12.5px] text-[#b91c1c]">This order has been cancelled and is no longer being processed.</p>
               </div>
             </div>
           ) : (
-            <div className="p-4 sm:p-6 bg-white border-b border-gray-100">
-              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-500 mb-4 flex items-center gap-2">
-                <Truck className="w-4 h-4 text-emerald-600" />
+            <div className="p-5 sm:p-6 bg-white border-b border-[#111827]/[0.08]">
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#6b7487] mb-5 flex items-center gap-2">
+                <Truck className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
                 Live Delivery Tracking
               </h3>
 
               <div className="relative">
                 {/* Horizontal Progress Bar */}
-                <div className="hidden sm:block absolute top-1/2 left-0 w-full h-1 bg-gray-200 -translate-y-1/2 z-0">
+                <div className="hidden sm:block absolute top-4 left-0 w-full h-0.5 bg-[#111827]/[0.08] z-0">
                   <div
-                    className="h-full bg-emerald-600 transition-all duration-500"
+                    className="h-full bg-[#047857] transition-all duration-500"
                     style={{
                       width: `${(Math.max(0, currentStep) / (deliverySteps.length - 1)) * 100}%`,
                     }}
@@ -515,19 +517,19 @@ export default function OrderDetailsClient({ orderId }) {
                     return (
                       <div key={idx} className="flex sm:flex-col items-center gap-3 sm:gap-2 text-left sm:text-center">
                         <div
-                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-sm ${
+                          className={`w-8 h-8 rounded-full flex items-center justify-center font-mono font-semibold text-[12px] transition-all ${
                             isDone
-                              ? "bg-emerald-600 text-white ring-4 ring-emerald-50"
-                              : "bg-white border-2 border-gray-300 text-gray-400"
-                          } ${isCurrent ? "ring-emerald-200 scale-110" : ""}`}
+                              ? "bg-[#047857] text-white"
+                              : "bg-white border border-[#111827]/[0.18] text-[#6b7487]"
+                          } ${isCurrent ? "ring-4 ring-[#ecfdf5]" : ""}`}
                         >
-                          {isDone ? <Check className="w-4 h-4 sm:w-5 sm:h-5" /> : idx + 1}
+                          {isDone ? <Check className="w-4 h-4" strokeWidth={2} /> : idx + 1}
                         </div>
                         <div>
-                          <p className={`text-xs sm:text-sm font-semibold ${isDone ? "text-gray-900" : "text-gray-400"}`}>
+                          <p className={`text-[12.5px] font-medium ${isDone ? "text-[#111827]" : "text-[#6b7487]"}`}>
                             {step.title}
                           </p>
-                          <p className="text-[11px] text-gray-500 hidden sm:block">{step.desc}</p>
+                          <p className="text-[11px] text-[#6b7487] hidden sm:block">{step.desc}</p>
                         </div>
                       </div>
                     );
@@ -539,66 +541,68 @@ export default function OrderDetailsClient({ orderId }) {
 
           {/* Courier Partner & Rider Info Card (#6 & #9) */}
           {order.orderStatus?.toLowerCase() !== "cancelled" && (
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-50/50 via-teal-50/30 to-blue-50/50 border-b border-gray-100">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
-                <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-500 block text-xs">Courier Partner / Carrier</span>
+            <div className="p-5 sm:p-6 bg-[#f5f7fa]/50 border-b border-[#111827]/[0.08]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-[13px]">
+                <div className="bg-white p-3.5 rounded-[10px] border border-[#111827]/[0.08]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#6b7487] text-[11.5px]">Courier Partner / Carrier</span>
                     {order.deliveryPartner?.deliveryStatus && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 uppercase tracking-wider">
+                      <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-[4px] bg-[#ecfdf5] text-[#047857] border border-[#047857]/20 uppercase">
                         {order.deliveryPartner.deliveryStatus.replace(/_/g, " ")}
                       </span>
                     )}
                   </div>
-                  <p className="font-bold text-gray-800 text-sm mt-0.5 flex items-center gap-1.5">
-                    <Truck className="w-4 h-4 text-emerald-600" />
+                  <p className="font-semibold text-[#111827] text-[13.5px] mt-1 flex items-center gap-1.5">
+                    <Truck className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
                     {order.deliveryPartner?.partnerName || order.carrier || "MediSynthia Rider Express"}
                   </p>
                   {order.deliveryPartner?.weight && (
-                    <span className="text-[11px] text-gray-400 mt-0.5 block">
+                    <span className="text-[11px] text-[#6b7487] mt-0.5 block font-mono">
                       Parcel Weight: {order.deliveryPartner.weight} kg
                     </span>
                   )}
                 </div>
 
-                <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
-                  <span className="text-gray-500 block text-xs">Tracking / Consignment ID</span>
-                  <div className="flex items-center justify-between mt-0.5">
-                    <span className="font-mono font-bold text-gray-800 truncate">
+                <div className="bg-white p-3.5 rounded-[10px] border border-[#111827]/[0.08]">
+                  <span className="text-[#6b7487] block text-[11.5px]">Tracking / Consignment ID</span>
+                  <div className="flex items-center justify-between gap-1 mt-1">
+                    <span className="font-mono font-semibold text-[#111827] text-[13px] truncate">
                       {order.deliveryPartner?.trackingCode || order.trackingNumber || order.orderId}
                     </span>
-                    <button
-                      onClick={handleRefreshParcelTracking}
-                      disabled={refreshingTracking}
-                      className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600 transition disabled:opacity-50"
-                      title="Refresh Live Courier Status"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 ${refreshingTracking ? "animate-spin" : ""}`} />
-                    </button>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(
-                          order.deliveryPartner?.trackingCode || order.trackingNumber || order.orderId
-                        );
-                        toast.success("Tracking number copied!");
-                      }}
-                      className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600 transition"
-                      title="Copy Tracking ID"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        onClick={handleRefreshParcelTracking}
+                        disabled={refreshingTracking}
+                        className="p-1 hover:bg-[#f5f7fa] rounded-[6px] text-[#6b7487] hover:text-[#047857] transition-colors disabled:opacity-50 cursor-pointer"
+                        title="Refresh Live Courier Status"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${refreshingTracking ? "animate-spin" : ""}`} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            order.deliveryPartner?.trackingCode || order.trackingNumber || order.orderId
+                          );
+                          toast.success("Tracking number copied!");
+                        }}
+                        className="p-1 hover:bg-[#f5f7fa] rounded-[6px] text-[#6b7487] hover:text-[#047857] transition-colors cursor-pointer"
+                        title="Copy Tracking ID"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   {order.deliveryPartner?.consignmentId && order.deliveryPartner.consignmentId !== (order.deliveryPartner?.trackingCode || order.trackingNumber) && (
-                    <span className="text-[10px] font-mono text-gray-400 block mt-0.5 truncate">
+                    <span className="text-[11px] font-mono text-[#6b7487] block mt-0.5 truncate">
                       Consignment: {order.deliveryPartner.consignmentId}
                     </span>
                   )}
                 </div>
 
-                <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
+                <div className="bg-white p-3.5 rounded-[10px] border border-[#111827]/[0.08] flex flex-col justify-between">
                   <div>
-                    <span className="text-gray-500 block text-xs">Estimated Delivery</span>
-                    <p className="font-semibold text-emerald-700 text-xs sm:text-sm mt-0.5">
+                    <span className="text-[#6b7487] block text-[11.5px]">Estimated Delivery</span>
+                    <p className="font-medium text-[#047857] text-[13px] mt-1">
                       {order.deliveryPartner?.estimatedDeliveryDate
                         ? formatDate(order.deliveryPartner.estimatedDeliveryDate)
                         : order.deliveryDate
@@ -606,20 +610,20 @@ export default function OrderDetailsClient({ orderId }) {
                         : "Within 24–48 Hours"}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
+                  <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-[#111827]/[0.06]">
                     {order.deliveryPartner?.trackingUrl ? (
                       <a
                         href={order.deliveryPartner.trackingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1 shadow-sm transition"
+                        className="flex-1 h-8 px-2.5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[6px] text-[12px] font-medium flex items-center justify-center gap-1 transition-colors"
                       >
                         <ExternalLink className="w-3 h-3" /> Track on Courier
                       </a>
                     ) : null}
                     <a
                       href="tel:+8801800633479"
-                      className="py-1.5 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition"
+                      className="h-8 px-3 bg-[#f5f7fa] hover:bg-[#eceff4] text-[#111827] border border-[#111827]/[0.08] rounded-[6px] text-[12px] font-medium flex items-center justify-center transition-colors"
                       title="Call Delivery Support"
                     >
                       Call Support
@@ -629,8 +633,8 @@ export default function OrderDetailsClient({ orderId }) {
               </div>
 
               {(order.deliveryNotes || order.deliveryPartner?.courierNotes) && (
-                <p className="text-xs text-gray-600 mt-3 bg-white/80 p-2.5 rounded-lg border border-gray-200">
-                  <strong>Delivery Instruction:</strong>{" "}
+                <p className="text-[12.5px] text-[#4b5565] mt-3 bg-white p-3 rounded-[8px] border border-[#111827]/[0.08]">
+                  <strong className="text-[#111827]">Delivery Instruction:</strong>{" "}
                   {order.deliveryPartner?.courierNotes || order.deliveryNotes}
                 </p>
               )}
@@ -639,21 +643,21 @@ export default function OrderDetailsClient({ orderId }) {
 
           {/* Delivery Confirmation OTP & Courier Security Code (#23) */}
           {order.deliveryOtp && order.orderStatus !== "Cancelled" && (
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 sm:px-6 bg-[#ecfdf5]/60 border-b border-[#047857]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-xl bg-emerald-600 text-white flex-shrink-0 shadow-sm">
-                  <Key className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-[8px] bg-[#047857] text-white flex items-center justify-center shrink-0">
+                  <Key className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-gray-900">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-[13.5px] font-semibold text-[#111827]">
                       Delivery Confirmation Code (OTP)
                     </h3>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+                    <span className="text-[11px] px-2 py-0.5 rounded-[4px] bg-[#ecfdf5] border border-[#047857]/20 text-[#047857] font-medium">
                       {order.orderStatus === "Delivered" ? "Verified" : "Share with Rider"}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600 mt-0.5">
+                  <p className="text-[12.5px] text-[#4b5565] mt-0.5">
                     {order.orderStatus === "Delivered"
                       ? "Order delivery was verified and confirmed with this security code."
                       : "Share this 6-digit verification code with the delivery rider upon receiving your parcel."}
@@ -662,7 +666,7 @@ export default function OrderDetailsClient({ orderId }) {
               </div>
 
               <div className="flex items-center gap-2 self-start sm:self-center">
-                <div className="px-4 py-2 rounded-xl bg-white border-2 border-dashed border-emerald-500 font-mono text-lg sm:text-xl font-bold tracking-widest text-emerald-700 shadow-sm">
+                <div className="px-3.5 py-1.5 rounded-[8px] bg-white border border-dashed border-[#047857]/50 font-mono text-[17px] font-semibold tracking-widest text-[#047857]">
                   {order.deliveryOtp}
                 </div>
                 <button
@@ -670,7 +674,7 @@ export default function OrderDetailsClient({ orderId }) {
                     navigator.clipboard.writeText(order.deliveryOtp);
                     toast.success("Delivery code copied!");
                   }}
-                  className="p-2 rounded-lg bg-white border border-gray-200 text-gray-600 hover:text-emerald-600 hover:border-emerald-300 transition shadow-sm"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-[8px] bg-white border border-[#111827]/[0.12] text-[#4b5565] hover:text-[#047857] hover:border-[#047857]/40 transition-colors cursor-pointer"
                   title="Copy Code"
                 >
                   <Copy className="w-4 h-4" />
@@ -679,18 +683,18 @@ export default function OrderDetailsClient({ orderId }) {
             </div>
           )}
 
-            <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="p-5 sm:p-6 space-y-6">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-base sm:text-lg font-semibold text-gray-800 flex items-center gap-2">
-                    <Package className="w-5 h-5 text-emerald-600" />
+                <div className="flex items-center justify-between mb-3.5">
+                  <h2 className="text-[15px] font-semibold text-[#111827] flex items-center gap-2">
+                    <Package className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
                     Order Items ({order.items?.length || 0})
                   </h2>
 
                   {canEdit && !isItemsEditing && (
                     <button
                       onClick={() => setIsItemsEditing(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 text-[12px] font-medium text-[#047857] bg-[#ecfdf5] hover:bg-[#d1fae5] border border-[#047857]/20 rounded-[6px] transition-colors cursor-pointer"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                       Edit Items
@@ -699,39 +703,42 @@ export default function OrderDetailsClient({ orderId }) {
                 </div>
 
                 {isItemsEditing ? (
-                  <div className="space-y-4 bg-gray-50 p-4 rounded-xl border">
-                    <p className="text-xs text-gray-500">
+                  <div className="space-y-4 bg-[#f5f7fa] p-4 rounded-[10px] border border-[#111827]/[0.08]">
+                    <p className="text-[12px] text-[#4b5565]">
                       Modify quantity or remove items before processing
                     </p>
 
-                    <div className="divide-y bg-white rounded-lg border">
+                    <div className="divide-y divide-[#111827]/[0.06] bg-white rounded-[8px] border border-[#111827]/[0.08] overflow-hidden">
                       {editItems.map((item, index) => (
                         <div
                           key={index}
                           className="p-3 flex items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <img
+                            <Image
                               src={
                                 item.image?.startsWith("http")
                                   ? item.image
                                   : `${BACKEND_URL}${item.image}`
                               }
-                              alt={item.name}
-                              className="w-12 h-12 object-cover rounded border flex-shrink-0"
+                              alt={item.name || "Item"}
+                              width={44}
+                              height={44}
+                              quality={80}
+                              className="w-11 h-11 object-cover rounded-[8px] border border-[#111827]/[0.08] shrink-0"
                             />
                             <div className="min-w-0">
-                              <h4 className="font-medium text-gray-800 text-sm truncate">
+                              <h4 className="font-medium text-[#111827] text-[13.5px] truncate">
                                 {item.name}
                               </h4>
-                              <p className="text-xs text-emerald-600 font-semibold">
+                              <p className="text-[12px] text-[#047857] font-mono tabular-nums font-medium">
                                 ৳{item.price?.toFixed(2)} each
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-3 flex-shrink-0">
-                            <div className="flex items-center gap-1 border rounded bg-gray-50">
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="flex items-center bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[6px]">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -740,11 +747,11 @@ export default function OrderDetailsClient({ orderId }) {
                                     item.quantity - 1,
                                   )
                                 }
-                                className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-200 rounded-l"
+                                className="w-7 h-7 flex items-center justify-center text-[#111827] hover:bg-white rounded-l-[6px] cursor-pointer"
                               >
                                 -
                               </button>
-                              <span className="w-8 text-center text-xs font-semibold">
+                              <span className="min-w-[2.25rem] px-1 text-center font-mono text-[12px] font-medium tabular-nums">
                                 {item.quantity}
                               </span>
                               <button
@@ -755,7 +762,7 @@ export default function OrderDetailsClient({ orderId }) {
                                     item.quantity + 1,
                                   )
                                 }
-                                className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-200 rounded-r"
+                                className="w-7 h-7 flex items-center justify-center text-[#111827] hover:bg-white rounded-r-[6px] cursor-pointer"
                               >
                                 +
                               </button>
@@ -764,7 +771,7 @@ export default function OrderDetailsClient({ orderId }) {
                             <button
                               type="button"
                               onClick={() => handleRemoveItem(index)}
-                              className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
+                              className="p-1.5 text-[#6b7487] hover:text-[#dc2626] hover:bg-[#fef2f2] rounded-[6px] cursor-pointer"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -773,11 +780,11 @@ export default function OrderDetailsClient({ orderId }) {
                       ))}
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2">
+                    <div className="flex justify-end gap-2 pt-1">
                       <button
                         type="button"
                         onClick={handleCancelItemsEdit}
-                        className="px-3 py-1.5 border text-xs font-medium text-gray-700 rounded-lg hover:bg-gray-100"
+                        className="h-8 px-3 border border-[#111827]/[0.14] bg-white text-[12.5px] font-medium text-[#111827] rounded-[6px] hover:bg-[#f5f7fa] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -785,45 +792,44 @@ export default function OrderDetailsClient({ orderId }) {
                         type="button"
                         onClick={handleSaveItems}
                         disabled={saving}
-                        className="px-4 py-1.5 bg-emerald-600 text-white text-xs font-medium rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                        className="h-8 px-3.5 bg-[#047857] text-white text-[12.5px] font-medium rounded-[6px] hover:bg-[#065f46] disabled:opacity-50 cursor-pointer"
                       >
                         {saving ? "Saving..." : "Save Items"}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="divide-y border rounded-xl overflow-hidden">
+                  <div className="divide-y divide-[#111827]/[0.06] border border-[#111827]/[0.08] rounded-[10px] overflow-hidden">
                     {order.items?.map((item, idx) => (
                       <div
                         key={idx}
-                        className="p-3 sm:p-4 flex items-center justify-between gap-3 bg-white hover:bg-gray-50 transition-colors"
+                        className="p-3 sm:px-4 flex items-center justify-between gap-3 bg-white hover:bg-[#f5f7fa]/60 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <img
+                          <Image
                             src={
                               item.image?.startsWith("http")
                                 ? item.image
                                 : `${BACKEND_URL}${item.image}`
                             }
-                            alt={item.name}
-                            className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded-lg border flex-shrink-0"
-                            onError={(e) => {
-                              e.target.src =
-                                'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
-                            }}
+                            alt={item.name || "Item"}
+                            width={48}
+                            height={48}
+                            quality={80}
+                            className="w-12 h-12 object-cover rounded-[8px] border border-[#111827]/[0.08] bg-[#f5f7fa] shrink-0"
                           />
                           <div className="min-w-0">
-                            <h4 className="font-semibold text-gray-800 text-sm sm:text-base truncate">
+                            <h4 className="font-medium text-[#111827] text-[13.5px] truncate">
                               {item.name}
                             </h4>
-                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                            <p className="text-[12px] text-[#6b7487] font-mono tabular-nums mt-0.5">
                               Qty: {item.quantity} × ৳{item.price?.toFixed(2)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="text-right flex-shrink-0">
-                          <p className="font-bold text-gray-800 text-sm sm:text-base">
+                        <div className="text-right shrink-0">
+                          <p className="font-semibold font-mono tabular-nums text-[#111827] text-[13.5px]">
                             ৳{(item.price * item.quantity).toFixed(2)}
                           </p>
                         </div>
@@ -833,18 +839,18 @@ export default function OrderDetailsClient({ orderId }) {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-5 border-t border-[#111827]/[0.08]">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-800 text-sm sm:text-base flex items-center gap-2">
-                      <Truck className="w-4 h-4 text-emerald-600" />
+                    <h3 className="font-semibold text-[#111827] text-[14px] flex items-center gap-2">
+                      <Truck className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
                       Shipping Address
                     </h3>
 
                     {canEdit && !isAddressEditing && (
                       <button
                         onClick={() => setIsAddressEditing(true)}
-                        className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-medium"
+                        className="inline-flex items-center gap-1 text-[12px] text-[#047857] hover:text-[#065f46] font-medium cursor-pointer"
                       >
                         <Edit2 className="w-3 h-3" /> Edit
                       </button>
@@ -852,9 +858,9 @@ export default function OrderDetailsClient({ orderId }) {
                   </div>
 
                   {isAddressEditing ? (
-                    <div className="space-y-3 bg-gray-50 p-4 rounded-xl border">
+                    <div className="space-y-3 bg-[#f5f7fa] p-4 rounded-[10px] border border-[#111827]/[0.08]">
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                        <label className="block text-[11.5px] font-medium text-[#4b5565] mb-1">
                           Street Address
                         </label>
                         <input
@@ -862,12 +868,12 @@ export default function OrderDetailsClient({ orderId }) {
                           name="street"
                           value={editData.street}
                           onChange={handleEditChange}
-                          className="w-full px-3 py-1.5 text-xs border rounded-lg focus:ring-1 focus:ring-emerald-500"
+                          className="w-full h-9 px-3 text-[12.5px] bg-white border border-[#111827]/[0.12] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857]"
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                          <label className="block text-[11.5px] font-medium text-[#4b5565] mb-1">
                             City
                           </label>
                           <input
@@ -875,11 +881,11 @@ export default function OrderDetailsClient({ orderId }) {
                             name="city"
                             value={editData.city}
                             onChange={handleEditChange}
-                            className="w-full px-3 py-1.5 text-xs border rounded-lg focus:ring-1 focus:ring-emerald-500"
+                            className="w-full h-9 px-3 text-[12.5px] bg-white border border-[#111827]/[0.12] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857]"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                          <label className="block text-[11.5px] font-medium text-[#4b5565] mb-1">
                             District/State
                           </label>
                           <input
@@ -887,13 +893,13 @@ export default function OrderDetailsClient({ orderId }) {
                             name="state"
                             value={editData.state}
                             onChange={handleEditChange}
-                            className="w-full px-3 py-1.5 text-xs border rounded-lg focus:ring-1 focus:ring-emerald-500"
+                            className="w-full h-9 px-3 text-[12.5px] bg-white border border-[#111827]/[0.12] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857]"
                           />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                          <label className="block text-[11.5px] font-medium text-[#4b5565] mb-1">
                             Postal Code
                           </label>
                           <input
@@ -901,11 +907,11 @@ export default function OrderDetailsClient({ orderId }) {
                             name="zipCode"
                             value={editData.zipCode}
                             onChange={handleEditChange}
-                            className="w-full px-3 py-1.5 text-xs border rounded-lg focus:ring-1 focus:ring-emerald-500"
+                            className="w-full h-9 px-3 text-[12.5px] font-mono bg-white border border-[#111827]/[0.12] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857]"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                          <label className="block text-[11.5px] font-medium text-[#4b5565] mb-1">
                             Country
                           </label>
                           <input
@@ -913,15 +919,15 @@ export default function OrderDetailsClient({ orderId }) {
                             name="country"
                             value={editData.country}
                             onChange={handleEditChange}
-                            className="w-full px-3 py-1.5 text-xs border rounded-lg focus:ring-1 focus:ring-emerald-500"
+                            className="w-full h-9 px-3 text-[12.5px] bg-white border border-[#111827]/[0.12] rounded-[6px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857]"
                           />
                         </div>
                       </div>
-                      <div className="flex justify-end gap-2 pt-2">
+                      <div className="flex justify-end gap-2 pt-1">
                         <button
                           type="button"
                           onClick={handleCancelEdit}
-                          className="px-3 py-1 border text-xs font-medium text-gray-700 rounded hover:bg-gray-100"
+                          className="h-8 px-3 border border-[#111827]/[0.14] bg-white text-[12px] font-medium text-[#111827] rounded-[6px] hover:bg-[#f5f7fa] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -929,15 +935,15 @@ export default function OrderDetailsClient({ orderId }) {
                           type="button"
                           onClick={handleSaveAddress}
                           disabled={saving}
-                          className="px-3 py-1 bg-emerald-600 text-white text-xs font-medium rounded hover:bg-emerald-700 disabled:opacity-50"
+                          className="h-8 px-3 bg-[#047857] text-white text-[12px] font-medium rounded-[6px] hover:bg-[#065f46] disabled:opacity-50 cursor-pointer"
                         >
                           {saving ? "Saving..." : "Save Address"}
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-gray-50 p-4 rounded-xl text-xs sm:text-sm text-gray-600 space-y-1">
-                      <p className="font-medium text-gray-800">
+                    <div className="bg-[#f5f7fa] p-4 rounded-[10px] border border-[#111827]/[0.08] text-[13px] text-[#4b5565] space-y-1">
+                      <p className="font-medium text-[#111827]">
                         {order.shippingAddress?.street}
                       </p>
                       <p>
@@ -951,21 +957,21 @@ export default function OrderDetailsClient({ orderId }) {
                 </div>
 
                 <div>
-                  <h3 className="font-semibold text-gray-800 text-sm sm:text-base mb-3 flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-emerald-600" />
+                  <h3 className="font-semibold text-[#111827] text-[14px] mb-3 flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
                     Payment Details
                   </h3>
-                  <div className="bg-gray-50 p-4 rounded-xl text-xs sm:text-sm text-gray-600 space-y-2">
+                  <div className="bg-[#f5f7fa] p-4 rounded-[10px] border border-[#111827]/[0.08] text-[13px] text-[#4b5565] space-y-2.5">
                     <div className="flex justify-between">
                       <span>Payment Method:</span>
-                      <span className="font-semibold text-gray-800 capitalize">
+                      <span className="font-medium text-[#111827] capitalize">
                         {order.paymentMethod?.replace(/_/g, " ") ||
                           "Cash on Delivery"}
                       </span>
                     </div>
-                    <div className="flex justify-between border-t pt-2 mt-2">
-                      <span>Total Amount:</span>
-                      <span className="font-bold text-emerald-600 text-base">
+                    <div className="flex justify-between border-t border-[#111827]/[0.08] pt-2.5">
+                      <span className="font-medium text-[#111827]">Total Amount:</span>
+                      <span className="font-semibold font-mono tabular-nums text-[#047857] text-[16px]">
                         ৳{order.totalAmount?.toFixed(2)}
                       </span>
                     </div>

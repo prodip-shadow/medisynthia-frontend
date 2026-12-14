@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { getSiteUrl } from "@/utils/seoUrls";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -11,7 +12,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl = getSiteUrl();
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -38,9 +39,6 @@ export const metadata = {
     email: false,
     address: false,
     telephone: false,
-  },
-  alternates: {
-    canonical: "/",
   },
   robots: {
     index: true,
@@ -107,13 +105,22 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
+      <head suppressHydrationWarning>
         <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var attrs=['bis_skin_checked','bis_register'];var clean=function(el){if(!el||!el.removeAttribute)return;for(var i=0;i<attrs.length;i++){if(el.hasAttribute&&el.hasAttribute(attrs[i]))el.removeAttribute(attrs[i]);}};var obs=new MutationObserver(function(muts){for(var i=0;i<muts.length;i++){clean(muts[i].target);}});obs.observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:attrs});document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('[bis_skin_checked],[bis_register]').forEach(clean);});setTimeout(function(){obs.disconnect();},5000);}catch(e){}})();`,
+          }}
         />
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col overflow-x-hidden">{children}</body>
+      <body suppressHydrationWarning className="min-h-full flex flex-col overflow-x-hidden">
+        {children}
+        <script
+          type="application/ld+json"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </body>
     </html>
   );
 }

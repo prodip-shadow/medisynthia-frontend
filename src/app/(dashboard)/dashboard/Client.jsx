@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import axiosClient from "@/api/axiosClient";
 import { useAuth } from "@/context/AuthContext";
@@ -34,7 +34,373 @@ import {
   Eye,
   FileCheck,
   TrendingUp,
+  ChevronDown,
 } from "lucide-react";
+
+function GenericSearchDropdown({
+  value,
+  onChange,
+  generics = [],
+  allowCustom = false,
+  placeholder = "Search or select generic...",
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState(value || "");
+  const wrapperRef = useRef(null);
+
+  useEffect(() => {
+    setQuery(value || "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setIsOpen(false);
+        if (!allowCustom) {
+          const exact = generics.find(
+            (g) => g.name?.toLowerCase() === (query || "").trim().toLowerCase()
+          );
+          if (exact) {
+            setQuery(exact.name);
+            onChange(exact.name);
+          } else {
+            setQuery(value || "");
+          }
+        }
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [allowCustom, generics, query, value, onChange]);
+
+  const trimmed = (query || "").trim();
+  const filtered = generics.filter((g) =>
+    (g.name || "").toLowerCase().includes(trimmed.toLowerCase())
+  );
+  const hasExactMatch = generics.some(
+    (g) => g.name?.toLowerCase() === trimmed.toLowerCase()
+  );
+
+  const handleSelect = (name) => {
+    setQuery(name);
+    onChange(name);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="relative" ref={wrapperRef}>
+      <div className="relative">
+        <input
+          type="text"
+          value={query}
+          onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setQuery(val);
+            setIsOpen(true);
+            if (allowCustom) {
+              onChange(val);
+            } else if (!val.trim()) {
+              onChange("");
+            }
+          }}
+          placeholder={placeholder}
+          className="w-full h-9 pl-3 pr-8 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6b7487] hover:text-[#111827]"
+          aria-label="Toggle generic dropdown"
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div className="absolute z-40 w-full mt-1 bg-white border border-[#111827]/[0.12] rounded-[8px] shadow-[0_8px_20px_rgba(17,24,39,0.1)] max-h-48 overflow-y-auto p-1">
+          {filtered.length > 0 ? (
+            filtered.slice(0, 50).map((g) => (
+              <button
+                key={g._id || g.name}
+                type="button"
+                onClick={() => handleSelect(g.name)}
+                className={`w-full px-2.5 py-1.5 rounded-[6px] text-left text-xs flex items-center justify-between transition-colors ${
+                  value?.toLowerCase() === g.name?.toLowerCase()
+                    ? "bg-[#ecfdf5] text-[#047857] font-medium"
+                    : "text-[#111827] hover:bg-[#f5f7fa]"
+                }`}
+              >
+                <span className="truncate">{g.name}</span>
+                {value?.toLowerCase() === g.name?.toLowerCase() && (
+                  <Check className="w-3.5 h-3.5 text-[#047857] shrink-0" />
+                )}
+              </button>
+            ))
+          ) : (
+            <div className="px-2.5 py-2 text-[11px] text-[#6b7487]">
+              {allowCustom ? "No matching generic in list" : "No matching generic found"}
+            </div>
+          )}
+
+          {allowCustom && trimmed && !hasExactMatch && (
+            <button
+              type="button"
+              onClick={() => handleSelect(trimmed)}
+              className="w-full px-2.5 py-1.5 mt-0.5 rounded-[6px] text-left text-xs text-[#047857] hover:bg-[#ecfdf5] font-medium flex items-center gap-1.5 border-t border-[#111827]/[0.06]"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Use &quot;{trimmed}&quot;</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MedicineSearchDropdown({
+  value,
+  onChange,
+  onSelectMedicine,
+  medicines = [],
+  placeholder = "Search or select medicine...",
+  required = false,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState(value || "");
+  const wrapperRef = useRef(null);
+
+  useEffect(() => {
+    setQuery(value || "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const trimmed = (query || "").trim();
+  const filtered = medicines.filter((m) => {
+    const name = (m.productName || "").toLowerCase();
+    const generic = (m.productGeneric || "").toLowerCase();
+    const q = trimmed.toLowerCase();
+    return name.includes(q) || generic.includes(q);
+  });
+  const hasExactMatch = medicines.some(
+    (m) => (m.productName || "").toLowerCase() === trimmed.toLowerCase()
+  );
+
+  const handleSelect = (med) => {
+    const name = med.productName || "";
+    setQuery(name);
+    onChange(name);
+    if (onSelectMedicine) {
+      onSelectMedicine(med);
+    }
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="relative" ref={wrapperRef}>
+      <div className="relative">
+        <input
+          type="text"
+          required={required}
+          value={query}
+          onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setQuery(val);
+            onChange(val);
+            setIsOpen(true);
+          }}
+          placeholder={placeholder}
+          className="w-full h-9 pl-3 pr-8 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6b7487] hover:text-[#111827]"
+          aria-label="Toggle medicine dropdown"
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div className="absolute z-40 w-full mt-1 bg-white border border-[#111827]/[0.12] rounded-[8px] shadow-[0_8px_20px_rgba(17,24,39,0.1)] max-h-56 overflow-y-auto p-1">
+          {filtered.length > 0 ? (
+            filtered.slice(0, 50).map((m) => (
+              <button
+                key={m._id || m.productName}
+                type="button"
+                onClick={() => handleSelect(m)}
+                className={`w-full px-2.5 py-1.5 rounded-[6px] text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                  value?.toLowerCase() === m.productName?.toLowerCase()
+                    ? "bg-[#ecfdf5] text-[#047857] font-medium"
+                    : "text-[#111827] hover:bg-[#f5f7fa]"
+                }`}
+              >
+                <div className="min-w-0">
+                  <span className="truncate block">{m.productName}</span>
+                  {(m.productGeneric || m.strength) && (
+                    <span className="text-[10.5px] text-[#6b7487] truncate block">
+                      {[m.productGeneric, m.strength].filter(Boolean).join(" • ")}
+                    </span>
+                  )}
+                </div>
+                {value?.toLowerCase() === m.productName?.toLowerCase() && (
+                  <Check className="w-3.5 h-3.5 text-[#047857] shrink-0" />
+                )}
+              </button>
+            ))
+          ) : (
+            <div className="px-2.5 py-2 text-[11px] text-[#6b7487]">
+              No matching medicine in catalog
+            </div>
+          )}
+
+          {trimmed && !hasExactMatch && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery(trimmed);
+                onChange(trimmed);
+                setIsOpen(false);
+              }}
+              className="w-full px-2.5 py-1.5 mt-0.5 rounded-[6px] text-left text-xs text-[#047857] hover:bg-[#ecfdf5] font-medium flex items-center gap-1.5 border-t border-[#111827]/[0.06]"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Use &quot;{trimmed}&quot;</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StoreSearchDropdown({
+  value,
+  onChange,
+  stores = [],
+  placeholder = "Search and select a retailer store...",
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const wrapperRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedStore = stores.find((s) => s._id === value);
+  const q = searchTerm.trim().toLowerCase();
+  const filteredStores = stores.filter((s) => {
+    const name = (s.storeName || "").toLowerCase();
+    const city = (s.storeAddress?.city || "").toLowerCase();
+    const owner = (s.ownerName || "").toLowerCase();
+    return name.includes(q) || city.includes(q) || owner.includes(q);
+  });
+
+  return (
+    <div className="relative" ref={wrapperRef}>
+      <button
+        type="button"
+        onClick={() => {
+          setIsOpen((prev) => !prev);
+          setSearchTerm("");
+        }}
+        className={`w-full h-10 px-3 rounded-[8px] border border-[#047857]/30 focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 text-[13px] font-medium bg-white flex items-center justify-between gap-2 cursor-pointer text-left ${
+          selectedStore ? "text-[#111827]" : "text-[#6b7487]"
+        }`}
+      >
+        <span className="truncate">
+          {selectedStore
+            ? `${selectedStore.storeName}${selectedStore.storeAddress?.city ? ` — ${selectedStore.storeAddress.city}` : ""}`
+            : placeholder}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#047857] shrink-0 transition-transform ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute z-50 w-full mt-1.5 bg-white border border-[#111827]/[0.12] rounded-[10px] shadow-[0_10px_28px_rgba(17,24,39,0.12)] overflow-hidden">
+          <div className="p-2 border-b border-[#111827]/[0.08] bg-[#f9fafb]">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#6b7487] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                autoFocus
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search store name, owner, or city..."
+                className="w-full h-8 pl-8 pr-3 rounded-[6px] border border-[#111827]/[0.12] bg-white text-xs text-[#111827] placeholder:text-[#6b7487] outline-none focus:border-[#047857]"
+              />
+            </div>
+          </div>
+
+          <div className="max-h-56 overflow-y-auto p-1">
+            {filteredStores.length > 0 ? (
+              filteredStores.map((store) => {
+                const isSelected = store._id === value;
+                return (
+                  <button
+                    key={store._id}
+                    type="button"
+                    onClick={() => {
+                      onChange(store._id);
+                      setIsOpen(false);
+                      setSearchTerm("");
+                    }}
+                    className={`w-full px-3 py-2 rounded-[6px] text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                      isSelected
+                        ? "bg-[#ecfdf5] text-[#047857] font-medium"
+                        : "text-[#111827] hover:bg-[#f5f7fa]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="truncate block">{store.storeName}</span>
+                      {(store.ownerName || store.storeAddress?.city) && (
+                        <span className="text-[10.5px] text-[#6b7487] truncate block">
+                          {[store.ownerName, store.storeAddress?.city].filter(Boolean).join(" • ")}
+                        </span>
+                      )}
+                    </div>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#047857] shrink-0" />}
+                  </button>
+                );
+              })
+            ) : (
+              <div className="px-3 py-3 text-[11.5px] text-[#6b7487] text-center">
+                No matching retailer store found
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function RetailerDashboardClient() {
   const { user, isAuthenticated, isInitialized, loadingRetailerStatus, isRetailer, retailerData, retailerStatus, refreshRetailerStatus } = useAuth();
@@ -54,6 +420,8 @@ export default function RetailerDashboardClient() {
   const [myProducts, setMyProducts] = useState([]);
   const [productStats, setProductStats] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [genericsList, setGenericsList] = useState([]);
+  const [medicinesList, setMedicinesList] = useState([]);
 
   // Search & Filter
   const [feedSearch, setFeedSearch] = useState("");
@@ -85,6 +453,8 @@ export default function RetailerDashboardClient() {
   ]);
   const [createReqNotes, setCreateReqNotes] = useState("");
   const [createReqTargetType, setCreateReqTargetType] = useState("store_owner");
+  const [createReqTargetStore, setCreateReqTargetStore] = useState("");
+  const [approvedRetailers, setApprovedRetailers] = useState([]);
   const [submittingCreateReq, setSubmittingCreateReq] = useState(false);
 
   // Edit Requisition Modal State
@@ -125,24 +495,20 @@ export default function RetailerDashboardClient() {
     dose: "",
     totalQuantity: 100,
     productSuplier: "",
+    unitPrice: "",
+    stripPrice: "",
+    packPriceInfo: "",
+    indications: "",
+    pharmacology: "",
+    dosageAdministration: "",
+    drugInteractions: "",
+    contraindications: "",
+    sideEffect: "",
+    precautionsWarnings: "",
+    pregnancyLactation: "",
+    storageConditions: "",
   });
   const [submittingProduct, setSubmittingProduct] = useState(false);
-
-  // Medicine Applications State (Criteria #4)
-  const [medicineApps, setMedicineApps] = useState([]);
-  const [loadingMedicineApps, setLoadingMedicineApps] = useState(false);
-  const [showApplyMedicineModal, setShowApplyMedicineModal] = useState(false);
-  const [medicineAppForm, setMedicineAppForm] = useState({
-    medicineName: "",
-    genericName: "",
-    manufacturer: "",
-    dosageForm: "Tablet",
-    strength: "",
-    drugLicenseNo: "",
-    prescriptionRequired: false,
-    notes: "",
-  });
-  const [submittingMedicineApp, setSubmittingMedicineApp] = useState(false);
 
   // 1. Initial Data Fetching
   const fetchMyRequisitions = useCallback(async () => {
@@ -193,20 +559,6 @@ export default function RetailerDashboardClient() {
     }
   }, []);
 
-  const fetchMedicineApps = useCallback(async () => {
-    setLoadingMedicineApps(true);
-    try {
-      const res = await axiosClient.get("/medicine-application/my-applications");
-      if (res.data?.success) {
-        setMedicineApps(res.data.data || []);
-      }
-    } catch (e) {
-      // silent
-    } finally {
-      setLoadingMedicineApps(false);
-    }
-  }, []);
-
   const fetchCategories = useCallback(async () => {
     try {
       const res = await axiosClient.get("/category");
@@ -216,18 +568,49 @@ export default function RetailerDashboardClient() {
     } catch (e) {}
   }, []);
 
+  const fetchGenerics = useCallback(async () => {
+    try {
+      const res = await axiosClient.get("/generic");
+      const list = res.data?.generics || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+      if (Array.isArray(list)) {
+        setGenericsList(list);
+      }
+    } catch (e) {}
+  }, []);
+
+  const fetchMedicinesList = useCallback(async () => {
+    try {
+      const res = await axiosClient.get("/product/getAll?limit=200");
+      const list = res.data?.products || res.data?.data || [];
+      if (Array.isArray(list)) {
+        setMedicinesList(list);
+      }
+    } catch (e) {}
+  }, []);
+
+  const fetchApprovedRetailers = useCallback(async () => {
+    try {
+      const res = await axiosClient.get("/retailer/approved-stores");
+      if (res.data?.success && Array.isArray(res.data.retailers)) {
+        setApprovedRetailers(res.data.retailers);
+      }
+    } catch (e) {}
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
       fetchCategories();
+      fetchGenerics();
+      fetchMedicinesList();
       if (isRetailer) {
         fetchMyRequisitions();
         fetchOpenFeed();
         fetchMyProducts();
-        fetchMedicineApps();
+        fetchApprovedRetailers();
       }
     }
     setLoadingInitial(false);
-  }, [isAuthenticated, isRetailer, fetchCategories, fetchMyRequisitions, fetchOpenFeed, fetchMyProducts, fetchMedicineApps]);
+  }, [isAuthenticated, isRetailer, fetchCategories, fetchGenerics, fetchMedicinesList, fetchApprovedRetailers, fetchMyRequisitions, fetchOpenFeed, fetchMyProducts]);
 
   // Handle Apply Form
   const handleApplySubmit = async (e) => {
@@ -295,6 +678,10 @@ export default function RetailerDashboardClient() {
 
   const handleCreateRequisitionSubmit = async (e) => {
     e.preventDefault();
+    if (createReqTargetType === "retailer" && !createReqTargetStore) {
+      toast.error("Please select a target retailer store");
+      return;
+    }
     for (let i = 0; i < createReqItems.length; i++) {
       if (!createReqItems[i].medicineName.trim()) {
         toast.error(`Please enter medicine name for item #${i + 1}`);
@@ -310,11 +697,19 @@ export default function RetailerDashboardClient() {
     try {
       const res = await axiosClient.post("/requisition/create", {
         targetType: createReqTargetType,
+        targetStore:
+          createReqTargetType === "retailer" && createReqTargetStore
+            ? createReqTargetStore
+            : undefined,
         items: createReqItems,
         notes: createReqNotes,
       });
       if (res.data?.success) {
-        toast.success("Medicine requisition broadcasted to network successfully!");
+        toast.success(
+          createReqTargetType === "retailer" && createReqTargetStore
+            ? "Requisition sent to selected retailer!"
+            : "Medicine requisition broadcasted to network successfully!"
+        );
         setCreateReqItems([
           {
             medicineName: "",
@@ -327,6 +722,7 @@ export default function RetailerDashboardClient() {
           },
         ]);
         setCreateReqNotes("");
+        setCreateReqTargetStore("");
         fetchMyRequisitions();
         setActiveTab("my-requests");
       }
@@ -548,6 +944,7 @@ export default function RetailerDashboardClient() {
       if (res.data?.success) {
         toast.success(`Invoice #${String(challanNumber).replace(/^CHAL-/i, "INV-")} status updated to ${newStatus}!`);
         fetchMyRequisitions();
+        fetchOpenFeed();
         if (selectedChallan && selectedChallan.challan?.challanNumber === challanNumber) {
           setSelectedChallan({
             ...selectedChallan,
@@ -557,6 +954,55 @@ export default function RetailerDashboardClient() {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to update status");
+    }
+  };
+
+  // Requesting Retailer: Confirm or Decline a Supply Offer before Dispatch
+  const handleRespondToOffer = async (requisitionId, fulfillmentId, action) => {
+    let reason = "";
+    if (action === "reject") {
+      const resSwal = await Swal.fire({
+        title: "Decline Supply Offer?",
+        input: "text",
+        inputLabel: "Reason (optional)",
+        inputPlaceholder: "e.g. Price too high or found another supplier",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#dc2626",
+        cancelButtonColor: "#6b7280",
+        confirmButtonText: "Decline Offer",
+        cancelButtonText: "Cancel",
+      });
+      if (!resSwal.isConfirmed) return;
+      reason = resSwal.value || "";
+    } else {
+      const resSwal = await Swal.fire({
+        title: "Confirm Supply Offer?",
+        text: "Once confirmed, the supplier will be notified to dispatch these medicines to your store.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#047857",
+        cancelButtonColor: "#6b7280",
+        confirmButtonText: "Yes, Confirm Offer",
+        cancelButtonText: "Cancel",
+      });
+      if (!resSwal.isConfirmed) return;
+    }
+
+    try {
+      const res = await axiosClient.patch(
+        `/requisition/${requisitionId}/fulfillment/${fulfillmentId}/respond`,
+        { action, reason }
+      );
+      if (res.data?.success) {
+        toast.success(res.data.message || (action === "confirm" ? "Offer confirmed!" : "Offer declined."));
+        fetchMyRequisitions();
+        fetchOpenFeed();
+      } else {
+        toast.error(res.data?.message || "Failed to respond to offer");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to respond to offer");
     }
   };
 
@@ -576,6 +1022,18 @@ export default function RetailerDashboardClient() {
       totalQuantity: product.totalQuantity ?? 100,
       isAvailable: product.isAvailable !== false,
       productSuplier: retailerData?.storeName || "",
+      unitPrice: product.unitPrice ?? "",
+      stripPrice: product.stripPrice ?? "",
+      packPriceInfo: product.packPriceInfo || "",
+      indications: product.indications || "",
+      pharmacology: product.pharmacology || "",
+      dosageAdministration: product.dosageAdministration || "",
+      drugInteractions: product.drugInteractions || "",
+      contraindications: product.contraindications || "",
+      sideEffect: product.sideEffect || "",
+      precautionsWarnings: product.precautionsWarnings || "",
+      pregnancyLactation: product.pregnancyLactation || "",
+      storageConditions: product.storageConditions || "",
     });
     setShowAddProductModal(true);
   };
@@ -600,6 +1058,18 @@ export default function RetailerDashboardClient() {
       if (newProduct.strength) formData.append("strength", newProduct.strength.trim());
       if (newProduct.dose) formData.append("dose", newProduct.dose.trim());
       if (newProduct.productDescription) formData.append("productDescription", newProduct.productDescription.trim());
+      if (newProduct.unitPrice !== "" && newProduct.unitPrice !== undefined) formData.append("unitPrice", newProduct.unitPrice);
+      if (newProduct.stripPrice !== "" && newProduct.stripPrice !== undefined) formData.append("stripPrice", newProduct.stripPrice);
+      if (newProduct.packPriceInfo) formData.append("packPriceInfo", newProduct.packPriceInfo.trim());
+      if (newProduct.indications) formData.append("indications", newProduct.indications.trim());
+      if (newProduct.pharmacology) formData.append("pharmacology", newProduct.pharmacology.trim());
+      if (newProduct.dosageAdministration) formData.append("dosageAdministration", newProduct.dosageAdministration.trim());
+      if (newProduct.drugInteractions) formData.append("drugInteractions", newProduct.drugInteractions.trim());
+      if (newProduct.contraindications) formData.append("contraindications", newProduct.contraindications.trim());
+      if (newProduct.sideEffect) formData.append("sideEffect", newProduct.sideEffect.trim());
+      if (newProduct.precautionsWarnings) formData.append("precautionsWarnings", newProduct.precautionsWarnings.trim());
+      if (newProduct.pregnancyLactation) formData.append("pregnancyLactation", newProduct.pregnancyLactation.trim());
+      if (newProduct.storageConditions) formData.append("storageConditions", newProduct.storageConditions.trim());
       formData.append("productSupplierName", retailerData?.storeName || user?.username || "Verified Pharmacy");
       if (editingProduct) {
         formData.append("isAvailable", String(newProduct.isAvailable !== false));
@@ -634,49 +1104,6 @@ export default function RetailerDashboardClient() {
       toast.error(err.response?.data?.message || (editingProduct ? "Failed to update product" : "Failed to add product"));
     } finally {
       setSubmittingProduct(false);
-    }
-  };
-
-  // Submit Medicine Permission Application (Criteria #4)
-  const handleApplyMedicineSubmit = async (e) => {
-    e.preventDefault();
-    if (!medicineAppForm.medicineName.trim()) {
-      toast.error("Medicine name is required");
-      return;
-    }
-    const drugLicense = medicineAppForm.drugLicenseNo || retailerData?.drugLicenseNo || "";
-    if (!drugLicense.trim()) {
-      toast.error("Drug License number is required for medicine permission");
-      return;
-    }
-
-    setSubmittingMedicineApp(true);
-    try {
-      const res = await axiosClient.post("/medicine-application/submit", {
-        ...medicineAppForm,
-        drugLicenseNo: drugLicense.trim(),
-      });
-      if (res.data?.success) {
-        toast.success("Medicine application submitted for admin review!");
-        setShowApplyMedicineModal(false);
-        setMedicineAppForm({
-          medicineName: "",
-          genericName: "",
-          manufacturer: "",
-          dosageForm: "Tablet",
-          strength: "",
-          drugLicenseNo: "",
-          prescriptionRequired: false,
-          notes: "",
-        });
-        fetchMedicineApps();
-      } else {
-        toast.error(res.data?.message || "Failed to submit application");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to submit medicine application");
-    } finally {
-      setSubmittingMedicineApp(false);
     }
   };
 
@@ -1040,7 +1467,6 @@ export default function RetailerDashboardClient() {
     { id: "new-request", label: "Create Requisition", icon: Plus, count: null },
     { id: "market-feed", label: "Market Feed", icon: Layers, count: openFeed.length, highlight: openFeed.length > 0 },
     { id: "products", label: "Store Products", icon: Package, count: myProducts.length },
-    { id: "medicine-apps", label: "Medicine Applications", icon: ShieldCheck, count: medicineApps.length },
   ];
 
   const activeNavMeta = {
@@ -1049,7 +1475,6 @@ export default function RetailerDashboardClient() {
     "new-request": { title: "Create requisition", subtitle: "Broadcast urgent medicine requests to verified pharmacies or store owners" },
     "market-feed": { title: "Pharmacy exchange market feed", subtitle: "Fulfill open requisitions from neighboring pharmacies and issue A4 invoices" },
     products: { title: "Store products & inventory", subtitle: "Manage medicines listed under your pharmacy on MediSynthia" },
-    "medicine-apps": { title: "Medicine applications", subtitle: "Apply for regulatory authorization to dispense prescription medicines" },
   }[activeTab] || { title: "Pharmacy workspace", subtitle: "B2B Pharmacy Exchange & Requisitions" };
 
   return (
@@ -1440,20 +1865,13 @@ export default function RetailerDashboardClient() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#111827]/[0.08] grid grid-cols-2 gap-2">
+                <div className="pt-2 border-t border-[#111827]/[0.08]">
                   <button
                     type="button"
                     onClick={() => setActiveTab("products")}
-                    className="h-9 px-3 rounded-[8px] border border-[#111827]/[0.12] hover:bg-[#f5f7fa] text-xs font-medium text-[#111827] transition-colors text-center"
+                    className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.12] hover:bg-[#f5f7fa] text-xs font-medium text-[#111827] transition-colors text-center"
                   >
                     Manage catalog
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("medicine-apps")}
-                    className="h-9 px-3 rounded-[8px] border border-[#111827]/[0.12] hover:bg-[#f5f7fa] text-xs font-medium text-[#111827] transition-colors text-center"
-                  >
-                    Rx permissions
                   </button>
                 </div>
               </div>
@@ -1668,22 +2086,55 @@ export default function RetailerDashboardClient() {
                                 </div>
                                 <p className="text-[#4b5565] mt-1">
                                   Total: <span className="font-mono font-medium text-[#111827] tabular-nums">৳{ful.totalAmount}</span> • Status:{" "}
-                                  <span className="font-medium text-[#047857] capitalize">
-                                    {ful.deliveryStatus?.replace(/_/g, " ")}
+                                  <span
+                                    className={`font-medium capitalize ${
+                                      ful.deliveryStatus === "pending_confirmation"
+                                        ? "text-amber-700"
+                                        : ful.deliveryStatus === "rejected"
+                                        ? "text-red-600"
+                                        : "text-[#047857]"
+                                    }`}
+                                  >
+                                    {ful.deliveryStatus === "pending_confirmation"
+                                      ? "Awaiting Your Confirmation"
+                                      : ful.deliveryStatus === "confirmed"
+                                      ? "Confirmed • Waiting for Dispatch"
+                                      : ful.deliveryStatus === "rejected"
+                                      ? "Declined"
+                                      : ful.deliveryStatus?.replace(/_/g, " ")}
                                   </span>
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
                                 <button
                                   onClick={() => viewChallan(ful.challanNumber)}
                                   className="px-3 py-1.5 bg-white hover:bg-[#eceff4] border border-[#111827]/[0.14] text-[#111827] font-medium rounded-[8px] flex items-center gap-1.5 transition-colors whitespace-nowrap"
                                 >
                                   <Eye className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
-                                  View Invoice
+                                  View Offer / Invoice
                                 </button>
 
-                                {ful.deliveryStatus !== "received" && (
+                                {ful.deliveryStatus === "pending_confirmation" && (
+                                  <>
+                                    <button
+                                      onClick={() => handleRespondToOffer(req._id, ful._id || ful.fulfillmentId, "confirm")}
+                                      className="px-3 py-1.5 bg-[#047857] hover:bg-[#065f46] text-white font-medium rounded-[8px] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                                    >
+                                      <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                      Confirm Offer
+                                    </button>
+                                    <button
+                                      onClick={() => handleRespondToOffer(req._id, ful._id || ful.fulfillmentId, "reject")}
+                                      className="px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-medium rounded-[8px] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                                    >
+                                      <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                      Decline
+                                    </button>
+                                  </>
+                                )}
+
+                                {(ful.deliveryStatus === "dispatched" || ful.deliveryStatus === "ready_for_pickup") && (
                                   <button
                                     onClick={() => handleUpdateChallanStatus(ful.challanNumber, "received")}
                                     className="px-3 py-1.5 bg-[#047857] hover:bg-[#065f46] text-white font-medium rounded-[8px] flex items-center gap-1.5 transition-colors whitespace-nowrap"
@@ -1746,7 +2197,10 @@ export default function RetailerDashboardClient() {
 
                 <button
                   type="button"
-                  onClick={() => setCreateReqTargetType("store_owner")}
+                  onClick={() => {
+                    setCreateReqTargetType("store_owner");
+                    setCreateReqTargetStore("");
+                  }}
                   className={`w-full p-4 rounded-[12px] border text-left transition-colors duration-150 ${
                     createReqTargetType === "store_owner"
                       ? "border-[#047857] bg-[#047857]/[0.04]"
@@ -1800,6 +2254,32 @@ export default function RetailerDashboardClient() {
               </button>
             </div>
 
+            {createReqTargetType === "retailer" && (
+              <div className="p-4 rounded-[12px] border border-[#047857]/25 bg-[#ecfdf5]/70 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-[8px] bg-[#047857] text-white flex items-center justify-center shrink-0">
+                      <Store className="w-4 h-4" strokeWidth={1.75} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#111827]">
+                        Select Target Retailer Store <span className="text-red-600">*</span>
+                      </label>
+                      <p className="text-[11px] text-[#065f46]">
+                        Choose the retailer store you want to buy from
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <StoreSearchDropdown
+                  value={createReqTargetStore}
+                  onChange={(storeId) => setCreateReqTargetStore(storeId)}
+                  stores={approvedRetailers}
+                  placeholder="Search and select a retailer store..."
+                />
+              </div>
+            )}
+
             <div className="space-y-4">
               {createReqItems.map((item, index) => (
                 <div key={index} className="p-4 rounded-[12px] border border-[#111827]/[0.08] bg-[#f5f7fa] space-y-3">
@@ -1820,23 +2300,36 @@ export default function RetailerDashboardClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
                       <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Medicine Brand Name *</label>
-                      <input
-                        type="text"
+                      <MedicineSearchDropdown
                         required
-                        placeholder="e.g. Napa Extra, Seclo, Sergel"
                         value={item.medicineName}
-                        onChange={(e) => handleReqItemChange(index, "medicineName", e.target.value)}
-                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
+                        onChange={(val) => handleReqItemChange(index, "medicineName", val)}
+                        onSelectMedicine={(med) => {
+                          if (!item.genericName && med.productGeneric) {
+                            handleReqItemChange(index, "genericName", med.productGeneric);
+                          }
+                          if (!item.strength && med.strength) {
+                            handleReqItemChange(index, "strength", med.strength);
+                          }
+                        }}
+                        medicines={medicinesList}
+                        placeholder="Search or select medicine (e.g. Napa Extra, Seclo)"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Active Generic Component</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Paracetamol"
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">
+                        Active Generic Component
+                      </label>
+                      <GenericSearchDropdown
                         value={item.genericName}
-                        onChange={(e) => handleReqItemChange(index, "genericName", e.target.value)}
-                        className="w-full h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/15 text-xs text-[#111827] outline-none bg-white"
+                        onChange={(val) => handleReqItemChange(index, "genericName", val)}
+                        generics={genericsList}
+                        allowCustom={createReqTargetType === "retailer"}
+                        placeholder={
+                          createReqTargetType === "retailer"
+                            ? "Search or type generic..."
+                            : "Search & select generic..."
+                        }
                       />
                     </div>
                   </div>
@@ -2043,19 +2536,75 @@ export default function RetailerDashboardClient() {
                         {req.notes}
                       </p>
                     )}
+
+                    {/* My submitted offers on this requisition */}
+                    {(() => {
+                      const myOffers = (req.fulfillments || []).filter(
+                        (f) =>
+                          (f.supplyingStore?._id || f.supplyingStore) === retailerData?._id
+                      );
+                      if (myOffers.length === 0) return null;
+                      return (
+                        <div className="space-y-1.5 pt-1">
+                          {myOffers.map((of, i) => (
+                            <div
+                              key={of.fulfillmentId || i}
+                              className="p-2.5 rounded-[8px] border border-[#111827]/[0.08] bg-[#f5f7fa] flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                            >
+                              <div>
+                                <span className="font-mono font-medium text-[#111827]">
+                                  #{String(of.challanNumber || "").replace(/^CHAL-/i, "INV-")}
+                                </span>
+                                <span className="mx-1.5 text-[#6b7487]">•</span>
+                                <span className="font-mono text-[#047857]">৳{of.totalAmount}</span>
+                                <span className="mx-1.5 text-[#6b7487]">•</span>
+                                <span
+                                  className={`font-medium ${
+                                    of.deliveryStatus === "pending_confirmation"
+                                      ? "text-amber-700"
+                                      : of.deliveryStatus === "rejected"
+                                      ? "text-red-600"
+                                      : "text-[#047857]"
+                                  }`}
+                                >
+                                  {of.deliveryStatus === "pending_confirmation"
+                                    ? "Awaiting Retailer Confirmation"
+                                    : of.deliveryStatus === "confirmed"
+                                    ? "Confirmed — Ready to Send"
+                                    : of.deliveryStatus === "rejected"
+                                    ? "Declined"
+                                    : of.deliveryStatus?.replace(/_/g, " ")}
+                                </span>
+                              </div>
+                              {(of.deliveryStatus === "confirmed" || of.deliveryStatus === "ready_for_pickup") && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateChallanStatus(of.challanNumber, "dispatched")}
+                                  className="px-2.5 py-1 rounded-[6px] bg-[#047857] hover:bg-[#065f46] text-white text-[11px] font-medium"
+                                >
+                                  Send / Dispatch Medicine
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="pt-3 border-t border-[#111827]/[0.08] flex items-center justify-between gap-2">
                     <span className="text-[11px] font-mono text-[#6b7487]">
                       {new Date(req.createdAt).toLocaleDateString()}
                     </span>
-                    <button
-                      onClick={() => openFulfillModal(req)}
-                      className="px-3.5 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      Fulfill Requisition
-                    </button>
+                    {req.status !== "fulfilled" && req.status !== "cancelled" && (
+                      <button
+                        onClick={() => openFulfillModal(req)}
+                        className="px-3.5 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        Send Supply Offer
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -2150,10 +2699,33 @@ export default function RetailerDashboardClient() {
                         </td>
                         <td className="p-3.5 font-mono tabular-nums text-[#111827]">{p.totalQuantity || 100}</td>
                         <td className="p-3.5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827]">
-                            <span className={`w-1.5 h-1.5 rounded-full ${p.isAvailable ? "bg-[#047857]" : "bg-red-600"}`} />
-                            {p.isAvailable ? "In Stock" : "Out of Stock"}
-                          </span>
+                          <div className="flex flex-col gap-1 items-start">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827]">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  p.approvalStatus === "rejected"
+                                    ? "bg-red-600"
+                                    : p.approvalStatus === "pending"
+                                    ? "bg-amber-500"
+                                    : p.isAvailable
+                                    ? "bg-[#047857]"
+                                    : "bg-red-600"
+                                }`}
+                              />
+                              {p.approvalStatus === "pending"
+                                ? "Pending Admin Approval"
+                                : p.approvalStatus === "rejected"
+                                ? "Rejected"
+                                : p.isAvailable
+                                ? "Approved • In Stock"
+                                : "Approved • Out of Stock"}
+                            </span>
+                            {p.approvalStatus === "rejected" && p.rejectionReason && (
+                              <span className="text-[10px] text-red-600 max-w-[180px] truncate" title={p.rejectionReason}>
+                                {p.rejectionReason}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="p-3.5 text-right">
                           <div className="inline-flex items-center gap-1">
@@ -2172,95 +2744,6 @@ export default function RetailerDashboardClient() {
                               <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                             </button>
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ================= TAB 6: MEDICINE APPLICATIONS (Criteria #4) ================= */}
-      {activeTab === "medicine-apps" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-[14px] border border-[#111827]/[0.08]">
-            <div>
-              <h2 className="text-lg font-medium text-[#111827] flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
-                Store medicine applications
-              </h2>
-              <p className="text-xs text-[#6b7487] mt-1">
-                Apply for authorization to list and sell regulated or prescription medicines in your pharmacy.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowApplyMedicineModal(true)}
-              className="px-4 py-2.5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[10px] text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.5} />
-              Apply to Sell Medicine
-            </button>
-          </div>
-
-          {loadingMedicineApps ? (
-            <div className="text-center py-12 text-[#6b7487] text-xs">Loading medicine applications...</div>
-          ) : medicineApps.length === 0 ? (
-            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-8 text-center text-[#6b7487]">
-              <FileCheck className="w-10 h-10 text-[#6b7487]/40 mx-auto mb-3" strokeWidth={1.5} />
-              <p className="font-medium text-sm text-[#111827]">No medicine applications submitted yet</p>
-              <p className="text-xs text-[#6b7487] mt-1">Submit an application with your Drug License to get authorization to sell prescription medicines.</p>
-              <button
-                onClick={() => setShowApplyMedicineModal(true)}
-                className="mt-4 px-4 py-2 bg-[#047857] text-white rounded-[10px] text-xs font-medium hover:bg-[#065f46] transition-colors"
-              >
-                Apply for Medicine Authorization
-              </button>
-            </div>
-          ) : (
-            <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-[#f5f7fa] text-[#4b5565] font-medium border-b border-[#111827]/[0.08]">
-                    <tr>
-                      <th className="p-3.5 font-medium">Medicine Name</th>
-                      <th className="p-3.5 font-medium">Generic</th>
-                      <th className="p-3.5 font-medium">Dosage / Strength</th>
-                      <th className="p-3.5 font-medium">Drug License</th>
-                      <th className="p-3.5 font-medium">Status</th>
-                      <th className="p-3.5 font-medium">Submitted</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#111827]/[0.08] text-[#4b5565]">
-                    {medicineApps.map((app) => (
-                      <tr key={app._id} className="hover:bg-[#f5f7fa]/60">
-                        <td className="p-3.5">
-                          <p className="font-medium text-[#111827]">{app.medicineName}</p>
-                          {app.manufacturer && <span className="text-[11px] text-[#6b7487]">{app.manufacturer}</span>}
-                        </td>
-                        <td className="p-3.5">{app.genericName || "—"}</td>
-                        <td className="p-3.5">
-                          {app.dosageForm} {app.strength ? <span className="font-mono text-[#6b7487]">({app.strength})</span> : ""}
-                        </td>
-                        <td className="p-3.5 font-mono font-medium text-[#111827]">{app.drugLicenseNo}</td>
-                        <td className="p-3.5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#111827] capitalize">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                app.status === "approved"
-                                  ? "bg-[#047857]"
-                                  : app.status === "rejected"
-                                  ? "bg-red-600"
-                                  : "bg-amber-600"
-                              }`}
-                            />
-                            {app.status}
-                          </span>
-                        </td>
-                        <td className="p-3.5 font-mono text-[#6b7487] text-[11px]">
-                          {new Date(app.createdAt).toLocaleDateString()}
                         </td>
                       </tr>
                     ))}
@@ -2568,7 +3051,9 @@ export default function RetailerDashboardClient() {
                   </span>
                 </div>
 
-                {(selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus) !== "received" && (
+                {["dispatched", "ready_for_pickup"].includes(
+                  selectedChallan.challan?.deliveryStatus || selectedChallan.fulfillment?.deliveryStatus
+                ) && (
                   <button
                     onClick={() => handleUpdateChallanStatus(selectedChallan.challan?.challanNumber || selectedChallan.fulfillment?.challanNumber, "received")}
                     className="print:hidden px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-xs font-medium transition-colors"
@@ -2750,6 +3235,133 @@ export default function RetailerDashboardClient() {
                 />
               </div>
 
+              <details className="rounded-[10px] border border-[#111827]/[0.1] bg-[#f5f7fa] p-3">
+                <summary className="cursor-pointer font-medium text-[#111827] select-none">
+                  Detailed Pricing &amp; Clinical Medicine Info (Optional)
+                </summary>
+                <div className="mt-3 space-y-2.5">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Unit Price (৳)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="2.50"
+                        value={newProduct.unitPrice || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, unitPrice: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Strip Price (৳)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="30.00"
+                        value={newProduct.stripPrice || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, stripPrice: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Pack / Box Info</label>
+                      <input
+                        type="text"
+                        placeholder="11 x 12: ৳ 330"
+                        value={newProduct.packPriceInfo || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, packPriceInfo: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Indications</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Headache, Migraine, Fever..."
+                        value={newProduct.indications || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, indications: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Pharmacology</label>
+                      <textarea
+                        rows={2}
+                        placeholder="How the medicine works..."
+                        value={newProduct.pharmacology || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, pharmacology: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Dosage &amp; Administration</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Adult & child dose..."
+                        value={newProduct.dosageAdministration || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, dosageAdministration: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Drug Interactions</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Interactions with other drugs..."
+                        value={newProduct.drugInteractions || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, drugInteractions: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Contraindications</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Who should not take this..."
+                        value={newProduct.contraindications || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, contraindications: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Side Effects</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Possible side effects..."
+                        value={newProduct.sideEffect || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, sideEffect: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Precautions &amp; Warnings</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Warnings & precautions..."
+                        value={newProduct.precautionsWarnings || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, precautionsWarnings: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#4b5565] mb-1">Pregnancy &amp; Lactation / Storage</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Pregnancy safety or storage conditions..."
+                        value={newProduct.pregnancyLactation || ""}
+                        onChange={(e) => setNewProduct({ ...newProduct, pregnancyLactation: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-[8px] border border-[#111827]/[0.14] bg-white outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </details>
+
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
@@ -2767,146 +3379,6 @@ export default function RetailerDashboardClient() {
                   className="px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] font-medium transition-colors disabled:opacity-60"
                 >
                   {submittingProduct ? "Saving..." : editingProduct ? "Save Changes" : "Add to Catalog"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================= MODAL: APPLY TO SELL MEDICINE (Criteria #4) ================= */}
-      {showApplyMedicineModal && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[16px] border border-[#111827]/[0.08] shadow-xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3.5 border-b border-[#111827]/[0.08]">
-              <h3 className="font-medium text-base text-[#111827] flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#047857]" strokeWidth={1.5} />
-                Apply for medicine permission
-              </h3>
-              <button
-                onClick={() => setShowApplyMedicineModal(false)}
-                className="p-1.5 text-[#6b7487] hover:text-[#111827] hover:bg-[#eceff4] rounded-[8px] transition-colors"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            </div>
-
-            <form onSubmit={handleApplyMedicineSubmit} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-medium text-[#4b5565] mb-1">Medicine / Brand Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Ceevit 500mg"
-                  value={medicineAppForm.medicineName}
-                  onChange={(e) => setMedicineAppForm({ ...medicineAppForm, medicineName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-[#4b5565] mb-1">Generic Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Ascorbic Acid"
-                    value={medicineAppForm.genericName}
-                    onChange={(e) => setMedicineAppForm({ ...medicineAppForm, genericName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-[#4b5565] mb-1">Manufacturer</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Square Pharmaceuticals"
-                    value={medicineAppForm.manufacturer}
-                    onChange={(e) => setMedicineAppForm({ ...medicineAppForm, manufacturer: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-[#4b5565] mb-1">Dosage Form</label>
-                  <select
-                    value={medicineAppForm.dosageForm}
-                    onChange={(e) => setMedicineAppForm({ ...medicineAppForm, dosageForm: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
-                  >
-                    <option value="Tablet">Tablet</option>
-                    <option value="Capsule">Capsule</option>
-                    <option value="Syrup">Syrup</option>
-                    <option value="Injection">Injection</option>
-                    <option value="Suspension">Suspension</option>
-                    <option value="Ointment">Ointment / Gel</option>
-                    <option value="Eye Drops">Eye Drops</option>
-                    <option value="Medical Tool">Medical Tool / Kit</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-medium text-[#4b5565] mb-1">Strength (e.g. 500mg, 10ml)</label>
-                  <input
-                    type="text"
-                    placeholder="500mg"
-                    value={medicineAppForm.strength}
-                    onChange={(e) => setMedicineAppForm({ ...medicineAppForm, strength: e.target.value })}
-                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#4b5565] mb-1">DGDA Drug License Number *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder={retailerData?.drugLicenseNo || "Enter official Drug License No"}
-                  value={medicineAppForm.drugLicenseNo}
-                  onChange={(e) => setMedicineAppForm({ ...medicineAppForm, drugLicenseNo: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="prescriptionRequired"
-                  checked={medicineAppForm.prescriptionRequired}
-                  onChange={(e) => setMedicineAppForm({ ...medicineAppForm, prescriptionRequired: e.target.checked })}
-                  className="w-4 h-4 accent-[#047857] rounded"
-                />
-                <label htmlFor="prescriptionRequired" className="font-medium text-[#111827]">
-                  Prescription required for dispensing
-                </label>
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#4b5565] mb-1">Additional Notes / Remarks</label>
-                <textarea
-                  rows={2}
-                  placeholder="Pharmacist reg number or licensing authority notes..."
-                  value={medicineAppForm.notes}
-                  onChange={(e) => setMedicineAppForm({ ...medicineAppForm, notes: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowApplyMedicineModal(false)}
-                  className="px-4 py-2 border border-[#111827]/[0.14] text-[#4b5565] rounded-[8px] font-medium hover:bg-[#eceff4] transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingMedicineApp}
-                  className="px-4 py-2 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] font-medium transition-colors disabled:opacity-60"
-                >
-                  {submittingMedicineApp ? "Submitting..." : "Submit Application"}
                 </button>
               </div>
             </form>

@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import ProductCard from "@/components/ProductCard";
+import { confirmAction } from "@/utils/confirmAlert";
 import {
   Building2,
   ChevronLeft,
@@ -22,7 +24,8 @@ import {
   Star,
   Package,
 } from "lucide-react";
-import { trackCategoryView } from "@/utils/interestTracker";
+import { trackCategoryView, trackProductView } from "@/utils/interestTracker";
+import { getCategoryPath } from "@/utils/seoUrls";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
@@ -73,6 +76,7 @@ export default function ProductDetailsClient({ id }) {
   const [quantity, setQuantity] = useState(1);
   const [selectedTab, setSelectedTab] = useState("description");
   const [relatedProducts, setRelatedProducts] = useState([]);
+  const [showAllClinical, setShowAllClinical] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [newReview, setNewReview] = useState({ content: "", rating: 5 });
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
@@ -132,6 +136,12 @@ export default function ProductDetailsClient({ id }) {
         setCurrentCategory(catId);
         setCurrentSubCategory(subId);
         trackCategoryView({ categoryId: catId, subCategoryId: subId });
+        trackProductView({
+          productId: prod._id,
+          genericName: prod.productGeneric,
+          categoryId: catId,
+          subCategoryId: subId,
+        });
         fetchReviews(prod._id);
       } else {
         toast.error(res.data?.message || "Product not found");
@@ -144,30 +154,71 @@ export default function ProductDetailsClient({ id }) {
   }, [id, fetchReviews]);
 
   const fetchRelatedProducts = useCallback(async () => {
-    if (!product) return;
-    try {
-      if (product.productGeneric) {
-        const genericId =
-          typeof product.productGeneric === "object"
-            ? product.productGeneric._id
-            : product.productGeneric;
+    if (!product?._id) return;
+    const TARGET_LIMIT = 10;
+    const collected = [];
+    const seenIds = new Set([String(product._id)]);
 
-        const relatedRes = await axiosClient.get(
-          `/product/getproduct?productGeneric=${genericId}&exclude=${product._id}&limit=10`
-        );
-
-        if (relatedRes.data.success && relatedRes.data.products.length > 0) {
-          setRelatedProducts(relatedRes.data.products);
-        } else {
-          setRelatedProducts([]);
-        }
-      } else {
-        setRelatedProducts([]);
+    const appendUnique = (items = []) => {
+      for (const item of items) {
+        const pid = String(item?._id || "");
+        if (!pid || seenIds.has(pid)) continue;
+        seenIds.add(pid);
+        collected.push(item);
+        if (collected.length >= TARGET_LIMIT) break;
       }
+    };
+
+    try {
+      // Priority 1: Same Generic Name (Alternative brands)
+      if (product.productGeneric) {
+        const genericVal =
+          typeof product.productGeneric === "object"
+            ? product.productGeneric._id || product.productGeneric.name
+            : product.productGeneric;
+        if (genericVal) {
+          const res = await axiosClient.get(
+            `/product/getproduct?productGeneric=${encodeURIComponent(genericVal)}&exclude=${product._id}&limit=10`
+          );
+          if (res.data?.success) appendUnique(res.data.products || []);
+        }
+      }
+
+      // Priority 2: Same Subcategory
+      if (collected.length < TARGET_LIMIT && currentSubCategory) {
+        const res = await axiosClient.get(
+          `/product/getproduct?subCategory=${encodeURIComponent(currentSubCategory)}&exclude=${product._id}&limit=10`
+        );
+        if (res.data?.success) appendUnique(res.data.products || []);
+      }
+
+      // Priority 3: Same Category
+      if (collected.length < TARGET_LIMIT && currentCategory) {
+        const res = await axiosClient.get(
+          `/product/getproduct?category=${encodeURIComponent(currentCategory)}&exclude=${product._id}&limit=10`
+        );
+        if (res.data?.success) appendUnique(res.data.products || []);
+      }
+
+      // Priority 4: Popular / In-Stock Fallback so section is never empty
+      if (collected.length < TARGET_LIMIT) {
+        const res = await axiosClient.get(
+          `/product/getproduct?exclude=${product._id}&limit=10`
+        );
+        if (res.data?.success) appendUnique(res.data.products || []);
+      }
+
+      // Keep In-Stock products first while preserving priority order
+      const sorted = [
+        ...collected.filter((p) => p.isAvailable !== false),
+        ...collected.filter((p) => p.isAvailable === false),
+      ].slice(0, TARGET_LIMIT);
+
+      setRelatedProducts(sorted);
     } catch {
       setRelatedProducts([]);
     }
-  }, [product]);
+  }, [product, currentCategory, currentSubCategory]);
 
   useEffect(() => {
     checkAuth();
@@ -272,10 +323,12 @@ export default function ProductDetailsClient({ id }) {
   };
 
   const handleDeleteReview = async (reviewId) => {
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm("Are you sure you want to delete this review?")
-    ) {
+    const confirmed = await confirmAction({
+      title: "Delete review?",
+      text: "Are you sure you want to delete this review?",
+      confirmButtonText: "Yes, delete",
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -355,7 +408,7 @@ export default function ProductDetailsClient({ id }) {
             <>
               <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
               <Link
-                href={`/category/${encodeURIComponent(categoryName)}`}
+                href={getCategoryPath(product.category || categoryName)}
                 className="hover:text-[#111827] transition-colors duration-150 capitalize"
               >
                 {categoryName}
@@ -366,9 +419,10 @@ export default function ProductDetailsClient({ id }) {
             <>
               <ChevronRight className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
               <Link
-                href={`/category/${encodeURIComponent(categoryName)}/${encodeURIComponent(
-                  subCategoryName
-                )}`}
+                href={getCategoryPath(
+                  product.category || categoryName,
+                  product.subCategory || subCategoryName
+                )}
                 className="hover:text-[#111827] transition-colors duration-150 capitalize"
               >
                 {subCategoryName}
@@ -389,15 +443,15 @@ export default function ProductDetailsClient({ id }) {
             <div className="space-y-3">
               <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
                 {activeImageSrc ? (
-                  <img
+                  <Image
                     src={activeImageSrc}
                     alt={`${product.productName} view ${safeImageIndex + 1}`}
-                    className="w-full h-full object-contain sm:object-cover block bg-[#ffffff]"
-                    onError={(e) => {
-                      e.currentTarget.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450"><rect width="600" height="450" fill="%23f5f7fa"/><text x="50%" y="50%" text-anchor="middle" fill="%236b7487" font-family="sans-serif" font-size="16">${encodeURIComponent(
-                        product.productName
-                      )}</text></svg>`;
-                    }}
+                    fill
+                    priority
+                    quality={90}
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-contain sm:object-cover bg-[#ffffff]"
+                    unoptimized={activeImageSrc.startsWith("data:") || activeImageSrc.startsWith("blob:")}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-[#f5f7fa] text-[#6b7487]">
@@ -447,9 +501,12 @@ export default function ProductDetailsClient({ id }) {
                           : "border-[#111827]/[0.08] hover:border-[#111827]/[0.2]"
                       }`}
                     >
-                      <img
+                      <Image
                         src={imgUrl}
                         alt={`${product.productName} thumbnail ${idx + 1}`}
+                        width={64}
+                        height={64}
+                        quality={80}
                         className="w-full h-full object-cover block"
                       />
                     </button>
@@ -458,62 +515,106 @@ export default function ProductDetailsClient({ id }) {
               )}
             </div>
 
-            {/* Tabbed Description & Specifications (Desktop placement below gallery, also readable on mobile) */}
-            <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden">
-              <div
-                className="flex border-b border-[#111827]/[0.08] px-4 sm:px-6 gap-6 overflow-x-auto scrollbar-hide"
-                role="tablist"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedTab === "description"}
-                  onClick={() => setSelectedTab("description")}
-                  className={`py-3.5 text-[14px] font-medium whitespace-nowrap border-b-2 transition-colors duration-150 cursor-pointer ${
-                    selectedTab === "description"
-                      ? "border-[#047857] text-[#111827]"
-                      : "border-transparent text-[#6b7487] hover:text-[#111827]"
-                  }`}
-                >
-                  Description and overview
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedTab === "specs"}
-                  onClick={() => setSelectedTab("specs")}
-                  className={`py-3.5 text-[14px] font-medium whitespace-nowrap border-b-2 transition-colors duration-150 cursor-pointer ${
-                    selectedTab === "specs"
-                      ? "border-[#047857] text-[#111827]"
-                      : "border-transparent text-[#6b7487] hover:text-[#111827]"
-                  }`}
-                >
-                  Detailed specifications
-                </button>
+            {/* Group 1: Overview & Key Specifications (Same-type general info grouped together) */}
+            <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+              <div className="px-5 py-3.5 border-b border-[#111827]/[0.08] bg-[#f5f7fa] flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-semibold text-[#111827]">
+                  Overview &amp; Specifications
+                </h2>
+                <div className="flex items-center gap-1.5" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedTab === "description"}
+                    onClick={() => setSelectedTab("description")}
+                    className={`px-3 py-1 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
+                      selectedTab === "description"
+                        ? "bg-[#047857] text-white"
+                        : "bg-white text-[#4b5565] border border-[#111827]/[0.08] hover:text-[#111827]"
+                    }`}
+                  >
+                    Overview
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedTab === "specs"}
+                    onClick={() => setSelectedTab("specs")}
+                    className={`px-3 py-1 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
+                      selectedTab === "specs"
+                        ? "bg-[#047857] text-white"
+                        : "bg-white text-[#4b5565] border border-[#111827]/[0.08] hover:text-[#111827]"
+                    }`}
+                  >
+                    Specifications
+                  </button>
+                </div>
               </div>
 
-              <div className="p-4 sm:p-6">
-                {selectedTab === "description" && (
-                  <div className="space-y-5">
-                    <p className="text-[14px] sm:text-[15px] leading-6 text-[#4b5565] whitespace-pre-line">
+              <div className="p-4 sm:p-5 space-y-5">
+                {selectedTab === "description" ? (
+                  <>
+                    <p className="text-[14px] sm:text-[15px] leading-6 text-[#374151] whitespace-pre-line">
                       {product.productDescription ||
                         "No specific description provided for this product."}
                     </p>
 
-                    <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-4 space-y-2">
-                      <h3 className="text-[14px] font-medium text-[#111827]">
-                        Storage and safe handling
-                      </h3>
-                      <ul className="list-disc pl-5 text-[13px] sm:text-[14px] leading-5 text-[#4b5565] space-y-1">
-                        <li>Keep out of reach of children</li>
-                        <li>Store in a cool, dry place away from direct sunlight below 30°C</li>
-                        <li>Verify seal and packaging integrity prior to use</li>
-                      </ul>
+                    {/* Quick Spec Pills Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+                      {genericLabel && (
+                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                          <span className="text-[11px] text-[#6b7487] block">Generic</span>
+                          <span className="text-[13px] font-medium text-[#111827]">{genericLabel}</span>
+                        </div>
+                      )}
+                      {product.strength && (
+                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                          <span className="text-[11px] text-[#6b7487] block">Strength</span>
+                          <span className="text-[13px] font-mono font-medium text-[#111827]">{product.strength}</span>
+                        </div>
+                      )}
+                      {(product.dosageForm || product.dose) && (
+                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                          <span className="text-[11px] text-[#6b7487] block">Dosage Form</span>
+                          <span className="text-[13px] font-medium text-[#111827]">
+                            {product.dosageForm || product.dose}
+                          </span>
+                        </div>
+                      )}
+                      {product.packSize && (
+                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                          <span className="text-[11px] text-[#6b7487] block">Pack Size</span>
+                          <span className="text-[13px] font-medium text-[#111827]">{product.packSize}</span>
+                        </div>
+                      )}
+                      {(product.manufacturer || product.productSuplier || product.productSupplierName) && (
+                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                          <span className="text-[11px] text-[#6b7487] block">Manufacturer</span>
+                          <span className="text-[13px] font-medium text-[#111827]">
+                            {product.manufacturer || product.productSuplier || product.productSupplierName}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )}
 
-                {selectedTab === "specs" && (
+                    <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-4 space-y-2">
+                      <h3 className="text-[13px] font-semibold text-[#111827]">
+                        Storage &amp; Safe Handling
+                      </h3>
+                      {product.storageConditions ? (
+                        <p className="text-[13px] leading-5 text-[#4b5565] whitespace-pre-line">
+                          {product.storageConditions}
+                        </p>
+                      ) : (
+                        <ul className="list-disc pl-5 text-[13px] leading-5 text-[#4b5565] space-y-1">
+                          <li>Keep out of reach of children</li>
+                          <li>Store in a cool, dry place away from direct sunlight below 30°C</li>
+                          <li>Verify seal and packaging integrity prior to use</li>
+                        </ul>
+                      )}
+                    </div>
+                  </>
+                ) : (
                   <div className="border border-[#111827]/[0.08] rounded-[12px] overflow-hidden divide-y divide-[#111827]/[0.08] text-[13px] sm:text-[14px]">
                     <div className="px-4 py-3 flex justify-between gap-4 bg-[#f5f7fa]">
                       <span className="text-[#6b7487]">Product name</span>
@@ -530,9 +631,9 @@ export default function ProductDetailsClient({ id }) {
                       </div>
                     )}
                     <div className="px-4 py-3 flex justify-between gap-4 bg-[#f5f7fa]">
-                      <span className="text-[#6b7487]">Supplier / manufacturer</span>
+                      <span className="text-[#6b7487]">Manufacturer / Supplier</span>
                       <span className="font-medium text-[#111827] text-right">
-                        {product.productSuplier || "MediSynthia Certified"}
+                        {product.manufacturer || product.productSuplier || product.productSupplierName || "MediSynthia Certified"}
                       </span>
                     </div>
                     {product.strength && (
@@ -543,15 +644,23 @@ export default function ProductDetailsClient({ id }) {
                         </span>
                       </div>
                     )}
-                    {product.dose && (
+                    {(product.dosageForm || product.dose) && (
                       <div className="px-4 py-3 flex justify-between gap-4 bg-[#f5f7fa]">
-                        <span className="text-[#6b7487]">Dosage formulation</span>
+                        <span className="text-[#6b7487]">Dosage form</span>
                         <span className="font-medium text-[#111827] text-right">
-                          {product.dose}
+                          {product.dosageForm || product.dose}
                         </span>
                       </div>
                     )}
-                    <div className="px-4 py-3 flex justify-between gap-4 bg-white">
+                    {product.packSize && (
+                      <div className="px-4 py-3 flex justify-between gap-4 bg-white">
+                        <span className="text-[#6b7487]">Pack size</span>
+                        <span className="font-medium text-[#111827] text-right">
+                          {product.packSize}
+                        </span>
+                      </div>
+                    )}
+                    <div className="px-4 py-3 flex justify-between gap-4 bg-[#f5f7fa]">
                       <span className="text-[#6b7487]">Stock availability</span>
                       <span className="inline-flex items-center gap-1.5 font-medium text-[#111827]">
                         <span
@@ -563,20 +672,71 @@ export default function ProductDetailsClient({ id }) {
                         {product.isAvailable ? "Available in stock" : "Out of stock"}
                       </span>
                     </div>
-                    {product.sideEffect && (
-                      <div className="px-4 py-3 flex flex-col gap-1 bg-[#fef2f2]/60">
-                        <span className="text-[#dc2626] font-medium">
-                          Side effects and contraindications
-                        </span>
-                        <span className="text-[#4b5565] leading-5">
-                          {product.sideEffect}
-                        </span>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
             </div>
+
+            {/* MedEx-style Clinical & Medical Monograph Sections */}
+            {(() => {
+              const allClinicalSections = [
+                { title: "Indications", value: product.indications },
+                { title: "Dosage & Administration", value: product.dosageAdministration },
+                { title: "Side Effects", value: product.sideEffect },
+                { title: "Pharmacology", value: product.pharmacology },
+                { title: "Drug Interactions", value: product.drugInteractions },
+                { title: "Contraindications", value: product.contraindications },
+                { title: "Precautions & Warnings", value: product.precautionsWarnings },
+                { title: "Pregnancy & Lactation", value: product.pregnancyLactation },
+                { title: "Storage Conditions", value: product.storageConditions },
+              ].filter((sec) => sec.value && String(sec.value).trim());
+
+              if (allClinicalSections.length === 0) return null;
+
+              const INITIAL_COUNT = 2;
+              const hasMore = allClinicalSections.length > INITIAL_COUNT;
+              const visibleSections = showAllClinical
+                ? allClinicalSections
+                : allClinicalSections.slice(0, INITIAL_COUNT);
+
+              return (
+                <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+                  <div className="px-5 py-3.5 border-b border-[#111827]/[0.08] bg-[#f5f7fa] flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-[15px] font-semibold text-[#111827]">
+                      Clinical &amp; Medicine Information
+                    </h2>
+                    <span className="text-[11px] font-medium text-[#047857] bg-[#047857]/10 px-2.5 py-0.5 rounded-full">
+                      রেজিস্টার্ড চিকিৎসকের পরামর্শ মোতাবেক ঔষধ সেবন করুন
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#111827]/[0.08]">
+                    {visibleSections.map((sec) => (
+                      <div key={sec.title} className="p-4 sm:p-5 space-y-1.5">
+                        <h3 className="text-[14px] font-semibold text-[#047857]">
+                          {sec.title}
+                        </h3>
+                        <p className="text-[13.5px] leading-6 text-[#374151] whitespace-pre-line">
+                          {sec.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  {hasMore && (
+                    <div className="px-5 py-3 border-t border-[#111827]/[0.08] bg-[#f5f7fa]/60 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllClinical((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] border border-[#047857]/30 bg-white hover:bg-[#047857]/5 text-[13px] font-semibold text-[#047857] transition-colors cursor-pointer"
+                      >
+                        {showAllClinical
+                          ? "Show Less"
+                          : `See More (${allClinicalSections.length - INITIAL_COUNT} more details)`}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Right Column: Unified Sticky Dispensary Buy Box */}
@@ -677,6 +837,34 @@ export default function ProductDetailsClient({ id }) {
 
               {/* Pricing & Buy Controls */}
               <div className="pt-4 border-t border-[#111827]/[0.08] space-y-4">
+                {(product.unitPrice > 0 || product.stripPrice > 0 || product.packPriceInfo) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3 text-[12px]">
+                    {product.unitPrice > 0 && (
+                      <div>
+                        <span className="text-[#6b7487] block text-[11px]">Unit Price</span>
+                        <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                          ৳ {Number(product.unitPrice).toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                    {product.stripPrice > 0 && (
+                      <div>
+                        <span className="text-[#6b7487] block text-[11px]">Strip Price</span>
+                        <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                          ৳ {Number(product.stripPrice).toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                    {product.packPriceInfo && (
+                      <div>
+                        <span className="text-[#6b7487] block text-[11px]">Pack / Box</span>
+                        <span className="font-mono font-semibold text-[#047857] tabular-nums">
+                          {product.packPriceInfo}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {unitPrice <= 0 ? (
                   <div className="space-y-3">
                     <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-4 space-y-1">

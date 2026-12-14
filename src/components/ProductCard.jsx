@@ -2,9 +2,11 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ShoppingCart, Phone } from "lucide-react";
 import axiosClient from "../api/axiosClient.js";
 import { useCart } from "../context/CartContext.jsx";
+import { getProductPath } from "../utils/seoUrls.js";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
@@ -35,12 +37,16 @@ function ProductImage({ src, alt, className }) {
   };
 
   return (
-    <img
+    <Image
       src={imgSrc}
       alt={alt || 'Product'}
+      width={400}
+      height={300}
+      quality={85}
+      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
       className={className}
       onError={handleError}
-      loading="lazy"
+      unoptimized={typeof imgSrc === 'string' && (imgSrc.startsWith('data:') || imgSrc.startsWith('blob:'))}
     />
   );
 }
@@ -53,6 +59,7 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
   const prodDisc = Number(product.discountPercentage) || 0;
   const effectivePrice = prodDisc > 0 ? +(price * (1 - prodDisc / 100)).toFixed(2) : price;
   const isOnSale = prodDisc > 0 && !isCallForPrice;
+  const productHref = getProductPath(product);
 
   const handleAddToCart = (e) => {
     e.preventDefault();
@@ -69,7 +76,7 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
   return (
     <article className="group bg-white border border-[#111827]/[0.08] hover:border-[#111827]/[0.18] rounded-[14px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col">
       <Link
-        href={`/product/${product._id}`}
+        href={productHref}
         className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#047857]/40"
       >
         <div className="relative overflow-hidden bg-[#f5f7fa] border-b border-[#111827]/[0.06]">
@@ -85,6 +92,12 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
             </span>
           )}
 
+          {product.isRecommended && (
+            <span className="absolute top-2 right-2 sm:top-3 sm:right-3 bg-[#047857] text-white text-[10px] sm:text-[11px] leading-4 font-medium px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.12)]">
+              Recommended
+            </span>
+          )}
+
           {isCallForPrice && (
             <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-white/95 text-[#4b5565] border border-[#111827]/[0.08] text-[11px] sm:text-[12px] leading-4 font-medium px-1.5 sm:px-2 py-0.5 rounded-[6px] shadow-[0_1px_2px_rgba(17,24,39,0.05)] inline-flex items-center gap-1 sm:gap-1.5">
               <Phone className="w-3.5 h-3.5 text-[#6b7487]" strokeWidth={1.5} />
@@ -97,7 +110,7 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
       <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3 sm:gap-4">
         <div className="space-y-1">
           <Link
-            href={`/product/${product._id}`}
+            href={productHref}
             className="block focus-visible:outline-none focus-visible:underline"
           >
             <h3 className="font-medium text-[#111827] text-[13px] sm:text-[15px] leading-[18px] sm:leading-[20px] line-clamp-2 group-hover:text-[#047857] transition-colors duration-150">

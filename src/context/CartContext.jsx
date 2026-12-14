@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import axiosClient from "../api/axiosClient";
+import { trackCartProduct } from "@/utils/interestTracker";
 import { toast } from "react-hot-toast";
 
 const CartContext = createContext();
@@ -88,17 +89,27 @@ export const CartProvider = ({ children }) => {
   const addToCart = async (product) => {
     if (typeof window === "undefined") return;
     const token = localStorage.getItem("accessToken");
-    const pId = product.productId || product._id;
+    const pId = String(product.productId?._id || product.productId || product._id || "");
     const addQty = Number(product.quantity) || 1;
     const itemName = product.name || product.productName || "Medicine";
 
+    trackCartProduct({
+      productId: pId,
+      genericName: product.productGeneric || product.genericName,
+      categoryId: product.category?._id || product.category,
+      subCategoryId: product.subCategory?._id || product.subCategory,
+    });
+
+    const getPid = (it) => {
+      const raw = it?.productId?._id || it?.productId || it?._id;
+      return raw ? String(raw) : "";
+    };
+
     const buildUpdated = (items) => {
-      const existingIdx = items.findIndex(
-        (it) => (it.productId || it._id) === pId || it._id === pId
-      );
+      const existingIdx = items.findIndex((it) => getPid(it) === pId);
       if (existingIdx > -1) {
         return items.map((it, idx) =>
-          idx === existingIdx ? { ...it, quantity: (it.quantity || 1) + addQty } : it
+          idx === existingIdx ? { ...it, quantity: (Number(it.quantity) || 1) + addQty } : it
         );
       }
       return [

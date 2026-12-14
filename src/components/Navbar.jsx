@@ -14,6 +14,7 @@ import {
   FileUp,
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axiosClient from "../api/axiosClient";
 import { toast } from "react-hot-toast";
@@ -22,6 +23,7 @@ import NotificationPanel from "./NotificationPanel";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { trackSearch } from "@/utils/interestTracker";
+import { getCategoryPath, getProductPath } from "@/utils/seoUrls";
 
 export default function Navbar() {
   const router = useRouter();
@@ -45,10 +47,19 @@ export default function Navbar() {
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const [searchInput, setSearchInput] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestedCategories, setSuggestedCategories] = useState([]);
+  const [didYouMean, setDidYouMean] = useState(null);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const categoriesRef = useRef(null);
   const searchTimeoutRef = useRef(null);
+  const searchAbortRef = useRef(null);
   const desktopSearchRef = useRef(null);
   const mobileSearchRef = useRef(null);
+  const desktopSearchWrapperRef = useRef(null);
+  const mobileSearchWrapperRef = useRef(null);
 
   const defaultAvatar = "https://i.pravatar.cc/40?img=68";
   const rawPhoto = user?.photoURL || user?.avatar || user?.picture;
@@ -172,34 +183,309 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Close suggestions dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      const inDesktop = desktopSearchWrapperRef.current?.contains(e.target);
+      const inMobile = mobileSearchWrapperRef.current?.contains(e.target);
+      if (!inDesktop && !inMobile) {
+        setShowSuggestions(false);
+        setActiveSuggestionIndex(-1);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const executeSearchNavigation = (query) => {
+    const q = (query || "").trim();
+    if (!q) return;
+    setShowSuggestions(false);
+    setActiveSuggestionIndex(-1);
+    trackSearch(q);
+    router.push(`/products?search=${encodeURIComponent(q)}`);
+  };
+
   const handleSearch = (e) => {
     e.preventDefault();
-    const q = e.target.elements.search?.value?.trim();
-    if (q) {
-      trackSearch(q);
-      router.push(`/products?search=${encodeURIComponent(q)}`);
+    const q = e.target.elements.search?.value?.trim() || searchInput.trim();
+    executeSearchNavigation(q);
+  };
+
+  const fetchSuggestions = async (query) => {
+    if (searchAbortRef.current) {
+      searchAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
+    setLoadingSuggestions(true);
+    try {
+      const res = await axiosClient.get(
+        `/product/suggestions?q=${encodeURIComponent(query)}&limit=8`,
+        { signal: controller.signal }
+      );
+      if (res.data?.success) {
+        setSuggestions(res.data.suggestions || []);
+        setSuggestedCategories(res.data.categories || []);
+        setDidYouMean(res.data.didYouMean || null);
+      } else {
+        setSuggestions([]);
+        setSuggestedCategories([]);
+        setDidYouMean(null);
+      }
+    } catch (err) {
+      if (err?.name !== "CanceledError" && err?.code !== "ERR_CANCELED") {
+        setSuggestions([]);
+        setSuggestedCategories([]);
+        setDidYouMean(null);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoadingSuggestions(false);
+      }
     }
   };
 
   const handleSearchChange = (value) => {
     setSearchInput(value);
+    setActiveSuggestionIndex(-1);
 
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
 
-    if (!value.trim()) {
-      router.push("/");
+    const trimmed = value.trim();
+    if (!trimmed) {
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+      }
+      setSuggestions([]);
+      setSuggestedCategories([]);
+      setDidYouMean(null);
+      setShowSuggestions(false);
+      setLoadingSuggestions(false);
       return;
     }
 
+    setShowSuggestions(true);
     searchTimeoutRef.current = setTimeout(() => {
-      const trimmed = value.trim();
-      if (trimmed) {
-        trackSearch(trimmed);
-        router.push(`/products?search=${encodeURIComponent(trimmed)}`);
+      fetchSuggestions(trimmed);
+    }, 250);
+  };
+
+  const matchingCategories = searchInput.trim()
+    ? (suggestedCategories.length > 0
+        ? suggestedCategories
+        : categories.filter((cat) =>
+            cat.name?.toLowerCase().includes(searchInput.trim().toLowerCase())
+          )
+      ).slice(0, 3)
+    : [];
+
+  const handleSelectProductSuggestion = (product) => {
+    const selectedText = product?.productName || searchInput.trim();
+    setSearchInput(selectedText);
+    setShowSuggestions(false);
+    setActiveSuggestionIndex(-1);
+    if (selectedText) trackSearch(selectedText);
+    if (product?.slug || product?._id) {
+      router.push(getProductPath(product));
+    } else {
+      executeSearchNavigation(selectedText);
+    }
+  };
+
+  const handleSelectCategorySuggestion = (cat) => {
+    setSearchInput(cat.name || "");
+    setShowSuggestions(false);
+    setActiveSuggestionIndex(-1);
+    router.push(getCategoryPath(cat));
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (!showSuggestions) return;
+    const totalItems = matchingCategories.length + suggestions.length;
+    if (e.key === "Escape") {
+      setShowSuggestions(false);
+      setActiveSuggestionIndex(-1);
+    } else if (e.key === "ArrowDown") {
+      if (totalItems === 0) return;
+      e.preventDefault();
+      setActiveSuggestionIndex((prev) => (prev + 1) % totalItems);
+    } else if (e.key === "ArrowUp") {
+      if (totalItems === 0) return;
+      e.preventDefault();
+      setActiveSuggestionIndex((prev) => (prev - 1 + totalItems) % totalItems);
+    } else if (e.key === "Enter" && activeSuggestionIndex >= 0) {
+      e.preventDefault();
+      if (activeSuggestionIndex < matchingCategories.length) {
+        handleSelectCategorySuggestion(matchingCategories[activeSuggestionIndex]);
+      } else {
+        const prod = suggestions[activeSuggestionIndex - matchingCategories.length];
+        if (prod) handleSelectProductSuggestion(prod);
       }
-    }, 500);
+    }
+  };
+
+  const renderHighlightedText = (text = "", query = "") => {
+    const q = query.trim();
+    if (!q) return text;
+    const idx = text.toLowerCase().indexOf(q.toLowerCase());
+    if (idx === -1) return text;
+    return (
+      <>
+        {text.slice(0, idx)}
+        <span className="font-semibold text-[#047857]">
+          {text.slice(idx, idx + q.length)}
+        </span>
+        {text.slice(idx + q.length)}
+      </>
+    );
+  };
+
+  const renderSuggestionsDropdown = () => {
+    if (!showSuggestions || !searchInput.trim()) return null;
+    const backendBase = axiosClient.defaults.baseURL || "http://localhost:8080";
+
+    return (
+      <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#111827]/[0.12] rounded-[12px] shadow-[0_12px_32px_rgba(17,24,39,0.12)] overflow-hidden z-[60]">
+        {loadingSuggestions ? (
+          <div className="px-4 py-4 text-[13px] text-[#6b7487] flex items-center gap-2">
+            <span className="w-3.5 h-3.5 border-2 border-[#047857]/30 border-t-[#047857] rounded-full animate-spin" />
+            Searching suggestions...
+          </div>
+        ) : matchingCategories.length === 0 && suggestions.length === 0 ? (
+          <div className="px-4 py-4 text-[13px] text-[#6b7487]">
+            No matching products found for &ldquo;{searchInput.trim()}&rdquo;
+          </div>
+        ) : (
+          <div className="max-h-[380px] overflow-y-auto divide-y divide-[#111827]/[0.06]">
+            {didYouMean && (
+              <div className="px-3.5 py-2 bg-[#ecfdf5]/70 text-[12px] text-[#065f46] flex items-center justify-between gap-2">
+                <span className="truncate">
+                  Showing closest matches for{" "}
+                  <span className="font-semibold">&ldquo;{didYouMean}&rdquo;</span>
+                </span>
+              </div>
+            )}
+            {matchingCategories.length > 0 && (
+              <div className="py-1.5">
+                <div className="px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#6b7487]">
+                  Categories
+                </div>
+                {matchingCategories.map((cat, idx) => (
+                  <button
+                    key={cat._id || idx}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectCategorySuggestion(cat);
+                    }}
+                    className={`w-full px-3.5 py-2 text-left flex items-center justify-between text-[13px] transition-colors cursor-pointer ${
+                      activeSuggestionIndex === idx
+                        ? "bg-[#ecfdf5] text-[#047857]"
+                        : "text-[#111827] hover:bg-[#f5f7fa]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <Search className="w-3.5 h-3.5 text-[#6b7487] shrink-0" strokeWidth={1.5} />
+                      <span className="truncate">
+                        {renderHighlightedText(cat.name, searchInput)}
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-[#047857] font-medium shrink-0 ml-2">
+                      Category
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {suggestions.length > 0 && (
+              <div className="py-1.5">
+                <div className="px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#6b7487]">
+                  Products
+                </div>
+                {suggestions.map((product, idx) => {
+                  const itemIndex = matchingCategories.length + idx;
+                  const rawImg = product.productImgUrl || "";
+                  const thumbSrc = rawImg.startsWith("http")
+                    ? rawImg
+                    : rawImg
+                    ? `${backendBase}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`
+                    : null;
+                  const effectivePrice =
+                    product.priceInfo?.effectivePrice ?? product.productPrice;
+
+                  return (
+                    <button
+                      key={product._id || idx}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectProductSuggestion(product);
+                      }}
+                      className={`w-full px-3.5 py-2 text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                        activeSuggestionIndex === itemIndex
+                          ? "bg-[#ecfdf5]"
+                          : "hover:bg-[#f5f7fa]"
+                      }`}
+                    >
+                      <div className="w-9 h-9 rounded-[6px] bg-[#f5f7fa] border border-[#111827]/[0.08] overflow-hidden shrink-0 flex items-center justify-center">
+                        {thumbSrc ? (
+                          <Image
+                            src={thumbSrc}
+                            alt={product.productName || "Product"}
+                            width={36}
+                            height={36}
+                            quality={80}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Search className="w-3.5 h-3.5 text-[#9ca3af]" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[13px] text-[#111827] truncate">
+                          {renderHighlightedText(product.productName || "", searchInput)}
+                        </div>
+                        {(product.productGeneric || product.categoryName || product.category?.name) && (
+                          <div className="text-[11.5px] text-[#6b7487] truncate">
+                            {[product.productGeneric, product.categoryName || product.category?.name]
+                              .filter(Boolean)
+                              .join(" • ")}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-[12.5px] font-semibold text-[#047857] shrink-0">
+                        {product.isCallForPrice
+                          ? "Call for price"
+                          : `৳${Number(effectivePrice || 0).toFixed(0)}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                executeSearchNavigation(searchInput);
+              }}
+              className="w-full px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#047857] bg-[#f9fafb] hover:bg-[#ecfdf5] flex items-center justify-between transition-colors cursor-pointer"
+            >
+              <span className="truncate">
+                See all results for &ldquo;{searchInput.trim()}&rdquo;
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+      </div>
+    );
   };
 
   const onUploadSuccess = () => {
@@ -244,7 +530,7 @@ export default function Navbar() {
             </div>
 
             {/* Unified Search Input with Ctrl+K */}
-            <div className="flex-1 max-w-2xl">
+            <div ref={desktopSearchWrapperRef} className="relative flex-1 max-w-2xl">
               <form
                 onSubmit={handleSearch}
                 className="flex items-center h-10 bg-[#f5f7fa] border border-[#111827]/[0.14] focus-within:border-[#047857] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#047857]/15 rounded-[8px] overflow-hidden transition-[border-color,background-color] duration-150"
@@ -257,7 +543,12 @@ export default function Navbar() {
                   ref={desktopSearchRef}
                   name="search"
                   type="search"
+                  autoComplete="off"
                   value={searchInput}
+                  onFocus={() => {
+                    if (searchInput.trim()) setShowSuggestions(true);
+                  }}
+                  onKeyDown={handleSearchKeyDown}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search medicines, generics, or brands"
                   className="w-full h-full px-2.5 text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-transparent outline-none"
@@ -273,6 +564,7 @@ export default function Navbar() {
                   Search
                 </button>
               </form>
+              {renderSuggestionsDropdown()}
             </div>
 
             {/* Right Controls */}
@@ -329,14 +621,13 @@ export default function Navbar() {
                     title="My profile"
                     className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
                   >
-                    <img
+                    <Image
                       src={profileAvatar}
                       alt="Profile"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = defaultAvatar;
-                      }}
+                      width={36}
+                      height={36}
+                      quality={85}
+                      unoptimized={typeof profileAvatar === "string" && (profileAvatar.startsWith("data:") || profileAvatar.startsWith("blob:"))}
                       className="w-9 h-9 rounded-full border border-[#047857]/50 object-cover hover:opacity-90 transition-opacity duration-150"
                     />
                   </Link>
@@ -396,7 +687,7 @@ export default function Navbar() {
                       onMouseLeave={handleMouseLeave}
                     >
                       <Link
-                        href={`/category/${encodeURIComponent(cat.name)}`}
+                        href={getCategoryPath(cat)}
                         className="h-8 px-3 rounded-[6px] text-[#111827] hover:text-[#047857] hover:bg-white border border-transparent hover:border-[#111827]/[0.08] inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-150"
                       >
                         <span>{cat.name}</span>
@@ -445,9 +736,7 @@ export default function Navbar() {
                   return (
                     <Link
                       key={sub._id}
-                      href={`/category/${encodeURIComponent(
-                        cat?.name || ""
-                      )}/${encodeURIComponent(sub.name)}`}
+                      href={getCategoryPath(cat, sub)}
                       className="block px-3.5 py-2 text-[13px] text-[#4b5565] hover:bg-[#f5f7fa] hover:text-[#047857] transition-colors duration-150"
                       onClick={() => {
                         setActiveDropdown(null);
@@ -504,14 +793,13 @@ export default function Navbar() {
 
             {isAuthenticated ? (
               <Link href="/profile" aria-label="My profile">
-                <img
+                <Image
                   src={profileAvatar}
                   alt="Profile"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = defaultAvatar;
-                  }}
+                  width={32}
+                  height={32}
+                  quality={85}
+                  unoptimized={typeof profileAvatar === "string" && (profileAvatar.startsWith("data:") || profileAvatar.startsWith("blob:"))}
                   className="w-8 h-8 rounded-full border border-[#111827]/[0.15] object-cover"
                 />
               </Link>
@@ -526,7 +814,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        <div className="px-3 pb-3">
+        <div ref={mobileSearchWrapperRef} className="relative px-3 pb-3">
           <form
             onSubmit={handleSearch}
             className="flex items-center h-9 bg-[#f5f7fa] border border-[#111827]/[0.14] focus-within:border-[#047857] focus-within:bg-white rounded-[8px] overflow-hidden transition-colors duration-150"
@@ -539,7 +827,12 @@ export default function Navbar() {
               ref={mobileSearchRef}
               name="search"
               type="search"
+              autoComplete="off"
               value={searchInput}
+              onFocus={() => {
+                if (searchInput.trim()) setShowSuggestions(true);
+              }}
+              onKeyDown={handleSearchKeyDown}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Search medicines"
               className="w-full h-full px-2.5 text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-transparent outline-none"
@@ -552,6 +845,7 @@ export default function Navbar() {
               Go
             </button>
           </form>
+          {renderSuggestionsDropdown()}
         </div>
       </div>
 
@@ -617,7 +911,7 @@ export default function Navbar() {
                     <div key={cat._id}>
                       <div className="w-full flex items-center justify-between px-2 h-9 rounded-[8px] hover:bg-[#f5f7fa] transition-colors duration-150">
                         <Link
-                          href={`/category/${encodeURIComponent(cat.name)}`}
+                          href={getCategoryPath(cat)}
                           onClick={() => setMobileMenu(false)}
                           className="text-[14px] text-[#111827] font-medium hover:text-[#047857] flex-1 text-left truncate"
                         >
@@ -649,9 +943,7 @@ export default function Navbar() {
                           {catSubcategories.map((sub) => (
                             <Link
                               key={sub._id}
-                              href={`/category/${encodeURIComponent(
-                                cat.name
-                              )}/${encodeURIComponent(sub.name)}`}
+                              href={getCategoryPath(cat, sub)}
                               onClick={() => setMobileMenu(false)}
                               className="block px-2 py-1.5 text-[13px] text-[#4b5565] hover:text-[#047857] rounded-[6px] hover:bg-[#f5f7fa]"
                             >
@@ -683,14 +975,13 @@ export default function Navbar() {
                   onClick={() => setMobileMenu(false)}
                   className="flex items-center gap-2.5 px-3 h-9 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa] rounded-[8px] transition-colors duration-150"
                 >
-                  <img
+                  <Image
                     src={profileAvatar}
                     alt="Profile"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = defaultAvatar;
-                    }}
+                    width={20}
+                    height={20}
+                    quality={80}
+                    unoptimized={typeof profileAvatar === "string" && (profileAvatar.startsWith("data:") || profileAvatar.startsWith("blob:"))}
                     className="w-5 h-5 rounded-full border border-[#111827]/[0.15] object-cover"
                   />
                   <span>My profile</span>

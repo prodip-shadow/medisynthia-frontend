@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect } from "react";
+import Image from "next/image";
 import { X, Upload, FileText, CheckCircle2, AlertCircle } from "lucide-react";
 import axiosClient from "../api/axiosClient";
 import { toast } from "react-hot-toast";
@@ -223,10 +224,13 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
                 <div className="relative">
                   {filePreview ? (
                     <div className="relative inline-block">
-                      <img
+                      <Image
                         src={filePreview}
                         alt="Prescription preview"
-                        className="max-h-44 rounded-[8px] object-contain border border-[#111827]/[0.08] bg-white"
+                        width={320}
+                        height={176}
+                        unoptimized
+                        className="max-h-44 w-auto rounded-[8px] object-contain border border-[#111827]/[0.08] bg-white"
                       />
                       <button
                         type="button"
