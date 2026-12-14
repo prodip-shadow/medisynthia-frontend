@@ -1,14 +1,34 @@
-'use client';
+"use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
 import { io } from "socket.io-client";
-import { Send, X, User, RefreshCw, MessageCircle, Paperclip, File, ExternalLink, Trash2, Check, Clock, PhoneCall } from "lucide-react";
+import {
+  Send,
+  X,
+  User,
+  RefreshCw,
+  MessageCircle,
+  Paperclip,
+  File,
+  ExternalLink,
+  Trash2,
+  Check,
+  Clock,
+  PhoneCall,
+} from "lucide-react";
 import axiosClient, { chatApi } from "../api/axiosClient";
 import { toast } from "react-hot-toast";
+import { confirmAction } from "../utils/confirmAlert";
 
 const STORAGE_KEY = "medisynthia_chat_messages";
 
-export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen }) {
+export default function Messenger({
+  isOpen,
+  onClose,
+  onNewMessage,
+  onChatOpen,
+}) {
   const [socket, setSocket] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
@@ -29,8 +49,9 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   const initialUnreadCountRef = useRef(null);
   const onChatOpenRef = useRef(onChatOpen);
   const onNewMessageRef = useRef(onNewMessage);
-  
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
 
   useEffect(() => {
     if (token) {
@@ -70,14 +91,14 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     if (storedMessages) {
       try {
         setMessages(JSON.parse(storedMessages));
-      } catch (e) { }
+      } catch (e) {}
     }
 
     const storedQueue = localStorage.getItem("medisynthia_offline_queue");
     if (storedQueue) {
       try {
         setOfflineQueue(JSON.parse(storedQueue));
-      } catch (e) { }
+      } catch (e) {}
     }
 
     const storedUnreadCount = localStorage.getItem("medisynthia_unread_count");
@@ -98,8 +119,8 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
         if (onNewMessageRef.current && !isOpen) {
           onNewMessageRef.current(parsed.length);
         }
-      } catch (e) { }
-      finally {
+      } catch (e) {
+      } finally {
         hasLoadedUnreadRef.current = true;
       }
     } else {
@@ -115,15 +136,24 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
 
   useEffect(() => {
     if (typeof window !== "undefined" && offlineQueue.length > 0) {
-      localStorage.setItem("medisynthia_offline_queue", JSON.stringify(offlineQueue));
+      localStorage.setItem(
+        "medisynthia_offline_queue",
+        JSON.stringify(offlineQueue),
+      );
     }
   }, [offlineQueue]);
 
   useEffect(() => {
     if (!hasLoadedUnreadRef.current || typeof window === "undefined") return;
-    localStorage.setItem("medisynthia_unread_messages", JSON.stringify(unreadMessages));
+    localStorage.setItem(
+      "medisynthia_unread_messages",
+      JSON.stringify(unreadMessages),
+    );
     if (unreadMessages.length > 0) {
-      localStorage.setItem("medisynthia_unread_count", String(unreadMessages.length));
+      localStorage.setItem(
+        "medisynthia_unread_count",
+        String(unreadMessages.length),
+      );
       initialUnreadCountRef.current = unreadMessages.length;
     }
   }, [unreadMessages]);
@@ -146,7 +176,8 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
       } catch (e) {}
     }
 
-    const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+    const BACKEND_URL =
+      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
 
     const newSocket = io(BACKEND_URL, {
       transports: ["polling", "websocket"],
@@ -157,7 +188,7 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
       timeout: 20000,
       forceNew: false,
       autoConnect: true,
-      auth: { token }
+      auth: { token },
     });
 
     newSocket.on("connect", () => {
@@ -202,7 +233,10 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
 
     const getAdminId = async () => {
       try {
-        const adminToken = typeof window !== "undefined" ? localStorage.getItem('adminToken') : null;
+        const adminToken =
+          typeof window !== "undefined"
+            ? localStorage.getItem("adminToken")
+            : null;
         if (adminToken) {
           const parts = adminToken.split(".");
           if (parts.length === 3) {
@@ -231,57 +265,75 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
           isAlreadyInMessages = true;
           return prev;
         }
-        const filtered = prev.filter(m =>
-          !(m.message === message.message &&
-            m.senderId === message.senderId &&
-            m._id.toString().startsWith('temp_'))
+        const filtered = prev.filter(
+          (m) =>
+            !(
+              m.message === message.message &&
+              m.senderId === message.senderId &&
+              m._id.toString().startsWith("temp_")
+            ),
         );
         return [...filtered, message];
       });
 
       if (isAlreadyInMessages) return;
 
-      const isFromAdmin = message.senderType === "admin" ||
+      const isFromAdmin =
+        message.senderType === "admin" ||
         (message.senderType !== "user" && message.senderId !== userId);
 
       if (isFromAdmin) {
         if (shownToastIdsRef.current.has(message._id)) return;
         shownToastIdsRef.current.add(message._id);
 
-        setUnreadMessages(prev => {
+        setUnreadMessages((prev) => {
           if (prev.includes(message._id)) return prev;
           return [...prev, message._id];
         });
 
-        toast((t) => (
-          <div onClick={() => {
-            toast.dismiss(t.id);
-            if (onChatOpenRef.current) onChatOpenRef.current();
-          }} className="cursor-pointer">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 bg-[#047857] rounded-full flex items-center justify-center shrink-0">
-                <User className="w-4 h-4 text-white" strokeWidth={1.5} />
-              </div>
-              <div>
-                <p className="font-medium text-[13px] text-[#111827]">New message from support</p>
-                <p className="text-[12px] text-[#4b5565] mt-0.5">{message.message?.substring(0, 50)}{message.message?.length > 50 ? '...' : ''}</p>
+        toast(
+          (t) => (
+            <div
+              onClick={() => {
+                toast.dismiss(t.id);
+                if (onChatOpenRef.current) onChatOpenRef.current();
+              }}
+              className="cursor-pointer"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 bg-[#047857] rounded-full flex items-center justify-center shrink-0">
+                  <User className="w-4 h-4 text-white" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <p className="font-medium text-[13px] text-[#111827]">
+                    New message from support
+                  </p>
+                  <p className="text-[12px] text-[#4b5565] mt-0.5">
+                    {message.message?.substring(0, 50)}
+                    {message.message?.length > 50 ? "..." : ""}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        ), {
-          duration: 5000,
-        });
+          ),
+          {
+            duration: 5000,
+          },
+        );
       }
     };
 
     const handleMessageSent = (message) => {
       setSending(false);
       setMessages((prev) => {
-        const filtered = prev.filter(m =>
-          !(m.message === message.message &&
-            m.senderId === message.senderId &&
-            m.senderType === message.senderType &&
-            m._id.toString().startsWith('temp_'))
+        const filtered = prev.filter(
+          (m) =>
+            !(
+              m.message === message.message &&
+              m.senderId === message.senderId &&
+              m.senderType === message.senderType &&
+              m._id.toString().startsWith("temp_")
+            ),
         );
         if (filtered.find((m) => m._id === message._id)) {
           return filtered;
@@ -294,7 +346,9 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     newSocket.on("messageSent", handleMessageSent);
     newSocket.on("adminOnline", () => setIsAdminOnline(true));
     newSocket.on("adminOffline", () => setIsAdminOnline(false));
-    newSocket.on("adminStatus", (status) => setIsAdminOnline(status?.isOnline || false));
+    newSocket.on("adminStatus", (status) =>
+      setIsAdminOnline(status?.isOnline || false),
+    );
 
     setSocket(newSocket);
 
@@ -318,16 +372,27 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
       const apiMessages = response?.data?.messages;
       if (Array.isArray(apiMessages)) {
         const unreadFromAdmin = apiMessages
-          .filter(m => {
-            const isFromAdmin = m.senderType === "admin" || m.senderId !== userId;
+          .filter((m) => {
+            const isFromAdmin =
+              m.senderType === "admin" || m.senderId !== userId;
             return isFromAdmin && m.read === false;
           })
-          .map(m => m._id);
+          .map((m) => m._id);
 
-        if (!isOpen && unreadFromAdmin.length > 0 && typeof window !== "undefined") {
+        if (
+          !isOpen &&
+          unreadFromAdmin.length > 0 &&
+          typeof window !== "undefined"
+        ) {
           setUnreadMessages(unreadFromAdmin);
-          localStorage.setItem("medisynthia_unread_messages", JSON.stringify(unreadFromAdmin));
-          localStorage.setItem("medisynthia_unread_count", String(unreadFromAdmin.length));
+          localStorage.setItem(
+            "medisynthia_unread_messages",
+            JSON.stringify(unreadFromAdmin),
+          );
+          localStorage.setItem(
+            "medisynthia_unread_count",
+            String(unreadFromAdmin.length),
+          );
           if (onNewMessageRef.current) {
             onNewMessageRef.current(unreadFromAdmin.length);
           }
@@ -340,12 +405,15 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
           const normalized = apiMessages
             .map((m) => ({
               ...m,
-              senderType: m.senderType || (m.senderId === userId ? "user" : "admin"),
+              senderType:
+                m.senderType || (m.senderId === userId ? "user" : "admin"),
               timestamp: m.timestamp || m.createdAt || new Date().toISOString(),
             }))
             .filter((m) => !existingIds.has(m._id));
           if (normalized.length === 0) return prev;
-          return [...prev, ...normalized].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+          return [...prev, ...normalized].sort(
+            (a, b) => new Date(a.timestamp) - new Date(b.timestamp),
+          );
         });
       }
     } catch (error) {
@@ -355,22 +423,28 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     }
   }, [token, userId, isOpen]);
 
-  const sendQueuedMessages = useCallback((socketInstance) => {
-    if (!socketInstance || offlineQueue.length === 0) return;
+  const sendQueuedMessages = useCallback(
+    (socketInstance) => {
+      if (!socketInstance || offlineQueue.length === 0) return;
 
-    offlineQueue.forEach((msg, index) => {
-      setTimeout(() => {
-        socketInstance.emit("sendDirectMessage", msg);
-      }, index * 500);
-    });
+      offlineQueue.forEach((msg, index) => {
+        setTimeout(() => {
+          socketInstance.emit("sendDirectMessage", msg);
+        }, index * 500);
+      });
 
-    setTimeout(() => {
-      setOfflineQueue([]);
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("medisynthia_offline_queue");
-      }
-    }, offlineQueue.length * 500 + 500);
-  }, [offlineQueue]);
+      setTimeout(
+        () => {
+          setOfflineQueue([]);
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("medisynthia_offline_queue");
+          }
+        },
+        offlineQueue.length * 500 + 500,
+      );
+    },
+    [offlineQueue],
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -394,7 +468,11 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
 
   useEffect(() => {
     if (!hasLoadedUnreadRef.current) return;
-    if (!isOpen && unreadMessages.length === 0 && (initialUnreadCountRef.current || 0) > 0) {
+    if (
+      !isOpen &&
+      unreadMessages.length === 0 &&
+      (initialUnreadCountRef.current || 0) > 0
+    ) {
       return;
     }
     if (onNewMessageRef.current && !isOpen) {
@@ -407,7 +485,7 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   }, [messages, isOpen]);
 
   const retryConnection = () => {
-    setRetryCount(prev => prev + 1);
+    setRetryCount((prev) => prev + 1);
     if (socket) {
       socket.disconnect();
     }
@@ -417,44 +495,52 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
     }, 200);
   };
 
-  const sendMessage = useCallback((e) => {
-    e.preventDefault();
+  const sendMessage = useCallback(
+    (e) => {
+      e.preventDefault();
 
-    const messageText = newMessage.trim();
-    if (!messageText) return;
+      const messageText = newMessage.trim();
+      if (!messageText) return;
 
-    if (!userId || !token) {
-      toast.error("Please login to send messages");
-      return;
-    }
+      if (!userId || !token) {
+        toast.error("Please login to send messages");
+        return;
+      }
 
-    const messageData = {
-      senderId: userId,
-      receiverId: adminId,
-      message: messageText,
-      senderType: "user",
-    };
+      const messageData = {
+        senderId: userId,
+        receiverId: adminId,
+        message: messageText,
+        senderType: "user",
+      };
 
-    if (isConnected && socket) {
-      setSending(true);
-      socket.emit("sendDirectMessage", messageData);
-    } else {
-      setOfflineQueue(prev => [...prev, messageData]);
-    }
+      if (isConnected && socket) {
+        setSending(true);
+        socket.emit("sendDirectMessage", messageData);
+      } else {
+        setOfflineQueue((prev) => [...prev, messageData]);
+      }
 
-    const tempId = "temp_" + Date.now();
-    const tempMsg = {
-      _id: tempId,
-      ...messageData,
-      timestamp: new Date().toISOString(),
-      queued: !isConnected
-    };
-    setMessages(prev => [...prev, tempMsg]);
-    setNewMessage("");
-  }, [newMessage, socket, userId, isConnected, adminId]);
+      const tempId = "temp_" + Date.now();
+      const tempMsg = {
+        _id: tempId,
+        ...messageData,
+        timestamp: new Date().toISOString(),
+        queued: !isConnected,
+      };
+      setMessages((prev) => [...prev, tempMsg]);
+      setNewMessage("");
+    },
+    [newMessage, socket, userId, isConnected, adminId],
+  );
 
-  const clearChat = () => {
-    if (typeof window !== "undefined" && window.confirm("Clear chat history?")) {
+  const clearChat = async () => {
+    const confirmed = await confirmAction({
+      title: "Clear chat history?",
+      text: "This will remove your local conversation history.",
+      confirmButtonText: "Yes, clear history",
+    });
+    if (confirmed) {
       setMessages([]);
       setOfflineQueue([]);
       localStorage.removeItem(STORAGE_KEY);
@@ -465,7 +551,7 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
   const formatTime = (timestamp) => {
     return new Date(timestamp).toLocaleTimeString([], {
       hour: "2-digit",
-      minute: "2-digit"
+      minute: "2-digit",
     });
   };
 
@@ -477,7 +563,11 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
 
     if (date.toDateString() === today.toDateString()) return "Today";
     if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-    return date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+    return date.toLocaleDateString([], {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   };
 
   const groupedMessages = messages.reduce((groups, msg) => {
@@ -516,7 +606,11 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
       }
     } catch (err) {
       console.error("File upload error:", err);
-      toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to send file");
+      toast.error(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Failed to send file",
+      );
     } finally {
       setUploadingFile(false);
     }
@@ -539,7 +633,9 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
               <h3 className="text-[#111827] font-medium text-[14px] leading-5">
                 Pharmacist support
               </h3>
-              <p className="text-[#6b7487] text-[11px]">MediSynthia care desk</p>
+              <p className="text-[#6b7487] text-[11px]">
+                MediSynthia care desk
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -568,16 +664,20 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
             <div className="w-11 h-11 rounded-[10px] bg-white border border-[#111827]/[0.08] flex items-center justify-center mx-auto text-[#047857]">
               <User className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h4 className="text-[#111827] font-medium text-[16px]">Sign in to chat</h4>
+            <h4 className="text-[#111827] font-medium text-[16px]">
+              Sign in to chat
+            </h4>
             <p className="text-[#4b5565] text-[13px] leading-5">
-              Sign in to message our support desk, or reach us directly on WhatsApp.
+              Sign in to message our support desk, or reach us directly on
+              WhatsApp.
             </p>
             <div className="pt-1 flex items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  if (typeof window !== "undefined") window.location.href = "/login";
+                  if (typeof window !== "undefined")
+                    window.location.href = "/login";
                 }}
                 className="h-9 px-4 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
               >
@@ -620,13 +720,16 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                 Pharmacist support
               </h3>
               <p className="text-[#6b7487] text-[11px] leading-4">
-                {isAdminOnline ? "Online" : isConnected ? "Connected" : "Connecting..."}
+                {isAdminOnline
+                  ? "Online"
+                  : isConnected
+                    ? "Connected"
+                    : "Connecting..."}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
-           
             <button
               type="button"
               onClick={retryConnection}
@@ -698,7 +801,9 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                     key={msg._id || idx}
                     className={`flex mb-2.5 ${isUser ? "justify-end" : "justify-start"}`}
                   >
-                    <div className={`max-w-[82%] ${isUser ? "order-2" : "order-1"}`}>
+                    <div
+                      className={`max-w-[82%] ${isUser ? "order-2" : "order-1"}`}
+                    >
                       {!isUser && (
                         <div className="flex items-center gap-1.5 mb-1">
                           <span className="text-[11px] font-medium text-[#6b7487]">
@@ -716,49 +821,78 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
                             : "bg-white text-[#111827] border border-[#111827]/[0.08] rounded-bl-[4px]"
                         }`}
                       >
-                        {msg.fileUrl && (() => {
-                          const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
-                          const fullUrl = msg.fileUrl.startsWith("http") ? msg.fileUrl : `${BACKEND_URL}${msg.fileUrl}`;
-                          const isImg = msg.fileType?.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(msg.fileUrl);
-                          return isImg ? (
-                            <a href={fullUrl} target="_blank" rel="noopener noreferrer" className="block mb-1.5">
-                              <img
-                                src={fullUrl}
-                                alt={msg.fileName || "Attachment"}
-                                className="max-w-full max-h-52 rounded-[8px] object-cover border border-black/10 hover:opacity-95 transition-opacity"
-                              />
-                            </a>
-                          ) : (
-                            <a
-                              href={fullUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`flex items-center gap-2.5 p-2 rounded-[8px] mb-1.5 transition-colors ${
-                                isUser
-                                  ? "bg-white/15 hover:bg-white/25"
-                                  : "bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08]"
-                              }`}
-                            >
-                              <File className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                              <div className="min-w-0 flex-1">
-                                <p className="text-[12px] font-medium truncate">{msg.fileName || "Document"}</p>
-                                {msg.fileSize && (
-                                  <p className={`font-mono text-[10px] tabular-nums ${isUser ? "text-white/75" : "text-[#6b7487]"}`}>
-                                    {Math.round(msg.fileSize / 1024)} KB
+                        {msg.fileUrl &&
+                          (() => {
+                            const BACKEND_URL =
+                              axiosClient.defaults.baseURL ||
+                              "http://localhost:8080";
+                            const fullUrl = msg.fileUrl.startsWith("http")
+                              ? msg.fileUrl
+                              : `${BACKEND_URL}${msg.fileUrl}`;
+                            const isImg =
+                              msg.fileType?.startsWith("image/") ||
+                              /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(
+                                msg.fileUrl,
+                              );
+                            return isImg ? (
+                              <a
+                                href={fullUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block mb-1.5"
+                              >
+                                <Image
+                                  src={fullUrl}
+                                  alt={msg.fileName || "Attachment"}
+                                  width={320}
+                                  height={208}
+                                  unoptimized={fullUrl.startsWith("data:") || fullUrl.startsWith("blob:")}
+                                  className="max-w-full max-h-52 w-auto rounded-[8px] object-cover border border-black/10 hover:opacity-95 transition-opacity"
+                                />
+                              </a>
+                            ) : (
+                              <a
+                                href={fullUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`flex items-center gap-2.5 p-2 rounded-[8px] mb-1.5 transition-colors ${
+                                  isUser
+                                    ? "bg-white/15 hover:bg-white/25"
+                                    : "bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08]"
+                                }`}
+                              >
+                                <File
+                                  className="w-4 h-4 shrink-0"
+                                  strokeWidth={1.5}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[12px] font-medium truncate">
+                                    {msg.fileName || "Document"}
                                   </p>
-                                )}
-                              </div>
-                              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" strokeWidth={1.5} />
-                            </a>
-                          );
-                        })()}
+                                  {msg.fileSize && (
+                                    <p
+                                      className={`font-mono text-[10px] tabular-nums ${isUser ? "text-white/75" : "text-[#6b7487]"}`}
+                                    >
+                                      {Math.round(msg.fileSize / 1024)} KB
+                                    </p>
+                                  )}
+                                </div>
+                                <ExternalLink
+                                  className="w-3.5 h-3.5 shrink-0 opacity-75"
+                                  strokeWidth={1.5}
+                                />
+                              </a>
+                            );
+                          })()}
                         {msg.message && (
                           <p className="text-[13px] sm:text-[14px] leading-5 break-words">
                             {msg.message}
                           </p>
                         )}
 
-                        <div className={`flex items-center gap-1.5 mt-1 ${isUser ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className={`flex items-center gap-1.5 mt-1 ${isUser ? "justify-end" : "justify-start"}`}
+                        >
                           <span
                             className={`font-mono text-[10px] tabular-nums ${
                               isUser ? "text-white/75" : "text-[#6b7487]"
@@ -788,7 +922,10 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
       </div>
 
       {/* Input Bar */}
-      <form onSubmit={sendMessage} className="p-3 bg-white border-t border-[#111827]/[0.08] shrink-0">
+      <form
+        onSubmit={sendMessage}
+        className="p-3 bg-white border-t border-[#111827]/[0.08] shrink-0"
+      >
         <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
@@ -812,7 +949,9 @@ export default function Messenger({ isOpen, onClose, onNewMessage, onChatOpen })
               type="text"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={isConnected ? "Type a message" : "Message (queued until online)"}
+              placeholder={
+                isConnected ? "Type a message" : "Message (queued until online)"
+              }
               className="w-full h-9 px-3 bg-[#f5f7fa] border border-[#111827]/[0.08] focus:border-[#047857] focus:bg-white rounded-[8px] text-[13px] text-[#111827] placeholder:text-[#6b7487] outline-none transition-colors duration-150"
             />
           </div>

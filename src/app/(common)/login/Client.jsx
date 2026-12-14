@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, ShieldAlert, ArrowLeft, RefreshCw, Info, ShieldCheck, Truck, Clock } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import axiosClient from "@/api/axiosClient";
@@ -287,9 +288,12 @@ export default function LoginClient() {
           </div>
 
           <div className="w-full max-w-sm bg-white border border-[#111827]/[0.08] rounded-[16px] p-6 flex items-center justify-center shadow-[0_1px_3px_rgba(17,24,39,0.04)]">
-            <img
+            <Image
               src="/assets/l.png"
               alt="MediSynthia pharmacy illustration"
+              width={340}
+              height={208}
+              quality={90}
               className="w-full max-h-52 object-contain block"
             />
           </div>
@@ -510,6 +514,14 @@ export default function LoginClient() {
                 <Link href="/register" className="text-[#047857] font-medium hover:underline">
                   Create account
                 </Link>
+              </p>
+
+              <p className="text-center text-[#6b7487] text-[12px] mt-3">
+                By signing in, you agree to our{" "}
+                <Link href="/privacy-policy" className="text-[#047857] hover:underline font-medium">
+                  Privacy Policy
+                </Link>
+                .
               </p>
             </div>
           )}

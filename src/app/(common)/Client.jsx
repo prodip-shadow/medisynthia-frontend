@@ -3,12 +3,15 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight, Package } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ProductCard";
+import { buildInterestQueryParams, syncInterestsWithBackend } from "@/utils/interestTracker";
+import { getCategoryPath } from "@/utils/seoUrls";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
-const ITEMS_PER_PAGE = 24;
+const ITEMS_PER_PAGE = 90;
 
 function ProductCardSkeleton() {
   return (
@@ -97,9 +100,9 @@ export default function HomeClient() {
   const fetchProducts = useCallback(async (pageNum) => {
     setLoading(true);
     try {
-      const res = await axiosClient.get(
-        `/product/getproduct?page=${pageNum}&limit=${ITEMS_PER_PAGE}`
-      );
+      const interestQs = buildInterestQueryParams();
+      const query = `page=${pageNum}&limit=${ITEMS_PER_PAGE}${interestQs ? `&${interestQs}` : ""}`;
+      const res = await axiosClient.get(`/recommendation/products?${query}`);
 
       if (res.data.success) {
         setProducts(res.data.products || []);
@@ -116,7 +119,17 @@ export default function HomeClient() {
   }, []);
 
   useEffect(() => {
-    fetchProducts(page);
+    let active = true;
+    const load = async () => {
+      await syncInterestsWithBackend();
+      if (active) {
+        fetchProducts(page);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
   }, [page, fetchProducts]);
 
   const handlePageChange = (newPage) => {
@@ -133,9 +146,9 @@ export default function HomeClient() {
         {/* Hero Banner Stage */}
         <section aria-label="Featured offers" className="w-full">
           {loadingAds ? (
-            <div className="w-full aspect-[16/9] sm:aspect-[7/3] lg:aspect-[9/2] rounded-[12px] sm:rounded-[16px] bg-[#eceff4] border border-[#111827]/[0.08]" />
+            <div className="w-full h-[220px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[500px] rounded-[12px] sm:rounded-[16px] bg-[#eceff4] border border-[#111827]/[0.08]" />
           ) : ads?.length > 0 ? (
-            <div className="relative w-full aspect-[16/9] sm:aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-[12px] sm:rounded-[16px] border border-[#111827]/[0.08] bg-[#eceff4]">
+            <div className="relative w-full h-[220px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[500px] overflow-hidden rounded-[12px] sm:rounded-[16px] border border-[#111827]/[0.08] bg-[#eceff4]">
               {(() => {
                 const currentItem = ads[currentAd];
                 const rawImg = currentItem?.addImgUrl || "";
@@ -144,15 +157,26 @@ export default function HomeClient() {
                   : `${BACKEND_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`;
 
                 return (
-                  <img
-                    src={imgSrc}
-                    alt={currentItem?.addDescription || `Banner ${currentAd + 1}`}
-                    className="w-full h-full object-cover block"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=1600&q=80";
-                    }}
-                  />
+                  <>
+                    <Image
+                      src={imgSrc}
+                      alt={currentItem?.addDescription || `Banner ${currentAd + 1}`}
+                      fill
+                      priority
+                      quality={95}
+                      sizes="100vw"
+                      className="object-fill"
+                      unoptimized={imgSrc.startsWith("data:") || imgSrc.startsWith("blob:")}
+                    />
+                    <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+                    {currentItem?.addDescription && (
+                      <div className="pointer-events-none absolute z-[2] bottom-10 sm:bottom-12 left-4 sm:left-8 right-4 sm:right-16 max-w-2xl">
+                        <p className="text-white text-[14px] sm:text-[20px] lg:text-[24px] font-semibold leading-snug drop-shadow-sm line-clamp-2">
+                          {currentItem.addDescription}
+                        </p>
+                      </div>
+                    )}
+                  </>
                 );
               })()}
 
@@ -162,7 +186,7 @@ export default function HomeClient() {
                     type="button"
                     onClick={prevAd}
                     aria-label="Previous banner"
-                    className="absolute top-1/2 left-2.5 sm:left-4 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-white/95 hover:bg-white text-[#111827] border border-[#111827]/[0.12] rounded-[8px] shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
+                    className="absolute z-10 top-1/2 left-2.5 sm:left-4 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-white/95 hover:bg-white text-[#111827] border border-[#111827]/[0.12] rounded-[8px] shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
                   >
                     <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                   </button>
@@ -170,13 +194,13 @@ export default function HomeClient() {
                     type="button"
                     onClick={nextAd}
                     aria-label="Next banner"
-                    className="absolute top-1/2 right-2.5 sm:right-4 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-white/95 hover:bg-white text-[#111827] border border-[#111827]/[0.12] rounded-[8px] shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
+                    className="absolute z-10 top-1/2 right-2.5 sm:right-4 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-white/95 hover:bg-white text-[#111827] border border-[#111827]/[0.12] rounded-[8px] shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
                   >
                     <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
                   <div
-                    className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-[#111827]/45 px-2 py-1.5 rounded-[8px]"
+                    className="absolute z-10 bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-[#111827]/45 px-2 py-1.5 rounded-[8px]"
                     role="tablist"
                     aria-label="Banner slides"
                   >
@@ -200,7 +224,7 @@ export default function HomeClient() {
               )}
             </div>
           ) : (
-            <div className="relative w-full min-h-[200px] sm:min-h-0 sm:aspect-[7/3] lg:aspect-[9/2] overflow-hidden rounded-[12px] sm:rounded-[16px] bg-[#111827] border border-[#111827]/[0.12] p-5 sm:p-10 flex flex-col justify-center">
+            <div className="relative w-full min-h-[240px] sm:h-[340px] md:h-[420px] lg:h-[480px] xl:h-[540px] overflow-hidden rounded-[12px] sm:rounded-[16px] bg-[#111827] border border-[#111827]/[0.12] p-5 sm:p-10 flex flex-col justify-center">
               <div className="max-w-xl space-y-2.5 sm:space-y-3">
                 <h1 className="text-[20px] sm:text-[32px] lg:text-[36px] leading-[1.15] tracking-[-0.02em] font-medium text-[#eef0f5]">
                   Verified medicines and medical supplies, delivered
@@ -270,20 +294,22 @@ export default function HomeClient() {
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
               {categories.map((cat) => (
                 <Link
-                  href={`/category/${encodeURIComponent(cat.name)}`}
+                  href={getCategoryPath(cat)}
                   key={cat._id}
                   className="group flex flex-col items-center text-center focus-visible:outline-none"
                 >
                   <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white border border-[#111827]/[0.08] group-hover:border-[#047857]/50 group-focus-visible:ring-2 group-focus-visible:ring-[#047857]/40 shadow-[0_1px_2px_rgba(17,24,39,0.04)] mb-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
-                    <img
+                    <Image
                       src={
                         cat.imageUrl?.startsWith("http")
                           ? cat.imageUrl
                           : `${BACKEND_URL}${cat.imageUrl}`
                       }
                       alt={cat.name}
+                      width={96}
+                      height={96}
+                      quality={90}
                       className="w-full h-full object-cover rounded-full block"
-                      loading="lazy"
                     />
                   </div>
                   <span className="text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] font-medium text-[#111827] group-hover:text-[#047857] line-clamp-2 sm:line-clamp-1 px-0.5 transition-colors duration-150">
@@ -332,7 +358,7 @@ export default function HomeClient() {
           {loading ? (
             <div
               aria-label="Loading products"
-              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4"
             >
               {Array.from({ length: 12 }, (_, idx) => (
                 <ProductCardSkeleton key={idx} />
@@ -352,7 +378,7 @@ export default function HomeClient() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
                 {products.map((product) => (
                   <ProductCard key={product._id} product={product} />
                 ))}

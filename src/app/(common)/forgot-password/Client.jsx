@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, ArrowLeft, ArrowRight, CheckCircle, AlertCircle, Mail, Lock, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axiosClient from "../../../api/axiosClient";
 import { toast } from "react-hot-toast";
@@ -199,7 +200,7 @@ export default function ForgotPasswordClient() {
           <p className="text-white mb-6 text-center">
             No worries! Enter your email and we'll help you reset your password.
           </p>
-          <img src="/assets/l.png" alt="Password Reset Illustration" className="rounded-xl shadow-lg" />
+          <Image src="/assets/l.png" alt="Password Reset Illustration" width={360} height={260} quality={90} className="rounded-xl shadow-lg w-auto h-auto" />
         </div>
 
         {/* Right Form */}

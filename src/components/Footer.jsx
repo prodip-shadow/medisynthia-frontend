@@ -61,6 +61,14 @@ export default function Footer() {
                   FAQs
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/privacy-policy"
+                  className="hover:text-white transition-colors duration-150"
+                >
+                  Privacy policy
+                </Link>
+              </li>
             </ul>
           </div>
 

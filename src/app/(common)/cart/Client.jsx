@@ -2,11 +2,13 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
+import { confirmAction } from "@/utils/confirmAlert";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
@@ -188,13 +190,13 @@ export default function CartClient() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (
-                        typeof window !== "undefined" &&
-                        window.confirm(
-                          "Are you sure you want to clear all items from your cart?"
-                        )
-                      ) {
+                    onClick={async () => {
+                      const confirmed = await confirmAction({
+                        title: "Clear cart?",
+                        text: "Are you sure you want to clear all items from your cart?",
+                        confirmButtonText: "Yes, clear cart",
+                      });
+                      if (confirmed) {
                         clearCart();
                       }
                     }}
@@ -235,20 +237,17 @@ export default function CartClient() {
                         {/* Next to checkbox: Product Image */}
                         <div className="shrink-0 flex items-center md:items-start">
                           {item.image ? (
-                            <img
+                            <Image
                               src={
                                 item.image.startsWith("http")
                                   ? item.image
                                   : `${BACKEND_URL}${item.image}`
                               }
-                              alt={item.name}
+                              alt={item.name || "Product"}
+                              width={80}
+                              height={80}
+                              quality={85}
                               className="w-16 h-16 sm:w-20 sm:h-20 rounded-[10px] object-cover border border-[#111827]/[0.08] bg-[#f5f7fa] block"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                                if (e.currentTarget.nextSibling) {
-                                  e.currentTarget.nextSibling.style.display = "flex";
-                                }
-                              }}
                             />
                           ) : null}
                           <div
@@ -311,7 +310,8 @@ export default function CartClient() {
                                 }}
                                 min="1"
                                 aria-label="Item quantity"
-                                className="w-11 text-center font-mono text-[13px] font-medium tabular-nums text-[#111827] bg-transparent outline-none"
+                                style={{ width: `${Math.max(4, String(qty).length + 1.5)}ch` }}
+                                className="min-w-[3.25rem] max-w-[7.5rem] px-1.5 text-center font-mono text-[13px] font-medium tabular-nums text-[#111827] bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                               <button
                                 type="button"
@@ -357,9 +357,21 @@ export default function CartClient() {
                             >
                               <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </button>
-                            <span className="w-6 text-center font-mono text-[12px] font-medium tabular-nums text-[#111827]">
-                              {qty}
-                            </span>
+                            <input
+                              type="number"
+                              value={qty}
+                              onChange={(e) => {
+                                const newQty = Math.max(
+                                  1,
+                                  parseInt(e.target.value) || 1
+                                );
+                                updateQuantity(itemId, newQty);
+                              }}
+                              min="1"
+                              aria-label="Item quantity"
+                              style={{ width: `${Math.max(3.5, String(qty).length + 1.5)}ch` }}
+                              className="min-w-[2.75rem] max-w-[6.5rem] px-1 text-center font-mono text-[12px] font-medium tabular-nums text-[#111827] bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
                             <button
                               type="button"
                               onClick={() => updateQuantity(itemId, qty + 1)}

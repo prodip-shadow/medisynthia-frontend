@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { toast } from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import axiosClient from "@/api/axiosClient";
@@ -866,13 +867,13 @@ export default function CheckoutClient() {
                   {selectedItems.map((item, idx) => (
                     <div key={idx} className="py-3 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <img
+                        <Image
                           src={getImageUrl(item.image)}
-                          alt={item.name}
+                          alt={item.name || "Item"}
+                          width={48}
+                          height={48}
+                          quality={80}
                           className="w-12 h-12 rounded-lg object-cover bg-gray-50"
-                          onError={(e) => {
-                            e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
-                          }}
                         />
                         <div>
                           <h4 className="font-medium text-gray-800 text-sm">{item.name}</h4>

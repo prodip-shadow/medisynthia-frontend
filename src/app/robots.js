@@ -1,11 +1,25 @@
+import { getSiteUrl } from "@/utils/seoUrls";
+
 export default function robots() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = getSiteUrl();
 
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/profile", "/cart", "/checkout", "/order/*"],
+      disallow: [
+        "/profile",
+        "/cart",
+        "/checkout",
+        "/confirmation",
+        "/order/",
+        "/dashboard",
+        "/verify/",
+        "/login",
+        "/register",
+        "/forgot-password",
+        "/resend-verification",
+      ],
     },
     sitemap: `${baseUrl}/sitemap.xml`,
   };

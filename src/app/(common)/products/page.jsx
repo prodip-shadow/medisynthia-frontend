@@ -2,8 +2,19 @@ import { Suspense } from "react";
 import ProductsClient from "./Client";
 
 export const metadata = {
-  title: "Products - MediSynthia",
-  description: "Browse our complete collection of genuine medicines and healthcare products.",
+  title: "All Medicines & Healthcare Products",
+  description:
+    "Browse our complete collection of 100% genuine prescription medicines, OTC drugs, and healthcare products with fast doorstep delivery across Bangladesh.",
+  alternates: {
+    canonical: "/products",
+  },
+  openGraph: {
+    title: "All Medicines & Healthcare Products | MediSynthia",
+    description:
+      "Browse our complete collection of genuine medicines and healthcare products at MediSynthia.",
+    url: "/products",
+    type: "website",
+  },
 };
 
 export default function ProductsPage() {

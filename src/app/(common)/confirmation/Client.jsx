@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import {
@@ -167,114 +168,126 @@ export default function ConfirmationClient() {
   const isPaymentFailed = paymentStatus === "failed" || paymentStatusParam === "failed" || paymentStatusParam === "cancelled";
 
   return (
-    <div className="pt-[var(--navbar-height)] min-h-screen bg-gradient-to-br from-emerald-50 via-white to-blue-50 py-6 md:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
+    <div className="pt-[var(--navbar-height)] min-h-screen bg-[#f5f7fa] text-[#111827] py-8 md:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto">
         {/* Payment Status Notification Banner */}
         {isPaymentFailed ? (
-          <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-            <div className="flex items-center gap-3">
-              <XCircle className="w-7 h-7 text-red-600 flex-shrink-0" />
+          <div className="mb-6 p-4 rounded-[12px] bg-[#fef2f2] border border-[#dc2626]/20 text-[#991b1b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <XCircle className="w-5 h-5 text-[#dc2626] shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.75} />
               <div>
-                <h3 className="font-bold text-sm">Online Payment Failed / Cancelled</h3>
-                <p className="text-xs text-red-700 mt-0.5">
-                  Your order #{orderId} has been saved as pending. You can retry paying now via SSLCOMMERZ.
+                <h3 className="font-semibold text-[14px]">Online Payment Failed / Cancelled</h3>
+                <p className="text-[12.5px] text-[#b91c1c] mt-0.5">
+                  Your order <span className="font-mono font-medium">#{orderId}</span> is saved as pending. You can retry paying now via SSLCOMMERZ.
                 </p>
               </div>
             </div>
             <button
               onClick={handleRetryPayment}
               disabled={retryingPayment}
-              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition shadow"
+              className="h-9 px-4 bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${retryingPayment ? "animate-spin" : ""}`} />
-              {retryingPayment ? "Connecting..." : "Retry SSLCOMMERZ Payment"}
+              {retryingPayment ? "Connecting..." : "Retry Payment"}
             </button>
           </div>
         ) : isPaymentSuccess ? (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-3 shadow-sm">
-            <ShieldCheck className="w-7 h-7 text-emerald-600 flex-shrink-0" />
+          <div className="mb-6 p-4 rounded-[12px] bg-[#ecfdf5] border border-[#047857]/20 text-[#065f46] flex items-center gap-3">
+            <ShieldCheck className="w-5 h-5 text-[#047857] shrink-0" strokeWidth={1.75} />
             <div>
-              <h3 className="font-bold text-sm">Payment Verified via SSLCOMMERZ</h3>
-              <p className="text-xs text-emerald-700 mt-0.5">
+              <h3 className="font-semibold text-[14px]">Payment Verified via SSLCOMMERZ</h3>
+              <p className="text-[12.5px] text-[#047857] mt-0.5">
                 Transaction ID: <span className="font-mono font-semibold">{transactionId || orderId}</span> • Status: Completed
               </p>
             </div>
           </div>
         ) : null}
 
-        <div className="text-center mb-8 md:mb-12">
-          <div className="inline-flex items-center justify-center w-20 h-20 md:w-24 md:h-24 bg-emerald-100 rounded-full mb-4 md:mb-6 animate-bounce">
-            <CheckCircle className="w-12 h-12 md:w-14 md:h-14 text-emerald-600" />
+        {/* Confirmation Header */}
+        <div className="text-center mb-6 md:mb-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-[#ecfdf5] border border-[#047857]/20 rounded-[14px] mb-4">
+            <CheckCircle className="w-7 h-7 text-[#047857]" strokeWidth={1.75} />
           </div>
-          <h1 className="text-2xl md:text-4xl font-bold text-gray-900 mb-2">
-            Order Confirmed!
+          <h1 className="text-[24px] md:text-[30px] font-semibold tracking-[-0.02em] text-[#111827]">
+            Order Confirmed
           </h1>
-          <p className="text-gray-600 text-sm md:text-base max-w-md mx-auto">
-            Thank you for shopping with MediSynthia. Your order has been placed successfully.
+          <p className="text-[#4b5565] text-[14px] max-w-md mx-auto mt-1.5">
+            Thank you for shopping with MediSynthia. Your order has been placed and is being processed.
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-full text-xs md:text-sm font-medium">
-            <Clock className="w-4 h-4" />
-            Auto-redirecting to orders in {countdown}s
+          <div className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#111827]/[0.08] text-[#4b5565] rounded-full text-[12px] font-medium tabular-nums">
+            <Clock className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
+            Redirecting to order details in {countdown}s
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden mb-6 md:mb-8">
-          <div className="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 md:p-8 text-white">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <p className="text-emerald-100 text-xs md:text-sm uppercase tracking-wider font-semibold">Order Number</p>
-                <h2 className="text-xl md:text-2xl font-bold mt-1 font-mono">{orderId}</h2>
-              </div>
-              <div className="md:text-right">
-                <p className="text-emerald-100 text-xs md:text-sm uppercase tracking-wider font-semibold">Total Amount</p>
-                <p className="text-2xl md:text-3xl font-bold mt-1">৳{totalAmount?.toFixed(2)}</p>
-              </div>
+        {/* Main Summary Card */}
+        <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] shadow-[0_1px_2px_rgba(17,24,39,0.04)] overflow-hidden mb-6">
+          <div className="px-5 py-4 sm:px-6 sm:py-5 bg-[#f5f7fa]/70 border-b border-[#111827]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-[#6b7487]">
+                Order Number
+              </p>
+              <h2 className="text-[16px] sm:text-[18px] font-semibold text-[#111827] font-mono mt-0.5 break-all">
+                {orderId}
+              </h2>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-[#6b7487]">
+                Total Amount
+              </p>
+              <p className="text-[20px] sm:text-[22px] font-semibold font-mono tabular-nums text-[#047857] mt-0.5">
+                ৳{Number(totalAmount || 0).toFixed(2)}
+              </p>
             </div>
           </div>
 
-          <div className="p-6 md:p-8 space-y-6 md:space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-gray-100">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 flex-shrink-0">
-                  <MapPin className="w-5 h-5" />
+          <div className="p-5 sm:p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-5 border-b border-[#111827]/[0.08]">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-[8px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-center text-[#047857] shrink-0">
+                  <MapPin className="w-4 h-4" strokeWidth={1.75} />
                 </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 text-sm md:text-base mb-1">Shipping Address</h3>
+                <div className="min-w-0">
+                  <h3 className="font-medium text-[#111827] text-[13.5px] mb-1">
+                    Shipping Address
+                  </h3>
                   {shippingAddress ? (
-                    <p className="text-gray-600 text-xs md:text-sm leading-relaxed">
+                    <p className="text-[#4b5565] text-[13px] leading-relaxed">
                       {shippingAddress.street}<br />
                       {shippingAddress.city}, {shippingAddress.state} {shippingAddress.zipCode || shippingAddress.postalCode}<br />
                       {shippingAddress.country || "Bangladesh"}
                     </p>
                   ) : (
-                    <p className="text-gray-500 text-xs md:text-sm">Address details unavailable</p>
+                    <p className="text-[#6b7487] text-[13px]">Address details unavailable</p>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 flex-shrink-0">
-                  <CreditCard className="w-5 h-5" />
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-[8px] bg-[#f5f7fa] border border-[#111827]/[0.08] flex items-center justify-center text-[#047857] shrink-0">
+                  <CreditCard className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900 text-sm md:text-base mb-1">Payment Method</h3>
-                  <p className="text-gray-700 text-xs md:text-sm font-semibold uppercase">
+                  <h3 className="font-medium text-[#111827] text-[13.5px] mb-1">
+                    Payment Method
+                  </h3>
+                  <p className="text-[#111827] text-[13px] font-medium">
                     {paymentMethod === "sslcommerz" ? "SSLCOMMERZ Online Payment" : "Cash on Delivery"}
                   </p>
                   {isPaymentSuccess ? (
-                    <span className="inline-block mt-2 px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs rounded-md font-semibold">
-                      ✓ Paid via SSLCOMMERZ
+                    <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#ecfdf5] border border-[#047857]/20 text-[#047857] text-[11.5px] rounded-[6px] font-medium">
+                      Paid via SSLCOMMERZ
                     </span>
                   ) : isPaymentFailed ? (
-                    <span className="inline-block mt-2 px-2.5 py-1 bg-red-100 text-red-800 text-xs rounded-md font-semibold">
-                      ✕ Payment Failed
+                    <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#fef2f2] border border-[#dc2626]/20 text-[#dc2626] text-[11.5px] rounded-[6px] font-medium">
+                      Payment Failed
                     </span>
                   ) : paymentMethod === "sslcommerz" ? (
-                    <span className="inline-block mt-2 px-2.5 py-1 bg-blue-100 text-blue-800 text-xs rounded-md font-semibold">
-                      ⏳ Payment Pending
+                    <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#eff6ff] border border-[#2563eb]/20 text-[#1d4ed8] text-[11.5px] rounded-[6px] font-medium">
+                      Payment Pending
                     </span>
                   ) : (
-                    <span className="inline-block mt-2 px-2.5 py-1 bg-amber-50 text-amber-700 text-xs rounded-md font-medium">
+                    <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#fffbeb] border border-[#d97706]/20 text-[#b45309] text-[11.5px] rounded-[6px] font-medium">
                       Pay upon delivery
                     </span>
                   )}
@@ -283,30 +296,32 @@ export default function ConfirmationClient() {
             </div>
 
             <div>
-              <h3 className="font-semibold text-gray-900 text-base md:text-lg mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5 text-emerald-600" />
+              <h3 className="font-medium text-[#111827] text-[14px] mb-3 flex items-center gap-2">
+                <Package className="w-4 h-4 text-[#047857]" strokeWidth={1.75} />
                 Order Items ({items?.length || 0})
               </h3>
 
-              <div className="space-y-3">
+              <div className="divide-y divide-[#111827]/[0.06] border border-[#111827]/[0.08] rounded-[10px] overflow-hidden">
                 {items && items.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 md:p-4 bg-gray-50 rounded-xl">
+                  <div key={idx} className="flex items-center justify-between p-3 sm:px-4 bg-white">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img
+                      <Image
                         src={item.image?.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`}
-                        alt={item.name}
-                        className="w-12 h-12 rounded-lg object-cover flex-shrink-0 bg-white"
-                        onError={(e) => {
-                          e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" fill="%23f3f4f6"/><text x="50%" y="50%" text-anchor="middle" fill="%239ca3af" font-size="10" dy=".3em">Item</text></svg>';
-                        }}
+                        alt={item.name || "Item"}
+                        width={44}
+                        height={44}
+                        quality={80}
+                        className="w-11 h-11 rounded-[8px] object-cover shrink-0 bg-[#f5f7fa] border border-[#111827]/[0.06]"
                       />
                       <div className="min-w-0">
-                        <h4 className="font-semibold text-gray-800 text-sm truncate">{item.name}</h4>
-                        <p className="text-xs text-gray-500">Qty: {item.quantity} × ৳{item.price}</p>
+                        <h4 className="font-medium text-[#111827] text-[13.5px] truncate">{item.name}</h4>
+                        <p className="text-[12px] text-[#6b7487] font-mono tabular-nums mt-0.5">
+                          Qty: {item.quantity} × ৳{Number(item.price || 0).toFixed(2)}
+                        </p>
                       </div>
                     </div>
-                    <span className="font-bold text-gray-800 text-sm md:text-base flex-shrink-0 pl-2">
-                      ৳{(item.price * item.quantity).toFixed(2)}
+                    <span className="font-semibold font-mono tabular-nums text-[#111827] text-[13.5px] shrink-0 pl-3">
+                      ৳{(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}
                     </span>
                   </div>
                 ))}
@@ -315,25 +330,26 @@ export default function ConfirmationClient() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={() => router.push(`/order/${orderId}`)}
-            className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition font-semibold text-sm flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"
+            className="w-full sm:w-auto h-10 px-5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] transition-colors duration-150 font-medium text-[13.5px] inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             Track Order Status
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
           </button>
           {token && (
             <button
               onClick={() => router.push("/profile?tab=orders")}
-              className="w-full sm:w-auto px-6 py-3.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition font-semibold text-sm flex items-center justify-center gap-2"
+              className="w-full sm:w-auto h-10 px-5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] rounded-[8px] transition-colors duration-150 font-medium text-[13.5px] inline-flex items-center justify-center cursor-pointer"
             >
               View Order History
             </button>
           )}
           <button
             onClick={() => router.push("/")}
-            className="w-full sm:w-auto px-6 py-3.5 bg-white text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition font-semibold text-sm flex items-center justify-center"
+            className="w-full sm:w-auto h-10 px-5 bg-white hover:bg-[#f5f7fa] text-[#4b5565] border border-[#111827]/[0.1] rounded-[8px] transition-colors duration-150 font-medium text-[13.5px] inline-flex items-center justify-center cursor-pointer"
           >
             Back to Home
           </button>

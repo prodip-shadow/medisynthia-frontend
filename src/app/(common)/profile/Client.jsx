@@ -3,9 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
+import { confirmAction } from "@/utils/confirmAlert";
 import PrivateRoute from "@/components/PrivateRoute";
 import UploadPrescriptionModal from "@/components/UploadPrescriptionModal";
 import {
@@ -449,19 +451,18 @@ function OrdersSection({ navigate, initialView = "orders" }) {
 
               <div className="flex gap-2 overflow-x-auto scrollbar-hide">
                 {order.items?.slice(0, 5).map((item, idx) => (
-                  <img
+                  <Image
                     key={idx}
                     src={
                       item.image?.startsWith("http")
                         ? item.image
                         : `${BACKEND_URL}${item.image}`
                     }
-                    alt={item.name}
+                    alt={item.name || "Item"}
+                    width={56}
+                    height={56}
+                    quality={80}
                     className="w-14 h-14 object-cover rounded-[8px] border border-[#111827]/[0.08] bg-[#f5f7fa] shrink-0"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><rect width="56" height="56" fill="%23f5f7fa"/><text x="50%" y="50%" text-anchor="middle" fill="%236b7487" font-size="10" dy=".3em">Item</text></svg>';
-                    }}
                   />
                 ))}
                 {order.items?.length > 5 && (
@@ -1248,14 +1249,16 @@ export default function ProfileClient() {
                 title="Click to change profile picture"
               >
                 {(user.photoURL || user.avatar || user.picture) && !photoError ? (
-                  <img
+                  <Image
                     src={
                       (user.photoURL || user.avatar || user.picture).startsWith("http")
                         ? user.photoURL || user.avatar || user.picture
                         : `${BACKEND_URL}${user.photoURL || user.avatar || user.picture}`
                     }
                     alt={user.username || "Profile"}
-                    referrerPolicy="no-referrer"
+                    width={80}
+                    height={80}
+                    quality={85}
                     onError={() => setPhotoError(true)}
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#111827]/[0.12]"
                   />
@@ -1793,7 +1796,12 @@ function PrescriptionsSection({ userId }) {
   }, [userId]);
 
   const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this prescription?")) return;
+    const confirmed = await confirmAction({
+      title: "Delete prescription?",
+      text: "Are you sure you want to delete this prescription?",
+      confirmButtonText: "Yes, delete",
+    });
+    if (!confirmed) return;
     setDeletingId(id);
     try {
       const res = await axiosClient.delete(`/prescription/delete/${id}`);
@@ -1875,9 +1883,12 @@ function PrescriptionsSection({ userId }) {
                     {isPdf ? (
                       <FileText className="w-6 h-6 text-[#dc2626]" strokeWidth={1.5} />
                     ) : fileUrl ? (
-                      <img
+                      <Image
                         src={fileUrl}
                         alt="Prescription"
+                        width={64}
+                        height={64}
+                        quality={80}
                         className="w-full h-full object-cover"
                       />
                     ) : (
