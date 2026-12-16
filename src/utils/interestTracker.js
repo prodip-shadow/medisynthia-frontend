@@ -2,7 +2,7 @@ import axiosClient from "@/api/axiosClient";
 
 const COOKIE_NAME = "user_interests";
 const STORAGE_KEY = "medisynthia_user_interests";
-const MAX_ITEMS = 15;
+const MAX_ITEMS = 18;
 const COOKIE_DAYS = 30;
 const VIEW_COOLDOWN_MS = 3000;
 const recentViewTimestamps = new Map();
@@ -33,7 +33,7 @@ const dedupe = (arr = [], limit = MAX_ITEMS, caseInsensitive = false) => {
   return out;
 };
 
-const normalizeViewCounts = (rawCounts = {}, viewedProductIds = [], limit = 20) => {
+const normalizeViewCounts = (rawCounts = {}, viewedProductIds = [], limit = 18) => {
   const out = {};
   if (!rawCounts || typeof rawCounts !== "object" || Array.isArray(rawCounts)) {
     return out;
@@ -58,15 +58,15 @@ const normalizeViewCounts = (rawCounts = {}, viewedProductIds = [], limit = 20) 
 };
 
 const normalizeInterests = (raw = {}) => {
-  const viewedProductIds = dedupe(raw.viewedProductIds || [], 20, false);
+  const viewedProductIds = dedupe(raw.viewedProductIds || [], 18, false);
   return {
     searchHistory: dedupe(raw.searchHistory || [], MAX_ITEMS, true),
     generics: dedupe(raw.generics || [], MAX_ITEMS, true),
     categoryIds: dedupe(raw.categoryIds || [], MAX_ITEMS, false),
     subCategoryIds: dedupe(raw.subCategoryIds || [], MAX_ITEMS, false),
     viewedProductIds,
-    cartProductIds: dedupe(raw.cartProductIds || [], 20, false),
-    viewCounts: normalizeViewCounts(raw.viewCounts || {}, viewedProductIds, 20),
+    cartProductIds: dedupe(raw.cartProductIds || [], 18, false),
+    viewCounts: normalizeViewCounts(raw.viewCounts || {}, viewedProductIds, 18),
   };
 };
 

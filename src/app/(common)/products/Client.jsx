@@ -6,6 +6,7 @@ import Link from "next/link";
 import axiosClient from "@/api/axiosClient.js";
 import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ProductCard.jsx";
+import SearchableSelect from "@/components/SearchableSelect.jsx";
 import { Filter, X, ChevronLeft, ChevronRight, Package, RotateCcw } from "lucide-react";
 import { trackSearch } from "@/utils/interestTracker";
 
@@ -36,11 +37,10 @@ export default function ProductsClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [allProducts, setAllProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
+  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [categories, setCategories] = useState([]);
   const [generics, setGenerics] = useState([]);
   const productsTopRef = useRef(null);
@@ -50,6 +50,7 @@ export default function ProductsClient() {
   const searchQuery = searchParams.get("search");
   const genericParam = searchParams.get("generic");
   const isMedicineParam = searchParams.get("isMedicine");
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -73,120 +74,65 @@ export default function ProductsClient() {
     }
   }, []);
 
-  const fetchAllProducts = useCallback(async () => {
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axiosClient.get(`/product/getproduct?page=1&limit=1000`);
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("limit", String(ITEMS_PER_PAGE));
+      if (category) params.set("category", category);
+      if (subcategory) params.set("subCategory", subcategory);
+      if (searchQuery) params.set("search", searchQuery.trim());
+      if (genericParam) params.set("productGeneric", genericParam);
+      if (isMedicineParam === "true") params.set("isMedicine", "true");
+
+      const res = await axiosClient.get(`/product/getproduct?${params.toString()}`);
 
       if (res.data.success) {
-        const products = res.data.products || [];
-        setAllProducts(products);
-        setTotalProducts(products.length);
+        const list = res.data.products || [];
+        const total = res.data.totalProducts ?? list.length;
+        setProducts(list);
+        setTotalProducts(total);
+        setTotalPages(Math.max(1, res.data.totalPages || Math.ceil(total / ITEMS_PER_PAGE)));
       } else {
-        setAllProducts([]);
+        setProducts([]);
         setTotalProducts(0);
+        setTotalPages(1);
       }
     } catch {
       toast.error("Failed to fetch products");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, category, subcategory, searchQuery, genericParam, isMedicineParam]);
 
   useEffect(() => {
-    const init = async () => {
-      await Promise.all([fetchCategories(), fetchGenerics(), fetchAllProducts()]);
-    };
-    init();
+    fetchCategories();
+    fetchGenerics();
+  }, [fetchCategories, fetchGenerics]);
 
+  useEffect(() => {
+    fetchProducts();
     if (searchQuery && searchQuery.trim()) {
       trackSearch(searchQuery.trim());
     }
-  }, [fetchCategories, fetchGenerics, fetchAllProducts, searchQuery]);
+  }, [fetchProducts, searchQuery]);
 
-  useEffect(() => {
-    if (allProducts.length === 0) return;
-
-    let result = [...allProducts];
-
-    if (category) {
-      const categoryFromUrl = decodeURIComponent(category).trim().toLowerCase();
-      result = result.filter((p) => {
-        if (p.category && typeof p.category === "object") {
-          const catName = p.category.name?.trim().toLowerCase() || "";
-          return (
-            catName === categoryFromUrl ||
-            catName.includes(categoryFromUrl) ||
-            categoryFromUrl.includes(catName)
-          );
-        }
-        return false;
-      });
-    }
-
-    if (subcategory) {
-      const subcategoryFromUrl = decodeURIComponent(subcategory)
-        .trim()
-        .toLowerCase();
-      result = result.filter((p) => {
-        if (p.subCategory && typeof p.subCategory === "object") {
-          const subCatName = p.subCategory.name?.trim().toLowerCase() || "";
-          return (
-            subCatName === subcategoryFromUrl ||
-            subCatName.includes(subcategoryFromUrl) ||
-            subcategoryFromUrl.includes(subCatName)
-          );
-        }
-        return false;
-      });
-    }
-
-    if (searchQuery) {
-      const search = searchQuery.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.productName?.toLowerCase().includes(search) ||
-          (typeof p.productGeneric === "object"
-            ? p.productGeneric?.name?.toLowerCase().includes(search)
-            : p.productGeneric?.toLowerCase().includes(search))
-      );
-    }
-
-    if (genericParam) {
-      const targetGeneric = decodeURIComponent(genericParam).trim().toLowerCase();
-      result = result.filter((p) => {
-        if (!p.productGeneric) return false;
-        if (typeof p.productGeneric === "object") {
-          return (
-            String(p.productGeneric._id || "").toLowerCase() === targetGeneric ||
-            String(p.productGeneric.name || "").trim().toLowerCase() === targetGeneric
-          );
-        }
-        return String(p.productGeneric).trim().toLowerCase() === targetGeneric;
-      });
-    }
-
-    if (isMedicineParam === "true") {
-      result = result.filter((p) => Boolean(p.isMedicine));
-    }
-
-    setFilteredProducts(result);
-    setTotalProducts(result.length);
-    setPage(1);
-  }, [category, subcategory, searchQuery, genericParam, isMedicineParam, allProducts]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [category, subcategory, searchQuery, genericParam, isMedicineParam]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+  const filteredProducts = products;
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
-  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredProducts.length);
-  const currentProducts = filteredProducts.slice(startIndex, endIndex);
+  const endIndex = Math.min(startIndex + filteredProducts.length, totalProducts);
+  const currentProducts = filteredProducts;
 
   const handlePageChange = (newPage) => {
-    if (newPage < 1 || newPage > totalPages) return;
-    setPage(newPage);
+    if (newPage < 1 || newPage > totalPages || newPage === page) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (newPage === 1) {
+      params.delete("page");
+    } else {
+      params.set("page", String(newPage));
+    }
+    const qs = params.toString();
+    router.push(qs ? `/products?${qs}` : "/products", { scroll: false });
     if (productsTopRef.current) {
       productsTopRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -268,8 +214,8 @@ export default function ProductsClient() {
                 </h1>
                 {!loading && (
                   <span className="font-mono text-[13px] text-[#6b7487] tabular-nums">
-                    {filteredProducts.length}{" "}
-                    {filteredProducts.length === 1 ? "item" : "items"}
+                    {totalProducts}{" "}
+                    {totalProducts === 1 ? "item" : "items"}
                   </span>
                 )}
               </div>
@@ -278,34 +224,60 @@ export default function ProductsClient() {
               </p>
             </div>
 
-            {generics.length > 0 && (
-              <div className="w-full sm:w-64 shrink-0">
-                <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
-                  Filter by generic
-                </label>
-                <select
-                  value={genericParam || ""}
-                  onChange={(e) => {
-                    const params = new URLSearchParams(searchParams.toString());
-                    if (e.target.value) {
-                      params.set("generic", e.target.value);
-                    } else {
-                      params.delete("generic");
-                    }
-                    const qs = params.toString();
-                    router.push(qs ? `/products?${qs}` : "/products");
-                  }}
-                  className="w-full h-9 px-3 text-[13px] bg-white border border-[#111827]/[0.12] rounded-[8px] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#047857]/30 cursor-pointer"
-                >
-                  <option value="">All generics</option>
-                  {generics.map((g) => (
-                    <option key={g._id} value={g.name}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div className="flex flex-wrap items-end gap-3 shrink-0 w-full sm:w-auto">
+              {categories.length > 0 && (
+                <div className="w-full sm:w-56">
+                  <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                    Filter by category
+                  </label>
+                  <SearchableSelect
+                    value={category || ""}
+                    onChange={(val) => {
+                      const params = new URLSearchParams(searchParams.toString());
+                      params.delete("page");
+                      params.delete("sub");
+                      if (val) {
+                        params.set("category", val);
+                      } else {
+                        params.delete("category");
+                      }
+                      const qs = params.toString();
+                      router.push(qs ? `/products?${qs}` : "/products");
+                    }}
+                    options={categories.map((c) => ({ value: c.name, label: c.name }))}
+                    placeholder="All categories"
+                    searchPlaceholder="Search category..."
+                    allLabel="All categories"
+                  />
+                </div>
+              )}
+
+              {generics.length > 0 && (
+                <div className="w-full sm:w-64">
+                  <label className="block text-[12px] font-medium text-[#6b7487] mb-1">
+                    Filter by generic
+                  </label>
+                  <SearchableSelect
+                    value={genericParam || ""}
+                    onChange={(val) => {
+                      const params = new URLSearchParams(searchParams.toString());
+                      params.delete("page");
+                      if (val) {
+                        params.set("generic", val);
+                      } else {
+                        params.delete("generic");
+                      }
+                      const qs = params.toString();
+                      router.push(qs ? `/products?${qs}` : "/products");
+                    }}
+                    options={generics.map((g) => ({ value: g.name, label: g.name }))}
+                    placeholder="All generics"
+                    searchPlaceholder="Search generic..."
+                    allLabel="All generics"
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Active Filters Bar */}

@@ -1263,9 +1263,13 @@ export default function ProfileClient() {
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#111827]/[0.12]"
                   />
                 ) : (
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#eceff4] flex items-center justify-center text-[#047857] text-[22px] font-medium border border-[#111827]/[0.08]">
-                    {user.username?.charAt(0)?.toUpperCase() || "U"}
-                  </div>
+                  <Image
+                    src="/user.svg"
+                    alt={user.username || "Profile"}
+                    width={80}
+                    height={80}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#111827]/[0.12] bg-[#f5f7fa]"
+                  />
                 )}
 
                 <div className="absolute inset-0 bg-[#111827]/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-white">

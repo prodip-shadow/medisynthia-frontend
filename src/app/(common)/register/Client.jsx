@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, ArrowRight, ShieldCheck, Truck, Clock } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, ShieldCheck, Truck, Clock, CheckCircle2, XCircle } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -118,7 +118,12 @@ export default function RegisterClient() {
       });
 
       toast.success(message || "Registration with Google successful");
-      setTimeout(() => router.replace("/"), 1200);
+      const needsDeliverySetup =
+        !backendUser?.isProfileComplete || !backendUser?.deliveryAddress?.street;
+      setTimeout(
+        () => router.replace(needsDeliverySetup ? "/setup-delivery" : "/"),
+        1000
+      );
     } catch (err) {
       console.error("Google registration error:", err);
       if (err.code === "popup_closed" || err.code === "access_denied") {
@@ -138,10 +143,20 @@ export default function RegisterClient() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: yupResolver(validationSchema),
+    mode: "onChange",
   });
+
+  const watchedPassword = watch("password", "");
+  const watchedConfirmPassword = watch("confirmPassword", "");
+  const hasConfirmTyped = Boolean(watchedConfirmPassword && watchedConfirmPassword.length > 0);
+  const passwordsMatchLive =
+    hasConfirmTyped &&
+    Boolean(watchedPassword) &&
+    watchedPassword === watchedConfirmPassword;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -318,6 +333,38 @@ export default function RegisterClient() {
 
         await animateOtpBorders("success");
 
+        const {
+          accessToken,
+          refreshToken,
+          user: verifiedUser,
+        } = response?.data || {};
+
+        if (accessToken && refreshToken) {
+          login({
+            accessToken,
+            refreshToken,
+            email: verifiedUser?.email || registeredEmail,
+            username: verifiedUser?.username,
+            photoURL: verifiedUser?.photoURL,
+            _id: verifiedUser?.id || verifiedUser?._id,
+            role: verifiedUser?.role || "user",
+          });
+
+          setupTokenRefresh(() => {
+            axiosClient
+              .post("/user/refresh-token", {
+                refreshToken:
+                  typeof window !== "undefined"
+                    ? localStorage.getItem("refreshToken")
+                    : null,
+              })
+              .catch(() => {
+                clearTokenRefresh();
+                router.push("/login");
+              });
+          });
+        }
+
         toast.success(response?.data?.message || "Email verified successfully");
         if (typeof window !== "undefined") {
           localStorage.removeItem(OTP_MODAL_OPEN_KEY);
@@ -327,7 +374,10 @@ export default function RegisterClient() {
         setResendAvailableAt(0);
         setResendCooldown(0);
         setIsOtpModalOpen(false);
-        setTimeout(() => router.push("/login"), 1200);
+        setTimeout(
+          () => router.replace(accessToken ? "/setup-delivery" : "/login"),
+          900
+        );
       } catch (error) {
         await animateOtpBorders("error");
         const message =
@@ -337,7 +387,7 @@ export default function RegisterClient() {
         setOtpSubmitting(false);
       }
     },
-    [otpDigits, registeredEmail, router, animateOtpBorders]
+    [otpDigits, registeredEmail, router, animateOtpBorders, login]
   );
 
   useEffect(() => {
@@ -649,13 +699,21 @@ export default function RegisterClient() {
                   type={showConfirm ? "text" : "password"}
                   {...register("confirmPassword")}
                   placeholder="Re-type password"
-                  className={`w-full h-10 pl-3.5 pr-10 rounded-[8px] border text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-[#f5f7fa] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#047857]/20 transition-colors duration-150 ${
-                    errors.confirmPassword
-                      ? "border-[#dc2626]"
-                      : "border-[#111827]/[0.14] focus:border-[#047857]"
+                  className={`w-full h-10 pl-3.5 pr-10 rounded-[8px] border text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-[#f5f7fa] focus:bg-white focus:outline-none focus:ring-2 transition-colors duration-150 ${
+                    hasConfirmTyped && !passwordsMatchLive
+                      ? "border-[#dc2626] focus:border-[#dc2626] focus:ring-[#dc2626]/20"
+                      : passwordsMatchLive
+                      ? "border-[#16a34a] focus:border-[#16a34a] focus:ring-[#16a34a]/20"
+                      : errors.confirmPassword
+                      ? "border-[#dc2626] focus:ring-[#dc2626]/20"
+                      : "border-[#111827]/[0.14] focus:border-[#047857] focus:ring-[#047857]/20"
                   }`}
                   autoComplete="new-password"
-                  aria-invalid={errors.confirmPassword ? "true" : "false"}
+                  aria-invalid={
+                    (hasConfirmTyped && !passwordsMatchLive) || errors.confirmPassword
+                      ? "true"
+                      : "false"
+                  }
                   aria-describedby="confirmPassword-error"
                 />
                 <button
@@ -676,13 +734,30 @@ export default function RegisterClient() {
                   )}
                 </button>
               </div>
-              {errors.confirmPassword && (
-                <p
-                  id="confirmPassword-error"
-                  className="text-[#dc2626] text-[12px] mt-1"
-                >
-                  {errors.confirmPassword.message}
-                </p>
+              {hasConfirmTyped ? (
+                passwordsMatchLive ? (
+                  <p className="text-[#16a34a] text-[12px] mt-1 flex items-center gap-1 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    Passwords match
+                  </p>
+                ) : (
+                  <p
+                    id="confirmPassword-error"
+                    className="text-[#dc2626] text-[12px] mt-1 flex items-center gap-1"
+                  >
+                    <XCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    Passwords do not match
+                  </p>
+                )
+              ) : (
+                errors.confirmPassword && (
+                  <p
+                    id="confirmPassword-error"
+                    className="text-[#dc2626] text-[12px] mt-1"
+                  >
+                    {errors.confirmPassword.message}
+                  </p>
+                )
               )}
             </div>
 

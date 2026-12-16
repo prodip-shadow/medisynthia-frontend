@@ -3,8 +3,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
 import axiosClient from "@/api/axiosClient";
 import ProductCard from "@/components/ProductCard";
+import SearchableSelect from "@/components/SearchableSelect";
 import { toast } from "react-hot-toast";
 import {
   ChevronRight,
@@ -65,9 +67,11 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
   const [loading, setLoading] = useState(true);
 
   // Filters & Sorting
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [sortBy, setSortBy] = useState("default");
   const [inStockOnly, setInStockOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
 
   // 1. Fetch all categories to locate current category by slug, ID, or name
   useEffect(() => {
@@ -225,13 +229,17 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages || newPage === page) return;
-    setPage(newPage);
+    const params = new URLSearchParams(searchParams.toString());
+    if (newPage === 1) {
+      params.delete("page");
+    } else {
+      params.set("page", String(newPage));
+    }
+    const qs = params.toString();
+    const basePath = getCategoryPath(currentCategoryObj || categorySlug, subcategorySlug);
+    router.push(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  useEffect(() => {
-    setPage(1);
-  }, [categorySlug, subcategorySlug, sortBy, inStockOnly]);
 
   const hasActiveControls = inStockOnly || sortBy !== "default";
   const displayCategoryName = currentCategoryObj?.name || decodedCategory;
@@ -403,19 +411,22 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
               )}
 
               <div className="inline-flex items-center gap-2">
-                <ArrowUpDown className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
-                <select
-                  aria-label="Sort products"
+                <ArrowUpDown className="w-4 h-4 text-[#6b7487] shrink-0" strokeWidth={1.5} />
+                <SearchableSelect
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="h-9 text-[13px] bg-[#f5f7fa] hover:bg-[#eceff4] border border-[#111827]/[0.08] rounded-[8px] px-3 text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 cursor-pointer transition-colors duration-150"
-                >
-                  <option value="default">Sort: Default</option>
-                  <option value="price-low">Price: low to high</option>
-                  <option value="price-high">Price: high to low</option>
-                  <option value="discount">Highest discount</option>
-                  <option value="name">Name (A–Z)</option>
-                </select>
+                  onChange={(val) => setSortBy(val || "default")}
+                  options={[
+                    { value: "default", label: "Sort: Default" },
+                    { value: "price-low", label: "Price: low to high" },
+                    { value: "price-high", label: "Price: high to low" },
+                    { value: "discount", label: "Highest discount" },
+                    { value: "name", label: "Name (A–Z)" },
+                  ]}
+                  placeholder="Sort: Default"
+                  searchPlaceholder="Search sort option..."
+                  allLabel=""
+                  className="w-48"
+                />
               </div>
             </div>
           </div>

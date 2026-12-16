@@ -266,7 +266,7 @@ export default function CartClient() {
                                 {item.name}
                               </h2>
                               <p className="hidden md:block font-mono text-[12px] text-[#6b7487] tabular-nums">
-                                ৳{unit.toFixed(2)} each
+                                ৳{unit.toFixed(2)} {item.sellingUnit ? `/ ${item.sellingUnit}` : "each"}
                               </p>
                             </div>
 
@@ -281,7 +281,7 @@ export default function CartClient() {
                               ৳{lineTotal.toFixed(2)}
                             </span>
                             <span className="font-mono text-[11px] text-[#6b7487] tabular-nums whitespace-nowrap">
-                              ৳{unit.toFixed(2)} each
+                              ৳{unit.toFixed(2)} {item.sellingUnit ? `/ ${item.sellingUnit}` : "each"}
                             </span>
                           </div>
 

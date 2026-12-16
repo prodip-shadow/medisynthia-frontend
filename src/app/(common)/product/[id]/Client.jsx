@@ -74,7 +74,7 @@ export default function ProductDetailsClient({ id }) {
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [selectedTab, setSelectedTab] = useState("description");
+  const [selectedTab, setSelectedTab] = useState("specs");
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [showAllClinical, setShowAllClinical] = useState(false);
   const [reviews, setReviews] = useState([]);
@@ -435,13 +435,11 @@ export default function ProductDetailsClient({ id }) {
           </span>
         </nav>
 
-        {/* Main 2-Column Product Sheet */}
+        {/* Main 2-Column Product Sheet (Buy Box appears right after gallery on mobile) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* Left Column: Gallery + Description/Specs */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Image Gallery */}
-            <div className="space-y-3">
-              <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+          {/* 1. Image Gallery */}
+          <div className="lg:col-span-7 order-1 space-y-3">
+              <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
                 {activeImageSrc ? (
                   <Image
                     src={activeImageSrc}
@@ -515,26 +513,15 @@ export default function ProductDetailsClient({ id }) {
               )}
             </div>
 
-            {/* Group 1: Overview & Key Specifications (Same-type general info grouped together) */}
+          {/* 3. Details & Clinical Information (below Buy Box on mobile, below Gallery on desktop) */}
+          <div className="lg:col-span-7 order-3 space-y-6">
+            {/* Group 1: Overview & Key Specifications */}
             <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
               <div className="px-5 py-3.5 border-b border-[#111827]/[0.08] bg-[#f5f7fa] flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-[#111827]">
-                  Overview &amp; Specifications
+                  Specifications &amp; Overview
                 </h2>
                 <div className="flex items-center gap-1.5" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedTab === "description"}
-                    onClick={() => setSelectedTab("description")}
-                    className={`px-3 py-1 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
-                      selectedTab === "description"
-                        ? "bg-[#047857] text-white"
-                        : "bg-white text-[#4b5565] border border-[#111827]/[0.08] hover:text-[#111827]"
-                    }`}
-                  >
-                    Overview
-                  </button>
                   <button
                     type="button"
                     role="tab"
@@ -548,71 +535,95 @@ export default function ProductDetailsClient({ id }) {
                   >
                     Specifications
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedTab === "description"}
+                    onClick={() => setSelectedTab("description")}
+                    className={`px-3 py-1 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
+                      selectedTab === "description"
+                        ? "bg-[#047857] text-white"
+                        : "bg-white text-[#4b5565] border border-[#111827]/[0.08] hover:text-[#111827]"
+                    }`}
+                  >
+                    Overview
+                  </button>
                 </div>
               </div>
 
               <div className="p-4 sm:p-5 space-y-5">
                 {selectedTab === "description" ? (
                   <>
-                    <p className="text-[14px] sm:text-[15px] leading-6 text-[#374151] whitespace-pre-line">
-                      {product.productDescription ||
-                        "No specific description provided for this product."}
-                    </p>
+                    {product.productDescription && product.productDescription.trim() && (
+                      <p className="text-[14px] sm:text-[15px] leading-6 text-[#374151] whitespace-pre-line">
+                        {product.productDescription}
+                      </p>
+                    )}
 
                     {/* Quick Spec Pills Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
-                      {genericLabel && (
-                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
-                          <span className="text-[11px] text-[#6b7487] block">Generic</span>
-                          <span className="text-[13px] font-medium text-[#111827]">{genericLabel}</span>
-                        </div>
-                      )}
-                      {product.strength && (
-                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
-                          <span className="text-[11px] text-[#6b7487] block">Strength</span>
-                          <span className="text-[13px] font-mono font-medium text-[#111827]">{product.strength}</span>
-                        </div>
-                      )}
-                      {(product.dosageForm || product.dose) && (
-                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
-                          <span className="text-[11px] text-[#6b7487] block">Dosage Form</span>
-                          <span className="text-[13px] font-medium text-[#111827]">
-                            {product.dosageForm || product.dose}
-                          </span>
-                        </div>
-                      )}
-                      {product.packSize && (
-                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
-                          <span className="text-[11px] text-[#6b7487] block">Pack Size</span>
-                          <span className="text-[13px] font-medium text-[#111827]">{product.packSize}</span>
-                        </div>
-                      )}
-                      {(product.manufacturer || product.productSuplier || product.productSupplierName) && (
-                        <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
-                          <span className="text-[11px] text-[#6b7487] block">Manufacturer</span>
-                          <span className="text-[13px] font-medium text-[#111827]">
-                            {product.manufacturer || product.productSuplier || product.productSupplierName}
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                    {(genericLabel ||
+                      product.strength ||
+                      product.dosageForm ||
+                      product.dose ||
+                      product.packSize ||
+                      product.sellingUnit ||
+                      product.manufacturer ||
+                      product.productSuplier ||
+                      product.productSupplierName) && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+                        {genericLabel && (
+                          <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                            <span className="text-[11px] text-[#6b7487] block">Generic</span>
+                            <span className="text-[13px] font-medium text-[#111827]">{genericLabel}</span>
+                          </div>
+                        )}
+                        {product.strength && (
+                          <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                            <span className="text-[11px] text-[#6b7487] block">Strength</span>
+                            <span className="text-[13px] font-mono font-medium text-[#111827]">{product.strength}</span>
+                          </div>
+                        )}
+                        {(product.dosageForm || product.dose) && (
+                          <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                            <span className="text-[11px] text-[#6b7487] block">Dosage Form</span>
+                            <span className="text-[13px] font-medium text-[#111827]">
+                              {product.dosageForm || product.dose}
+                            </span>
+                          </div>
+                        )}
+                        {product.packSize && (
+                          <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                            <span className="text-[11px] text-[#6b7487] block">Pack Size</span>
+                            <span className="text-[13px] font-medium text-[#111827]">{product.packSize}</span>
+                          </div>
+                        )}
+                        {product.sellingUnit && (
+                          <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                            <span className="text-[11px] text-[#6b7487] block">Selling Unit</span>
+                            <span className="text-[13px] font-medium text-[#111827]">{product.sellingUnit}</span>
+                          </div>
+                        )}
+                        {(product.manufacturer || product.productSuplier || product.productSupplierName) && (
+                          <div className="rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3">
+                            <span className="text-[11px] text-[#6b7487] block">Manufacturer</span>
+                            <span className="text-[13px] font-medium text-[#111827]">
+                              {product.manufacturer || product.productSuplier || product.productSupplierName}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                    <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-4 space-y-2">
-                      <h3 className="text-[13px] font-semibold text-[#111827]">
-                        Storage &amp; Safe Handling
-                      </h3>
-                      {product.storageConditions ? (
+                    {product.storageConditions && product.storageConditions.trim() && (
+                      <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-4 space-y-2">
+                        <h3 className="text-[13px] font-semibold text-[#111827]">
+                          Storage &amp; Safe Handling
+                        </h3>
                         <p className="text-[13px] leading-5 text-[#4b5565] whitespace-pre-line">
                           {product.storageConditions}
                         </p>
-                      ) : (
-                        <ul className="list-disc pl-5 text-[13px] leading-5 text-[#4b5565] space-y-1">
-                          <li>Keep out of reach of children</li>
-                          <li>Store in a cool, dry place away from direct sunlight below 30°C</li>
-                          <li>Verify seal and packaging integrity prior to use</li>
-                        </ul>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <div className="border border-[#111827]/[0.08] rounded-[12px] overflow-hidden divide-y divide-[#111827]/[0.08] text-[13px] sm:text-[14px]">
@@ -630,12 +641,22 @@ export default function ProductDetailsClient({ id }) {
                         </span>
                       </div>
                     )}
-                    <div className="px-4 py-3 flex justify-between gap-4 bg-[#f5f7fa]">
-                      <span className="text-[#6b7487]">Manufacturer / Supplier</span>
-                      <span className="font-medium text-[#111827] text-right">
-                        {product.manufacturer || product.productSuplier || product.productSupplierName || "MediSynthia Certified"}
-                      </span>
-                    </div>
+                    {(product.manufacturer || product.productSuplier || product.productSupplierName) && (
+                      <div className="px-4 py-3 flex justify-between gap-4 bg-[#f5f7fa]">
+                        <span className="text-[#6b7487]">Manufacturer / Supplier</span>
+                        <span className="font-medium text-[#111827] text-right">
+                          {product.manufacturer || product.productSuplier || product.productSupplierName}
+                        </span>
+                      </div>
+                    )}
+                    {product.sellingUnit && (
+                      <div className="px-4 py-3 flex justify-between gap-4 bg-white">
+                        <span className="text-[#6b7487]">Selling unit</span>
+                        <span className="font-medium text-[#111827] text-right">
+                          {product.sellingUnit}
+                        </span>
+                      </div>
+                    )}
                     {product.strength && (
                       <div className="px-4 py-3 flex justify-between gap-4 bg-white">
                         <span className="text-[#6b7487]">Strength</span>
@@ -705,9 +726,11 @@ export default function ProductDetailsClient({ id }) {
                     <h2 className="text-[15px] font-semibold text-[#111827]">
                       Clinical &amp; Medicine Information
                     </h2>
-                    <span className="text-[11px] font-medium text-[#047857] bg-[#047857]/10 px-2.5 py-0.5 rounded-full">
-                      রেজিস্টার্ড চিকিৎসকের পরামর্শ মোতাবেক ঔষধ সেবন করুন
-                    </span>
+                    {product.isMedicine && (
+                      <span className="text-[11px] font-medium text-[#047857] bg-[#047857]/10 px-2.5 py-0.5 rounded-full">
+                        রেজিস্টার্ড চিকিৎসকের পরামর্শ মোতাবেক ঔষধ সেবন করুন
+                      </span>
+                    )}
                   </div>
                   <div className="divide-y divide-[#111827]/[0.08]">
                     {visibleSections.map((sec) => (
@@ -739,23 +762,23 @@ export default function ProductDetailsClient({ id }) {
             })()}
           </div>
 
-          {/* Right Column: Unified Sticky Dispensary Buy Box */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] p-5 sm:p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04)] space-y-5">
+          {/* 2. Unified Sticky Dispensary Buy Box (Appears right below image on mobile, sticky right column on desktop) */}
+          <div className="lg:col-span-5 lg:row-span-2 lg:sticky lg:top-24 order-2">
+            <div className="bg-white border border-[#111827]/[0.08] rounded-[16px] p-3.5 sm:p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04)] space-y-3 sm:space-y-4">
               {/* Category & Supplier Meta */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-1 bg-[#eceff4] text-[#4b5565] text-[12px] leading-4 font-medium rounded-[6px]">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-[#eceff4] text-[#4b5565] text-[11px] sm:text-[12px] leading-4 font-medium rounded-[6px]">
                     {categoryName || "Healthcare"}
                   </span>
                   {subCategoryName && (
-                    <span className="px-2.5 py-1 bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#6b7487] text-[12px] leading-4 font-medium rounded-[6px]">
+                    <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-[#f5f7fa] border border-[#111827]/[0.08] text-[#6b7487] text-[11px] sm:text-[12px] leading-4 font-medium rounded-[6px]">
                       {subCategoryName}
                     </span>
                   )}
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-[#4b5565]">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-[12px] leading-4 text-[#4b5565]">
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
                       product.isAvailable ? "bg-[#16a34a]" : "bg-[#dc2626]"
@@ -767,252 +790,241 @@ export default function ProductDetailsClient({ id }) {
               </div>
 
               {/* Title, Generic, Manufacturer */}
-              <div className="space-y-1.5">
-                <h1 className="text-[22px] sm:text-[28px] leading-[1.2] tracking-[-0.015em] font-medium text-[#111827]">
+              <div className="space-y-1">
+                <h1 className="text-[19px] sm:text-[26px] lg:text-[28px] leading-[1.2] tracking-[-0.015em] font-medium text-[#111827]">
                   {product.productName}
                 </h1>
                 {genericLabel && (
-                  <p className="text-[14px] leading-5 text-[#047857] font-medium">
+                  <p className="text-[13px] sm:text-[14px] leading-5 text-[#047857] font-medium">
                     Generic: {genericLabel}
                   </p>
                 )}
-                <div className="flex items-center gap-2 text-[13px] leading-5 text-[#4b5565] pt-0.5">
-                  <Building2 className="w-4 h-4 text-[#6b7487] shrink-0" strokeWidth={1.5} />
-                  <span>{product.productSuplier || "Certified supplier"}</span>
-                </div>
-              </div>
-
-              {/* Clinical Details: Medicine vs Medical Equipment */}
-              {product.strength || product.dose ? (
-                <div className="grid grid-cols-2 gap-3 bg-[#f5f7fa] p-3.5 rounded-[12px] border border-[#111827]/[0.08] text-[13px]">
-                  {product.strength && (
-                    <div>
-                      <span className="text-[#6b7487] block text-[12px]">
-                        Strength / potency
-                      </span>
-                      <span className="font-mono tabular-nums font-medium text-[#111827]">
-                        {product.strength}
-                      </span>
-                    </div>
-                  )}
-                  {product.dose && (
-                    <div>
-                      <span className="text-[#6b7487] block text-[12px]">
-                        Dosage form
-                      </span>
-                      <span className="font-medium text-[#111827]">{product.dose}</span>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="bg-[#f5f7fa] p-3.5 rounded-[12px] border border-[#111827]/[0.08] text-[13px] space-y-1">
-                  <p className="font-medium text-[#111827]">
-                    Medical kit and equipment details
-                  </p>
-                  <p className="text-[#4b5565]">
-                    Manufacturer:{" "}
-                    <span className="font-medium text-[#111827]">
-                      {product.productSuplier || "Certified Standard"}
-                    </span>
-                  </p>
-                  <p className="text-[#4b5565]">
-                    Compliance:{" "}
-                    <span className="font-medium text-[#047857]">
-                      Hospital grade and certified
-                    </span>
-                  </p>
-                </div>
-              )}
-
-              {/* Precaution / Side Effects */}
-              {product.sideEffect && (
-                <div className="bg-[#fef2f2]/70 border border-[#dc2626]/20 rounded-[12px] p-3.5 text-[13px] leading-5">
-                  <p className="text-[#dc2626] font-medium mb-1 inline-flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
-                    Precaution and side effects
-                  </p>
-                  <p className="text-[#4b5565]">{product.sideEffect}</p>
-                </div>
-              )}
-
-              {/* Pricing & Buy Controls */}
-              <div className="pt-4 border-t border-[#111827]/[0.08] space-y-4">
-                {(product.unitPrice > 0 || product.stripPrice > 0 || product.packPriceInfo) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-3 text-[12px]">
-                    {product.unitPrice > 0 && (
-                      <div>
-                        <span className="text-[#6b7487] block text-[11px]">Unit Price</span>
-                        <span className="font-mono font-semibold text-[#111827] tabular-nums">
-                          ৳ {Number(product.unitPrice).toFixed(2)}
-                        </span>
-                      </div>
-                    )}
-                    {product.stripPrice > 0 && (
-                      <div>
-                        <span className="text-[#6b7487] block text-[11px]">Strip Price</span>
-                        <span className="font-mono font-semibold text-[#111827] tabular-nums">
-                          ৳ {Number(product.stripPrice).toFixed(2)}
-                        </span>
-                      </div>
-                    )}
-                    {product.packPriceInfo && (
-                      <div>
-                        <span className="text-[#6b7487] block text-[11px]">Pack / Box</span>
-                        <span className="font-mono font-semibold text-[#047857] tabular-nums">
-                          {product.packPriceInfo}
-                        </span>
-                      </div>
-                    )}
+                {(product.manufacturer || product.productSupplierName || product.productSuplier) && (
+                  <div className="flex items-center gap-1.5 text-[12px] sm:text-[13px] leading-4 text-[#4b5565]">
+                    <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6b7487] shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">{product.manufacturer || product.productSupplierName || product.productSuplier}</span>
                   </div>
                 )}
+              </div>
+
+              {/* Pricing & Add to Cart Controls */}
+              <div className="pt-2.5 sm:pt-4 border-t border-[#111827]/[0.08] flex flex-col gap-2.5 sm:gap-4">
                 {unitPrice <= 0 ? (
-                  <div className="space-y-3">
-                    <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-4 space-y-1">
-                      <div className="flex items-center gap-2 text-[#111827] font-medium text-[15px]">
+                  <div className="space-y-2.5 sm:space-y-3">
+                    <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-3 sm:p-4 space-y-1">
+                      <div className="flex items-center gap-2 text-[#111827] font-medium text-[14px] sm:text-[15px]">
                         <Phone className="w-4 h-4 text-[#6b7487]" strokeWidth={1.5} />
                         Price on call
                       </div>
-                      <p className="text-[13px] leading-5 text-[#4b5565]">
+                      <p className="text-[12.5px] sm:text-[13px] leading-5 text-[#4b5565]">
                         This medical item or kit requires quotation or prescription review. Call our hotline for pricing and availability.
                       </p>
                     </div>
 
                     <a
                       href="tel:+8801800633479"
-                      className="w-full h-11 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] font-medium px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center gap-2 text-[14px]"
+                      className="w-full h-11 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] font-medium px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center gap-2 text-[13.5px] sm:text-[14px]"
                     >
                       <Phone className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
                       Call hotline: +880 1800-MEDISYNTHIA
                     </a>
-                    <p className="font-mono text-[12px] text-[#6b7487] text-center tabular-nums">
+                    <p className="font-mono text-[11.5px] sm:text-[12px] text-[#6b7487] text-center tabular-nums">
                       Available 9:00 AM – 11:00 PM for medical inquiries
                     </p>
                   </div>
                 ) : (
                   <>
-                    {discountPct > 0 ? (
-                      <div className="flex flex-wrap items-end justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <span className="text-[12px] text-[#6b7487] block">
-                            Sale price per unit
-                          </span>
-                          <div className="flex items-baseline gap-2.5">
-                            <span className="font-mono tabular-nums text-[28px] leading-8 font-medium text-[#111827]">
-                              ৳{effectiveUnitPrice.toFixed(2)}
-                            </span>
-                            <span className="font-mono tabular-nums text-[15px] line-through text-[#6b7487]">
-                              ৳{unitPrice.toFixed(2)}
+                    {/* Unit / Strip / Pack Breakdown: below Add to Cart on phone, above price on laptop */}
+                    {(product.unitPrice > 0 || product.stripPrice > 0 || product.packPriceInfo) && (
+                      <div className="order-3 lg:order-1 grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-[10px] bg-[#f5f7fa] border border-[#111827]/[0.08] p-2.5 sm:p-3 text-[12px]">
+                        {product.unitPrice > 0 && (
+                          <div>
+                            <span className="text-[#6b7487] block text-[11px]">Unit Price</span>
+                            <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                              ৳ {Number(product.unitPrice).toFixed(2)}
                             </span>
                           </div>
-                        </div>
-
-                        <div className="text-right">
-                          <span className="text-[12px] text-[#6b7487] block">
-                            You save
-                          </span>
-                          <span className="font-mono tabular-nums text-[15px] font-medium text-[#16a34a]">
-                            ৳{totalSavings.toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono tabular-nums text-[28px] leading-8 font-medium text-[#111827]">
-                          ৳{unitPrice.toFixed(2)}
-                        </span>
-                        <span className="text-[13px] text-[#6b7487]">/ unit</span>
+                        )}
+                        {product.stripPrice > 0 && (
+                          <div>
+                            <span className="text-[#6b7487] block text-[11px]">Strip Price</span>
+                            <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                              ৳ {Number(product.stripPrice).toFixed(2)}
+                            </span>
+                          </div>
+                        )}
+                        {product.packPriceInfo && (
+                          <div className="col-span-2 sm:col-span-1">
+                            <span className="text-[#6b7487] block text-[11px]">Pack / Box</span>
+                            <span className="font-mono font-semibold text-[#047857] tabular-nums">
+                              {product.packPriceInfo}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
 
-                    {/* Quantity Stepper + Total */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#f5f7fa] rounded-[12px] border border-[#111827]/[0.08]">
-                      <div className="inline-flex items-center bg-white rounded-[8px] p-1 border border-[#111827]/[0.08]">
-                        <button
-                          type="button"
-                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                          aria-label="Decrease quantity"
-                          className="w-8 h-8 flex items-center justify-center rounded-[6px] hover:bg-[#eceff4] text-[#111827] transition-colors duration-150 cursor-pointer"
-                        >
-                          <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        </button>
-                        <input
-                          type="number"
-                          value={quantity}
-                          onChange={(e) => {
-                            const newQty = Math.max(1, parseInt(e.target.value) || 1);
-                            setQuantity(newQty);
-                          }}
-                          min="1"
-                          aria-label="Item quantity"
-                          className="w-12 text-center font-mono tabular-nums text-[14px] font-medium text-[#111827] outline-none bg-transparent"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setQuantity((q) => q + 1)}
-                          aria-label="Increase quantity"
-                          className="w-8 h-8 flex items-center justify-center rounded-[6px] hover:bg-[#eceff4] text-[#111827] transition-colors duration-150 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        </button>
-                      </div>
+                    <div className="order-1 lg:order-2">
+                      {discountPct > 0 ? (
+                        <div className="flex items-baseline justify-between gap-2 sm:gap-3">
+                          <div className="space-y-0.5">
+                            <span className="hidden lg:block text-[12px] text-[#6b7487]">
+                              Sale price {product.sellingUnit ? `per ${product.sellingUnit}` : "per unit"}
+                            </span>
+                            <div className="flex items-baseline gap-2 flex-wrap">
+                              <span className="font-mono tabular-nums text-[22px] sm:text-[28px] leading-7 sm:leading-8 font-semibold lg:font-medium text-[#111827]">
+                                ৳{effectiveUnitPrice.toFixed(2)}
+                              </span>
+                              <span className="font-mono tabular-nums text-[13px] sm:text-[15px] line-through text-[#6b7487]">
+                                ৳{unitPrice.toFixed(2)}
+                              </span>
+                              {product.sellingUnit && (
+                                <span className="text-[12px] sm:text-[13px] text-[#6b7487]">
+                                  / {product.sellingUnit}
+                                </span>
+                              )}
+                            </div>
+                          </div>
 
-                      <div className="text-right">
-                        <span className="text-[12px] text-[#6b7487] block">
-                          Total ({quantity} {quantity > 1 ? "units" : "unit"})
-                        </span>
-                        <span className="font-mono tabular-nums text-[18px] leading-6 font-medium text-[#047857]">
-                          ৳{totalPrice.toFixed(2)}
-                        </span>
-                      </div>
+                          <div className="text-right">
+                            <span className="hidden lg:block text-[12px] text-[#6b7487]">
+                              You save
+                            </span>
+                            <span className="font-mono tabular-nums text-[12px] sm:text-[15px] font-medium text-[#16a34a] shrink-0">
+                              <span className="lg:hidden">Save </span>৳{totalSavings.toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono tabular-nums text-[22px] sm:text-[28px] leading-7 sm:leading-8 font-semibold lg:font-medium text-[#111827]">
+                            ৳{unitPrice.toFixed(2)}
+                          </span>
+                          <span className="text-[12.5px] sm:text-[13px] text-[#6b7487]">
+                            / {product.sellingUnit || "unit"}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={!product.isAvailable}
-                      onClick={() =>
-                        addToCart({
-                          productId: product._id,
-                          quantity,
-                          price: effectiveUnitPrice,
-                          name: product.productName,
-                          image: product.productImgUrl,
-                        })
-                      }
-                      className="w-full h-11 bg-[#047857] hover:bg-[#065f46] text-white font-medium px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center gap-2 text-[14px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-1"
-                    >
-                      <ShoppingCart className="w-4 h-4" strokeWidth={1.5} />
-                      {product.isAvailable ? (
-                        <span>
-                          Add to cart ·{" "}
-                          <span className="font-mono tabular-nums">
+                    {/* Quantity Stepper + Add to Cart: side-by-side on phone, stacked full-width on laptop */}
+                    <div className="order-2 lg:order-3 flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-4">
+                      <div className="inline-flex items-center justify-between bg-[#f5f7fa] rounded-[10px] lg:rounded-[12px] p-1 lg:p-3 border border-[#111827]/[0.1] lg:border-[#111827]/[0.08] shrink-0 h-11 lg:h-auto">
+                        <div className="inline-flex items-center bg-white rounded-[8px] p-0.5 lg:p-1 border border-[#111827]/[0.06] lg:border-[#111827]/[0.08]">
+                          <button
+                            type="button"
+                            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                            aria-label="Decrease quantity"
+                            className="w-8 h-8 flex items-center justify-center rounded-[7px] lg:rounded-[6px] bg-white hover:bg-[#eceff4] text-[#111827] transition-colors duration-150 cursor-pointer"
+                          >
+                            <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                          <input
+                            type="number"
+                            value={quantity}
+                            onChange={(e) => {
+                              const newQty = Math.max(1, parseInt(e.target.value) || 1);
+                              setQuantity(newQty);
+                            }}
+                            min="1"
+                            aria-label="Item quantity"
+                            className="w-10 sm:w-12 text-center font-mono tabular-nums text-[13.5px] sm:text-[14px] font-semibold lg:font-medium text-[#111827] outline-none bg-transparent"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setQuantity((q) => q + 1)}
+                            aria-label="Increase quantity"
+                            className="w-8 h-8 flex items-center justify-center rounded-[7px] lg:rounded-[6px] bg-white hover:bg-[#eceff4] text-[#111827] transition-colors duration-150 cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
+
+                        <div className="hidden lg:block text-right">
+                          <span className="text-[12px] text-[#6b7487] block">
+                            Total ({quantity} {quantity > 1 ? "units" : "unit"})
+                          </span>
+                          <span className="font-mono tabular-nums text-[18px] leading-6 font-medium text-[#047857]">
                             ৳{totalPrice.toFixed(2)}
                           </span>
-                        </span>
-                      ) : (
-                        "Out of stock"
-                      )}
-                    </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={!product.isAvailable}
+                        onClick={() =>
+                          addToCart({
+                            productId: product._id,
+                            quantity,
+                            price: effectiveUnitPrice,
+                            name: product.productName,
+                            image: product.productImgUrl,
+                            sellingUnit: product.sellingUnit || "",
+                          })
+                        }
+                        className="flex-1 lg:flex-none lg:w-full min-w-0 h-11 bg-[#047857] hover:bg-[#065f46] text-white font-medium px-3 sm:px-4 rounded-[10px] lg:rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 flex items-center justify-center gap-1.5 sm:gap-2 text-[13px] sm:text-[14px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-1"
+                      >
+                        <ShoppingCart className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                        {product.isAvailable ? (
+                          <span className="truncate">
+                            Add to cart ·{" "}
+                            <span className="font-mono tabular-nums">
+                              ৳{totalPrice.toFixed(2)}
+                            </span>
+                          </span>
+                        ) : (
+                          "Out of stock"
+                        )}
+                      </button>
+                    </div>
                   </>
                 )}
               </div>
 
-              {/* Clinical Trust Assurances */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-4 border-t border-[#111827]/[0.08] text-[12px] leading-4 text-[#4b5565]">
-                <div className="flex items-center gap-2 bg-[#f5f7fa] px-3 py-2 rounded-[8px]">
-                  <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
-                  <span>100% genuine certified</span>
+              {/* Compact Strength / Dosage Summary */}
+              {(product.strength || product.dose || product.dosageForm) && (
+                <div className="grid grid-cols-2 gap-2.5 bg-[#f5f7fa] p-3 rounded-[12px] border border-[#111827]/[0.08] text-[12.5px] sm:text-[13px]">
+                  {product.strength && (
+                    <div className="min-w-0">
+                      <span className="text-[#6b7487] block text-[11px]">
+                        Strength / potency
+                      </span>
+                      <span className="font-mono tabular-nums font-medium text-[#111827] break-words">
+                        {product.strength}
+                      </span>
+                    </div>
+                  )}
+                  {(product.dosageForm || product.dose) && (
+                    <div className="min-w-0">
+                      <span className="text-[#6b7487] block text-[11px]">
+                        Dosage form
+                      </span>
+                      <span className="font-medium text-[#111827] break-words">
+                        {product.dosageForm || product.dose}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 bg-[#f5f7fa] px-3 py-2 rounded-[8px]">
-                  <Truck className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
-                  <span>Fast doorstep delivery</span>
+              )}
+
+              {/* Clinical Trust Assurances (2x2 compact grid on all screen sizes) */}
+              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#111827]/[0.08] text-[11.5px] sm:text-[12px] leading-4 text-[#4b5565]">
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-[#f5f7fa] px-2.5 sm:px-3 py-2 rounded-[8px]">
+                  <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">100% genuine</span>
                 </div>
-                <div className="flex items-center gap-2 bg-[#f5f7fa] px-3 py-2 rounded-[8px]">
-                  <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
-                  <span>Verified pharmacist check</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-[#f5f7fa] px-2.5 sm:px-3 py-2 rounded-[8px]">
+                  <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">Fast delivery</span>
                 </div>
-                <div className="flex items-center gap-2 bg-[#f5f7fa] px-3 py-2 rounded-[8px]">
-                  <RotateCcw className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
-                  <span>7-day easy return</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-[#f5f7fa] px-2.5 sm:px-3 py-2 rounded-[8px]">
+                  <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">Pharmacist check</span>
+                </div>
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-[#f5f7fa] px-2.5 sm:px-3 py-2 rounded-[8px]">
+                  <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#047857] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">7-day return</span>
                 </div>
               </div>
             </div>

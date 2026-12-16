@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import HomeClient from "./Client";
 
 export const metadata = {
@@ -19,5 +20,9 @@ export const metadata = {
 };
 
 export default function HomePage() {
-  return <HomeClient />;
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#f5f7fa]" />}>
+      <HomeClient />
+    </Suspense>
+  );
 }
