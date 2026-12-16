@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import RetailerDashboardClient from "./Client";
 
 export const metadata = {
@@ -8,5 +9,9 @@ export const metadata = {
 };
 
 export default function RetailerDashboardPage() {
-  return <RetailerDashboardClient />;
+  return (
+    <Suspense fallback={<div className="min-h-[60vh]" />}>
+      <RetailerDashboardClient />
+    </Suspense>
+  );
 }

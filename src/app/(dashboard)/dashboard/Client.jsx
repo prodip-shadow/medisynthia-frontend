@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import axiosClient from "@/api/axiosClient";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "react-hot-toast";
@@ -405,8 +406,44 @@ function StoreSearchDropdown({
 export default function RetailerDashboardClient() {
   const { user, isAuthenticated, isInitialized, loadingRetailerStatus, isRetailer, retailerData, retailerStatus, refreshRetailerStatus } = useAuth();
 
-  // Navigation tabs
-  const [activeTab, setActiveTab] = useState("overview");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Navigation tabs (URL-synced so refresh stays on the same tab)
+  const rawMainTab = searchParams.get("tab") || "overview";
+  const validMainTabs = ["overview", "my-requests", "new-request", "market-feed", "products"];
+  const activeTab = validMainTabs.includes(rawMainTab) ? rawMainTab : "overview";
+
+  const rawReqStatus = searchParams.get("reqStatus") || "all";
+  const validReqStatuses = ["all", "pending", "supplied", "delivered", "cancelled"];
+  const myReqStatusTab = validReqStatuses.includes(rawReqStatus) ? rawReqStatus : "all";
+
+  const rawTarget = searchParams.get("target") || "all";
+  const myReqTargetFilter = ["all", "retailer", "store_owner"].includes(rawTarget) ? rawTarget : "all";
+
+  const updateUrlParams = useCallback(
+    (updates) => {
+      const next = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, val]) => {
+        if (!val || val === "all" || (key === "tab" && val === "overview")) {
+          next.delete(key);
+        } else {
+          next.set(key, val);
+        }
+      });
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [searchParams, pathname, router]
+  );
+
+  const setActiveTab = useCallback(
+    (nextTab) => {
+      updateUrlParams({ tab: nextTab });
+    },
+    [updateUrlParams]
+  );
 
   // Loading states
   const [loadingInitial, setLoadingInitial] = useState(true);
@@ -416,6 +453,13 @@ export default function RetailerDashboardClient() {
 
   // Data states
   const [myRequisitions, setMyRequisitions] = useState([]);
+  const [myReqTabCounts, setMyReqTabCounts] = useState({
+    all: 0,
+    pending: 0,
+    supplied: 0,
+    delivered: 0,
+    cancelled: 0,
+  });
   const [openFeed, setOpenFeed] = useState([]);
   const [myProducts, setMyProducts] = useState([]);
   const [productStats, setProductStats] = useState(null);
@@ -427,7 +471,6 @@ export default function RetailerDashboardClient() {
   const [feedSearch, setFeedSearch] = useState("");
   const [feedUrgency, setFeedUrgency] = useState("all");
   const [feedTargetFilter, setFeedTargetFilter] = useState("all");
-  const [myReqTargetFilter, setMyReqTargetFilter] = useState("all");
 
   // Selected Challan for Modal View
   const [selectedChallan, setSelectedChallan] = useState(null);
@@ -516,16 +559,27 @@ export default function RetailerDashboardClient() {
   const fetchMyRequisitions = useCallback(async () => {
     setLoadingRequests(true);
     try {
-      const res = await axiosClient.get("/requisition/my-requests");
+      const params = new URLSearchParams();
+      if (myReqStatusTab && myReqStatusTab !== "all") {
+        params.set("statusTab", myReqStatusTab);
+      }
+      if (myReqTargetFilter && myReqTargetFilter !== "all") {
+        params.set("targetType", myReqTargetFilter);
+      }
+      const qs = params.toString();
+      const res = await axiosClient.get(`/requisition/my-requests${qs ? `?${qs}` : ""}`);
       if (res.data?.success) {
         setMyRequisitions(res.data.data || []);
+        if (res.data.tabCounts) {
+          setMyReqTabCounts(res.data.tabCounts);
+        }
       }
     } catch (err) {
       // silent catch
     } finally {
       setLoadingRequests(false);
     }
-  }, []);
+  }, [myReqStatusTab, myReqTargetFilter]);
 
   const fetchOpenFeed = useCallback(async () => {
     setLoadingFeed(true);
@@ -1186,11 +1240,7 @@ export default function RetailerDashboardClient() {
     return matchesSearch && matchesUrgency && matchesTarget;
   });
 
-  const filteredMyRequisitions = myRequisitions.filter((req) => {
-    if (myReqTargetFilter === "all") return true;
-    const effectiveTarget = req.targetType || "store_owner";
-    return effectiveTarget === myReqTargetFilter;
-  });
+  const filteredMyRequisitions = myRequisitions;
 
   // ================= RENDER GUARDS =================
   // Loading & Verification Guard: Prevent flash of registration form while checking credentials
@@ -1471,7 +1521,7 @@ export default function RetailerDashboardClient() {
   // ================= MAIN VERIFIED RETAILER DASHBOARD =================
   const navItems = [
     { id: "overview", label: "Overview", icon: Building2, count: null },
-    { id: "my-requests", label: "My Requisitions", icon: FileText, count: myRequisitions.length },
+    { id: "my-requests", label: "My Requisitions", icon: FileText, count: myReqTabCounts.all || myRequisitions.length },
     { id: "new-request", label: "Create Requisition", icon: Plus, count: null },
     { id: "market-feed", label: "Market Feed", icon: Layers, count: openFeed.length, highlight: openFeed.length > 0 },
     { id: "products", label: "Store Products", icon: Package, count: myProducts.length },
@@ -1890,48 +1940,68 @@ export default function RetailerDashboardClient() {
       {/* ================= TAB 2: MY REQUISITIONS ================= */}
       {activeTab === "my-requests" && (
         <div className="space-y-4">
-          {/* Status Summary + Filter Toolbar */}
-          <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-1.5 text-[#111827] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#6b7487]" />
-                Open: <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "open").length}</span>
-              </span>
-              <span className="text-[#111827]/[0.14]">|</span>
-              <span className="inline-flex items-center gap-1.5 text-[#111827] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-                Partial: <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "partially_fulfilled").length}</span>
-              </span>
-              <span className="text-[#111827]/[0.14]">|</span>
-              <span className="inline-flex items-center gap-1.5 text-[#111827] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#047857]" />
-                Fulfilled: <span className="font-mono tabular-nums">{myRequisitions.filter((r) => r.status === "fulfilled").length}</span>
-              </span>
+          {/* Status Tabs + Target Filter Toolbar (URL-synced & backend-filtered) */}
+          <div className="bg-white rounded-[14px] border border-[#111827]/[0.08] p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#111827]/[0.08] pb-3">
+              {[
+                { id: "all", label: "All", count: myReqTabCounts.all },
+                { id: "pending", label: "Pending", count: myReqTabCounts.pending },
+                { id: "supplied", label: "Supplied / In Transit", count: myReqTabCounts.supplied },
+                { id: "delivered", label: "Delivered", count: myReqTabCounts.delivered },
+                { id: "cancelled", label: "Cancelled", count: myReqTabCounts.cancelled },
+              ].map((stTab) => {
+                const isActiveStatus = myReqStatusTab === stTab.id;
+                return (
+                  <button
+                    key={stTab.id}
+                    type="button"
+                    onClick={() => updateUrlParams({ tab: "my-requests", reqStatus: stTab.id })}
+                    className={`h-8 px-3 rounded-[8px] text-xs font-medium inline-flex items-center gap-1.5 border transition-colors duration-150 cursor-pointer ${
+                      isActiveStatus
+                        ? "bg-[#047857] text-white border-[#047857]"
+                        : "bg-[#f5f7fa] text-[#4b5565] border-[#111827]/[0.08] hover:bg-[#eceff4] hover:text-[#111827]"
+                    }`}
+                  >
+                    <span>{stTab.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full font-mono text-[10.5px] tabular-nums ${
+                        isActiveStatus
+                          ? "bg-white/20 text-white"
+                          : "bg-white text-[#4b5565] border border-[#111827]/[0.08]"
+                      }`}
+                    >
+                      {stTab.count ?? 0}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { id: "all", label: "All" },
-                { id: "retailer", label: "Retailer → Retailer" },
-                { id: "store_owner", label: "Retailer → Store Owner" },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setMyReqTargetFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors duration-200 ${
-                    myReqTargetFilter === opt.id
-                      ? "bg-[#047857] text-white border-[#047857]"
-                      : "bg-white text-[#4b5565] border-[#111827]/[0.12] hover:bg-[#eceff4] hover:text-[#111827]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: "all", label: "All Sources" },
+                  { id: "retailer", label: "Retailer → Retailer" },
+                  { id: "store_owner", label: "Retailer → Store Owner" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updateUrlParams({ tab: "my-requests", target: opt.id })}
+                    className={`px-3 py-1.5 rounded-[8px] text-xs font-medium border transition-colors duration-200 cursor-pointer ${
+                      myReqTargetFilter === opt.id
+                        ? "bg-[#111827] text-white border-[#111827]"
+                        : "bg-white text-[#4b5565] border-[#111827]/[0.12] hover:bg-[#eceff4] hover:text-[#111827]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               <button
                 onClick={fetchMyRequisitions}
                 disabled={loadingRequests}
-                className={`p-2 bg-white hover:bg-[#eceff4] rounded-[8px] text-[#4b5565] border border-[#111827]/[0.12] transition-colors ${loadingRequests ? "opacity-50" : ""}`}
+                className={`p-2 bg-white hover:bg-[#eceff4] rounded-[8px] text-[#4b5565] border border-[#111827]/[0.12] transition-colors cursor-pointer ${loadingRequests ? "opacity-50" : ""}`}
                 title="Refresh"
               >
                 <RefreshCw className="w-4 h-4" strokeWidth={1.5} />
@@ -2106,7 +2176,11 @@ export default function RetailerDashboardClient() {
                                     {ful.deliveryStatus === "pending_confirmation"
                                       ? "Awaiting Your Confirmation"
                                       : ful.deliveryStatus === "confirmed"
-                                      ? "Confirmed • Waiting for Dispatch"
+                                      ? "Delivery Pending (Confirmed)"
+                                      : ful.deliveryStatus === "dispatched"
+                                      ? "Dispatched / On the way"
+                                      : ful.deliveryStatus === "received"
+                                      ? "Delivered / Success"
                                       : ful.deliveryStatus === "rejected"
                                       ? "Declined"
                                       : ful.deliveryStatus?.replace(/_/g, " ")}
