@@ -99,7 +99,12 @@ export default function LoginClient() {
     }
 
     toast.success("Login successful");
-    setTimeout(() => router.replace("/"), 1200);
+    const needsDeliverySetup =
+      !userData?.isProfileComplete && !userData?.deliveryAddress?.street;
+    setTimeout(
+      () => router.replace(needsDeliverySetup ? "/setup-delivery" : "/"),
+      1200
+    );
   };
 
   const onSubmit = async (data) => {

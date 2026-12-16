@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { ChevronLeft, ChevronRight, ArrowRight, Package } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight, Package, History } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ProductCard";
@@ -89,27 +90,54 @@ export default function HomeClient() {
     fetchCategories();
   }, []);
 
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const categoriesScrollRef = useRef(null);
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPagesState, setTotalPagesState] = useState(1);
   const productsSectionRef = useRef(null);
 
-  const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE) || 1;
+  const [recentPicks, setRecentPicks] = useState([]);
+  const [hasRecentInterests, setHasRecentInterests] = useState(false);
+
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const totalPages = Math.max(1, totalPagesState || Math.ceil(totalProducts / ITEMS_PER_PAGE) || 1);
+
+  const fetchRecentPicks = useCallback(async () => {
+    try {
+      await syncInterestsWithBackend();
+      const interestQs = buildInterestQueryParams();
+      const query = `limit=6${interestQs ? `&${interestQs}` : ""}`;
+      const res = await axiosClient.get(`/recommendation/products?${query}`);
+      if (res.data?.success && res.data.isPersonalized) {
+        setHasRecentInterests(true);
+        setRecentPicks((res.data.products || []).slice(0, 6));
+      } else {
+        setHasRecentInterests(false);
+        setRecentPicks([]);
+      }
+    } catch {
+      setHasRecentInterests(false);
+      setRecentPicks([]);
+    }
+  }, []);
 
   const fetchProducts = useCallback(async (pageNum) => {
     setLoading(true);
     try {
-      const interestQs = buildInterestQueryParams();
-      const query = `page=${pageNum}&limit=${ITEMS_PER_PAGE}${interestQs ? `&${interestQs}` : ""}`;
-      const res = await axiosClient.get(`/recommendation/products?${query}`);
+      const res = await axiosClient.get(`/product/getproduct?page=${pageNum}&limit=${ITEMS_PER_PAGE}`);
 
       if (res.data.success) {
         setProducts(res.data.products || []);
         setTotalProducts(res.data.totalProducts || 0);
+        setTotalPagesState(res.data.totalPages || Math.ceil((res.data.totalProducts || 0) / ITEMS_PER_PAGE) || 1);
       } else {
         setProducts([]);
         setTotalProducts(0);
+        setTotalPagesState(1);
       }
     } catch {
       toast.error("Failed to fetch products");
@@ -119,25 +147,34 @@ export default function HomeClient() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      await syncInterestsWithBackend();
-      if (active) {
-        fetchProducts(page);
-      }
-    };
-    load();
-    return () => {
-      active = false;
-    };
+    fetchRecentPicks();
+  }, [fetchRecentPicks]);
+
+  useEffect(() => {
+    fetchProducts(page);
   }, [page, fetchProducts]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages || newPage === page) return;
-    setPage(newPage);
+    const params = new URLSearchParams(searchParams.toString());
+    if (newPage === 1) {
+      params.delete("page");
+    } else {
+      params.set("page", String(newPage));
+    }
+    const qs = params.toString();
+    router.push(qs ? `/?${qs}` : "/", { scroll: false });
     if (productsSectionRef.current) {
       productsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+  };
+
+  const scrollCategories = (dir) => {
+    if (!categoriesScrollRef.current) return;
+    categoriesScrollRef.current.scrollBy({
+      left: dir * 320,
+      behavior: "smooth",
+    });
   };
 
   return (
@@ -266,10 +303,10 @@ export default function HomeClient() {
               </p>
             </div>
             <Link
-              href="/products"
+              href="/categories"
               className="text-[13px] sm:text-[14px] font-medium text-[#047857] hover:text-[#065f46] inline-flex items-center gap-1 shrink-0 whitespace-nowrap group transition-colors duration-150"
             >
-              All products
+              All categories
               <ArrowRight
                 className="w-4 h-4 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
                 strokeWidth={1.5}
@@ -278,9 +315,9 @@ export default function HomeClient() {
           </div>
 
           {loadingCategories ? (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
+            <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto scrollbar-hide pb-2">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="flex flex-col items-center gap-2">
+                <div key={i} className="flex flex-col items-center gap-2 shrink-0 w-[84px] sm:w-[104px]">
                   <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full bg-[#eceff4] border border-[#111827]/[0.06]" />
                   <div className="h-3.5 w-16 rounded-[4px] bg-[#eceff4]" />
                 </div>
@@ -291,35 +328,96 @@ export default function HomeClient() {
               No categories available
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
-              {categories.map((cat) => (
-                <Link
-                  href={getCategoryPath(cat)}
-                  key={cat._id}
-                  className="group flex flex-col items-center text-center focus-visible:outline-none"
-                >
-                  <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white border border-[#111827]/[0.08] group-hover:border-[#047857]/50 group-focus-visible:ring-2 group-focus-visible:ring-[#047857]/40 shadow-[0_1px_2px_rgba(17,24,39,0.04)] mb-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
-                    <Image
-                      src={
-                        cat.imageUrl?.startsWith("http")
-                          ? cat.imageUrl
-                          : `${BACKEND_URL}${cat.imageUrl}`
-                      }
-                      alt={cat.name}
-                      width={96}
-                      height={96}
-                      quality={90}
-                      className="w-full h-full object-cover rounded-full block"
-                    />
-                  </div>
-                  <span className="text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] font-medium text-[#111827] group-hover:text-[#047857] line-clamp-2 sm:line-clamp-1 px-0.5 transition-colors duration-150">
-                    {cat.name}
-                  </span>
-                </Link>
-              ))}
+            <div className="relative group/cat">
+              <button
+                type="button"
+                onClick={() => scrollCategories(-1)}
+                aria-label="Scroll categories left"
+                className="hidden md:inline-flex items-center justify-center absolute -left-3 top-9 z-10 w-8 h-8 rounded-full bg-white border border-[#111827]/[0.12] shadow-sm text-[#111827] hover:border-[#047857] opacity-0 group-hover/cat:opacity-100 transition-opacity cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+
+              <div
+                ref={categoriesScrollRef}
+                className="flex items-start gap-4 sm:gap-6 overflow-x-auto scrollbar-hide pb-2 scroll-smooth"
+              >
+                {categories.map((cat) => (
+                  <Link
+                    href={getCategoryPath(cat)}
+                    key={cat._id}
+                    className="group flex flex-col items-center text-center shrink-0 w-[84px] sm:w-[104px] focus-visible:outline-none"
+                  >
+                    <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white border border-[#111827]/[0.08] group-hover:border-[#047857]/50 group-focus-visible:ring-2 group-focus-visible:ring-[#047857]/40 shadow-[0_1px_2px_rgba(17,24,39,0.04)] mb-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                      <Image
+                        src={
+                          cat.imageUrl?.startsWith("http")
+                            ? cat.imageUrl
+                            : `${BACKEND_URL}${cat.imageUrl}`
+                        }
+                        alt={cat.name}
+                        width={96}
+                        height={96}
+                        quality={90}
+                        className="w-full h-full object-cover rounded-full block"
+                      />
+                    </div>
+                    <span className="text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] font-medium text-[#111827] group-hover:text-[#047857] line-clamp-2 px-0.5 transition-colors duration-150">
+                      {cat.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollCategories(1)}
+                aria-label="Scroll categories right"
+                className="hidden md:inline-flex items-center justify-center absolute -right-3 top-9 z-10 w-8 h-8 rounded-full bg-white border border-[#111827]/[0.12] shadow-sm text-[#111827] hover:border-[#047857] opacity-0 group-hover/cat:opacity-100 transition-opacity cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+              </button>
             </div>
           )}
         </section>
+
+        {/* Based on Your Recent Searches (1 Row Personalized Section) */}
+        {hasRecentInterests && recentPicks.length > 0 && (
+          <section className="mt-10 sm:mt-12" aria-labelledby="recent-picks-heading">
+            <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <History className="w-4 h-4 text-[#047857] shrink-0" strokeWidth={1.75} />
+                  <h2
+                    id="recent-picks-heading"
+                    className="text-[18px] sm:text-[22px] leading-6 sm:leading-7 tracking-[-0.015em] font-medium text-[#111827]"
+                  >
+                    Based on your recent searches
+                  </h2>
+                </div>
+                <p className="text-[13px] sm:text-[14px] leading-5 text-[#4b5565]">
+                  Medicines and alternatives matched to your latest searches
+                </p>
+              </div>
+              <Link
+                href="/recommended"
+                className="text-[13px] sm:text-[14px] font-medium text-[#047857] hover:text-[#065f46] inline-flex items-center gap-1 shrink-0 whitespace-nowrap group transition-colors duration-150"
+              >
+                All recent picks
+                <ArrowRight
+                  className="w-4 h-4 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+                  strokeWidth={1.5}
+                />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+              {recentPicks.map((product) => (
+                <ProductCard key={product._id} product={{ ...product, isRecommended: false }} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Featured Products */}
         <section
@@ -348,11 +446,23 @@ export default function HomeClient() {
               </p>
             </div>
 
-            {!loading && totalPages > 1 && (
-              <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
-                Page {page} of {totalPages}
-              </span>
-            )}
+            <div className="flex items-center gap-4">
+              {!loading && totalPages > 1 && (
+                <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
+                  Page {page} of {totalPages}
+                </span>
+              )}
+              <Link
+                href="/products"
+                className="text-[13px] sm:text-[14px] font-medium text-[#047857] hover:text-[#065f46] inline-flex items-center gap-1 shrink-0 whitespace-nowrap group transition-colors duration-150"
+              >
+                All products
+                <ArrowRight
+                  className="w-4 h-4 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
+                  strokeWidth={1.5}
+                />
+              </Link>
+            </div>
           </div>
 
           {loading ? (

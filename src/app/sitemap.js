@@ -13,6 +13,7 @@ export default async function sitemap() {
   const staticRoutes = [
     { route: "", changeFrequency: "daily", priority: 1.0 },
     { route: "/products", changeFrequency: "daily", priority: 0.9 },
+    { route: "/categories", changeFrequency: "weekly", priority: 0.8 },
     { route: "/aboutUs", changeFrequency: "monthly", priority: 0.7 },
     { route: "/contact", changeFrequency: "monthly", priority: 0.7 },
     { route: "/faqs", changeFrequency: "monthly", priority: 0.7 },

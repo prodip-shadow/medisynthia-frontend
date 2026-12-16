@@ -69,7 +69,8 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
       quantity: 1,
       price: effectivePrice,
       name: product.productName,
-      image: product.productImgUrl
+      image: product.productImgUrl,
+      sellingUnit: product.sellingUnit || ""
     });
   };
 
@@ -117,9 +118,11 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
               {product.productName}
             </h3>
           </Link>
-          <p className="text-[#6b7487] text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] line-clamp-1">
-            {product.productGeneric || product.productSuplier || "Healthcare product"}
-          </p>
+          {(product.productGeneric || product.productSuplier) && (
+            <p className="text-[#6b7487] text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] line-clamp-1">
+              {product.productGeneric || product.productSuplier}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2.5 sm:space-y-3">
@@ -131,17 +134,31 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
                 </span>
               ) : isOnSale ? (
                 <>
-                  <span className="font-mono tabular-nums text-[#111827] font-medium text-[15px] sm:text-[18px] leading-5 sm:leading-6">
-                    ৳{effectivePrice.toFixed(2)}
-                  </span>
+                  <div className="flex items-baseline gap-1 flex-wrap">
+                    <span className="font-mono tabular-nums text-[#111827] font-medium text-[15px] sm:text-[18px] leading-5 sm:leading-6">
+                      ৳{effectivePrice.toFixed(2)}
+                    </span>
+                    {product.sellingUnit && (
+                      <span className="text-[#6b7487] text-[11px] sm:text-[12px]">
+                        / {product.sellingUnit}
+                      </span>
+                    )}
+                  </div>
                   <span className="font-mono tabular-nums text-[#6b7487] line-through text-[11px] sm:text-[12px] leading-4">
                     ৳{price.toFixed(2)}
                   </span>
                 </>
               ) : (
-                <span className="font-mono tabular-nums text-[#111827] font-medium text-[15px] sm:text-[18px] leading-5 sm:leading-6">
-                  ৳{price.toFixed(2)}
-                </span>
+                <div className="flex items-baseline gap-1 flex-wrap">
+                  <span className="font-mono tabular-nums text-[#111827] font-medium text-[15px] sm:text-[18px] leading-5 sm:leading-6">
+                    ৳{price.toFixed(2)}
+                  </span>
+                  {product.sellingUnit && (
+                    <span className="text-[#6b7487] text-[11px] sm:text-[12px]">
+                      / {product.sellingUnit}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
 

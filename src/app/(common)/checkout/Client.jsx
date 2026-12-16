@@ -877,7 +877,10 @@ export default function CheckoutClient() {
                         />
                         <div>
                           <h4 className="font-medium text-gray-800 text-sm">{item.name}</h4>
-                          <p className="text-xs text-gray-500">Qty: {item.quantity} × ৳{item.price}</p>
+                          <p className="text-xs text-gray-500">
+                            Qty: {item.quantity} × ৳{item.price}
+                            {item.sellingUnit ? ` / ${item.sellingUnit}` : ""}
+                          </p>
                         </div>
                       </div>
                       <span className="font-semibold text-gray-800 text-sm">৳{(item.price * item.quantity).toFixed(2)}</span>

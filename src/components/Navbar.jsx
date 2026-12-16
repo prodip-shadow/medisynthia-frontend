@@ -61,7 +61,7 @@ export default function Navbar() {
   const desktopSearchWrapperRef = useRef(null);
   const mobileSearchWrapperRef = useRef(null);
 
-  const defaultAvatar = "https://i.pravatar.cc/40?img=68";
+  const defaultAvatar = "/user.svg";
   const rawPhoto = user?.photoURL || user?.avatar || user?.picture;
   const profileAvatar =
     (rawPhoto?.startsWith("http")

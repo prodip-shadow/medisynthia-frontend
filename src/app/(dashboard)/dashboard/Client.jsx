@@ -485,10 +485,12 @@ export default function RetailerDashboardClient() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [productImageFile, setProductImageFile] = useState(null);
   const [newProduct, setNewProduct] = useState({
+    isMedicine: false,
     productName: "",
     productGeneric: "",
     productDescription: "",
     productPrice: "",
+    sellingUnit: "Piece",
     discountPercentage: 0,
     category: "",
     strength: "",
@@ -1011,10 +1013,12 @@ export default function RetailerDashboardClient() {
     setEditingProduct(product);
     setProductImageFile(null);
     setNewProduct({
+      isMedicine: Boolean(product.isMedicine),
       productName: product.productName || "",
       productGeneric: product.productGeneric || "",
       productDescription: product.productDescription || "",
       productPrice: product.productPrice ?? "",
+      sellingUnit: product.sellingUnit || "",
       discountPercentage: product.discountPercentage ?? 0,
       category: typeof product.category === "object" ? product.category?._id || "" : product.category || "",
       strength: product.strength || "",
@@ -1051,6 +1055,8 @@ export default function RetailerDashboardClient() {
         formData.append("productImgUrl", productImageFile);
       }
       formData.append("productName", newProduct.productName.trim());
+      formData.append("isMedicine", String(Boolean(newProduct.isMedicine)));
+      if (newProduct.sellingUnit) formData.append("sellingUnit", newProduct.sellingUnit.trim());
       if (newProduct.productGeneric) formData.append("productGeneric", newProduct.productGeneric.trim());
       formData.append("productPrice", newProduct.productPrice);
       formData.append("discountPercentage", newProduct.discountPercentage || 0);
@@ -1084,10 +1090,12 @@ export default function RetailerDashboardClient() {
         setEditingProduct(null);
         setProductImageFile(null);
         setNewProduct({
+          isMedicine: false,
           productName: "",
           productGeneric: "",
           productDescription: "",
           productPrice: "",
+          sellingUnit: "Piece",
           discountPercentage: 0,
           category: "",
           strength: "",
@@ -3098,6 +3106,46 @@ export default function RetailerDashboardClient() {
 
             <form onSubmit={handleAddProductSubmit} className="space-y-3.5 text-xs">
               <div>
+                <label className="block font-medium text-[#4b5565] mb-1.5">Product Type</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewProduct((prev) => ({
+                        ...prev,
+                        isMedicine: true,
+                        sellingUnit: !prev.sellingUnit || prev.sellingUnit === "Piece" ? "Strip" : prev.sellingUnit,
+                      }))
+                    }
+                    className={`px-3 py-2 rounded-[8px] border text-left text-xs transition-colors ${
+                      newProduct.isMedicine
+                        ? "border-[#047857] bg-[#047857]/[0.08] text-[#047857] font-semibold"
+                        : "border-[#111827]/[0.14] bg-white text-[#4b5565]"
+                    }`}
+                  >
+                    Medicine
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewProduct((prev) => ({
+                        ...prev,
+                        isMedicine: false,
+                        sellingUnit: !prev.sellingUnit || prev.sellingUnit === "Strip" ? "Piece" : prev.sellingUnit,
+                      }))
+                    }
+                    className={`px-3 py-2 rounded-[8px] border text-left text-xs transition-colors ${
+                      !newProduct.isMedicine
+                        ? "border-[#047857] bg-[#047857]/[0.08] text-[#047857] font-semibold"
+                        : "border-[#111827]/[0.14] bg-white text-[#4b5565]"
+                    }`}
+                  >
+                    Medical Equipment / General
+                  </button>
+                </div>
+              </div>
+
+              <div>
                 <label className="block font-medium text-[#4b5565] mb-1">Product / Brand Name *</label>
                 <input
                   type="text"
@@ -3135,7 +3183,7 @@ export default function RetailerDashboardClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block font-medium text-[#4b5565] mb-1">Price (৳) *</label>
                   <input
@@ -3148,6 +3196,22 @@ export default function RetailerDashboardClient() {
                     onChange={(e) => setNewProduct({ ...newProduct, productPrice: e.target.value })}
                     className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white font-mono"
                   />
+                </div>
+                <div>
+                  <label className="block font-medium text-[#4b5565] mb-1">Selling Unit</label>
+                  <input
+                    type="text"
+                    list="retailer-selling-unit-options"
+                    placeholder="Piece, Strip, Box..."
+                    value={newProduct.sellingUnit || ""}
+                    onChange={(e) => setNewProduct({ ...newProduct, sellingUnit: e.target.value })}
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#111827]/[0.14] focus:border-[#047857] outline-none bg-white"
+                  />
+                  <datalist id="retailer-selling-unit-options">
+                    {["Piece", "Strip", "Box", "Pack", "Bottle", "Tube", "Sachet", "Set", "Pair", "Roll"].map((u) => (
+                      <option key={u} value={u} />
+                    ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="block font-medium text-[#4b5565] mb-1">Discount %</label>
