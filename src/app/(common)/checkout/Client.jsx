@@ -186,7 +186,8 @@ export default function CheckoutClient() {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("notes", "Uploaded at checkout");
-      const res = await axiosClient.post("/prescription/upload", formData, {
+      const uploadEndpoint = isGuest ? "/prescription/guest/upload" : "/prescription/upload";
+      const res = await axiosClient.post(uploadEndpoint, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       const created = res.data?.prescription || res.data?.data;
