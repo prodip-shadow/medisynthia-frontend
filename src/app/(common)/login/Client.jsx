@@ -42,40 +42,44 @@ export default function LoginClient() {
         ? sessionStorage.getItem("pending_retailer_app")
         : null;
     if (savedRetailer) {
-      try {
-        const parsed = JSON.parse(savedRetailer);
-        if (!parsed.nidNo) {
-          toast("Please re-enter your NID to submit your pharmacy application.", {
-            duration: 5000,
-          });
-          router.replace("/retailer-register");
-          return;
+      if (userData?.retailerStatus === "pending" || userData?.retailerStatus === "approved") {
+        sessionStorage.removeItem("pending_retailer_app");
+      } else {
+        try {
+          const parsed = JSON.parse(savedRetailer);
+          if (!parsed.nidNo) {
+            toast("Please re-enter your NID to submit your pharmacy application.", {
+              duration: 5000,
+            });
+            router.replace("/retailer-register");
+            return;
+          }
+          axiosClient
+            .post("/retailer/apply", {
+              sellerType: parsed.sellerType || "retailer",
+              storeName: parsed.storeName,
+              ownerName: parsed.ownerName,
+              phone: parsed.phone || parsed.contactPhone,
+              tradeLicenseNo: parsed.tradeLicenseNo,
+              drugLicenseNo: parsed.drugLicenseNo,
+              nidNo: parsed.nidNo,
+              storeAddress: parsed.storeAddress || {
+                street: parsed.street || "",
+                city: parsed.city || "Dhaka",
+                state: parsed.state || "Dhaka",
+                postalCode: parsed.postalCode || "1200",
+                country: "Bangladesh",
+              },
+            })
+            .then(() => {
+              sessionStorage.removeItem("pending_retailer_app");
+            })
+            .catch((err) => {
+              console.error("Retailer auto-apply error:", err);
+            });
+        } catch (e) {
+          console.error(e);
         }
-        axiosClient
-          .post("/retailer/apply", {
-            sellerType: parsed.sellerType || "retailer",
-            storeName: parsed.storeName,
-            ownerName: parsed.ownerName,
-            phone: parsed.phone || parsed.contactPhone,
-            tradeLicenseNo: parsed.tradeLicenseNo,
-            drugLicenseNo: parsed.drugLicenseNo,
-            nidNo: parsed.nidNo,
-            storeAddress: parsed.storeAddress || {
-              street: parsed.street || "",
-              city: parsed.city || "Dhaka",
-              state: parsed.state || "Dhaka",
-              postalCode: parsed.postalCode || "1200",
-              country: "Bangladesh",
-            },
-          })
-          .then(() => {
-            sessionStorage.removeItem("pending_retailer_app");
-          })
-          .catch((err) => {
-            console.error("Retailer auto-apply error:", err);
-          });
-      } catch (e) {
-        console.error(e);
       }
     }
 

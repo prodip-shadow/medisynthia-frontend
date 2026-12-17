@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "react-hot-toast";
@@ -35,6 +35,7 @@ export default function CheckoutClient() {
   const router = useRouter();
   const [userInfo, setUserInfo] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [profileError, setProfileError] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
@@ -101,48 +102,66 @@ export default function CheckoutClient() {
     return () => clearTimeout(timer);
   }, [cart]);
 
-  useEffect(() => {
-    const fetchUserInfo = async () => {
-      try {
-        if (typeof window === "undefined") return;
-        const res = await axiosClient.get("/user/profile");
-        if (res.data.success && res.data.data) {
-          setIsGuest(false);
-          const user = res.data.data;
-          setUserInfo(user);
+  const fetchUserInfo = useCallback(async () => {
+    if (typeof window === "undefined") return;
+    setLoadingUser(true);
+    setProfileError("");
+    try {
+      const res = await axiosClient.get("/user/profile");
+      if (res.data.success && res.data.data) {
+        setIsGuest(false);
+        const user = res.data.data;
+        setUserInfo(user);
 
-          if (user.deliveryAddress && user.deliveryAddress.street) {
-            setSelectedAddress(user.deliveryAddress);
-          } else if (user.address && user.address.street) {
-            setSelectedAddress(user.address);
-          }
-
-          try {
-            const loyaltyRes = await axiosClient.get("/user-loyalty/my-status");
-            if (loyaltyRes.data?.success) {
-              setLoyalty(loyaltyRes.data.loyalty);
-            }
-          } catch (e) {}
-        } else {
-          setIsGuest(true);
-          setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
+        if (user.deliveryAddress && user.deliveryAddress.street) {
+          setSelectedAddress(user.deliveryAddress);
+        } else if (user.address && user.address.street) {
+          setSelectedAddress(user.address);
         }
-      } catch (err) {
+
+        try {
+          const loyaltyRes = await axiosClient.get("/user-loyalty/my-status");
+          if (loyaltyRes.data?.success) {
+            setLoyalty(loyaltyRes.data.loyalty);
+          }
+        } catch (e) {}
+      } else {
         setIsGuest(true);
         setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
-        if (err.response?.status !== 401) {
-          toast.error("Failed to load profile. Please try refreshing.");
-        }
-      } finally {
-        setLoadingUser(false);
       }
-    };
-    fetchUserInfo();
+    } catch (err) {
+      if (err.response?.status === 401) {
+        setIsGuest(true);
+        setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
+      } else {
+        setProfileError(
+          err.response?.data?.message ||
+            "Failed to load your account profile. Please check your connection and try again."
+        );
+      }
+    } finally {
+      setLoadingUser(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchUserInfo();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchUserInfo]);
 
   const hasPrescriptionRequired = selectedItems.some(
     (item) => Boolean(item.prescriptionRequired || item.productId?.prescriptionRequired)
   );
+
+  const selectedPrescription = prescriptions.find((p) => p._id === selectedPrescriptionId);
+  const selectedRxStatus = selectedPrescription?.status;
+  const isSelectedRxBlocked =
+    !isGuest &&
+    hasPrescriptionRequired &&
+    Boolean(selectedPrescriptionId) &&
+    (selectedRxStatus === "Pending" || selectedRxStatus === "Rejected");
 
   useEffect(() => {
     const fetchPrescriptions = async () => {
@@ -350,6 +369,15 @@ export default function CheckoutClient() {
       return;
     }
 
+    if (isSelectedRxBlocked) {
+      toast.error(
+        selectedRxStatus === "Rejected"
+          ? "Selected prescription was rejected. Please select an approved prescription or upload a new one."
+          : "Selected prescription is pending pharmacist approval. Please wait for approval or select an approved prescription."
+      );
+      return;
+    }
+
     if (paymentMethod === "cash_on_delivery") {
       setShowConfirm(true);
     } else {
@@ -382,6 +410,15 @@ export default function CheckoutClient() {
 
     if (hasPrescriptionRequired && !selectedPrescriptionId) {
       toast.error("Please select or upload a prescription before placing this order.");
+      return;
+    }
+
+    if (isSelectedRxBlocked) {
+      toast.error(
+        selectedRxStatus === "Rejected"
+          ? "Selected prescription was rejected. Please select an approved prescription or upload a new one."
+          : "Selected prescription is pending pharmacist approval. Please wait for approval or select an approved prescription."
+      );
       return;
     }
 
@@ -479,6 +516,7 @@ export default function CheckoutClient() {
           paymentMethod: paymentMethod,
           items: selectedItems,
           isGuest: currentIsGuest,
+          guestPhone: currentIsGuest ? guestInfo.phone.trim() : undefined,
           requiresPrescriptionVerification: Boolean(res.data?.requiresPrescriptionVerification),
           prescriptionVerificationStatus: res.data?.order?.prescriptionVerificationStatus,
         };
@@ -534,6 +572,25 @@ export default function CheckoutClient() {
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading checkout...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (profileError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-2xl p-6 shadow-sm border border-red-100 text-center space-y-4">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+          <h2 className="text-lg font-semibold text-gray-900">Could Not Load Profile</h2>
+          <p className="text-sm text-gray-600">{profileError}</p>
+          <button
+            type="button"
+            onClick={fetchUserInfo}
+            className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition text-sm font-medium cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );
@@ -608,7 +665,15 @@ export default function CheckoutClient() {
                     <input
                       type="tel"
                       value={guestInfo.phone}
-                      onChange={(e) => setGuestInfo({ ...guestInfo, phone: e.target.value })}
+                      onChange={(e) => {
+                        const nextPhone = e.target.value;
+                        setGuestInfo({ ...guestInfo, phone: nextPhone });
+                        if (isGuest && selectedPrescriptionId) {
+                          setSelectedPrescriptionId("");
+                          setPrescriptions([]);
+                          toast("Mobile number changed. Please re-upload your prescription for this number.");
+                        }
+                      }}
                       placeholder="01XXXXXXXXX"
                       className="w-full text-sm p-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
@@ -661,7 +726,18 @@ export default function CheckoutClient() {
                       </label>
                       <select
                         value={selectedPrescriptionId}
-                        onChange={(e) => setSelectedPrescriptionId(e.target.value)}
+                        onChange={(e) => {
+                          const nextId = e.target.value;
+                          setSelectedPrescriptionId(nextId);
+                          const picked = prescriptions.find((p) => p._id === nextId);
+                          if (picked?.status === "Pending" || picked?.status === "Rejected") {
+                            toast.error(
+                              picked.status === "Rejected"
+                                ? "This prescription was rejected. Please select an approved prescription or upload a new one."
+                                : "This prescription is still pending pharmacist approval before you can place this order."
+                            );
+                          }
+                        }}
                         className="w-full px-3 py-2 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       >
                         <option value="">-- Select Prescription --</option>
@@ -671,6 +747,16 @@ export default function CheckoutClient() {
                           </option>
                         ))}
                       </select>
+                      {isSelectedRxBlocked && (
+                        <div className="mt-2 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                          <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                          <span>
+                            {selectedRxStatus === "Rejected"
+                              ? "This prescription was rejected. Please choose an approved prescription or upload a new one."
+                              : "Pharmacist approval is required before placing an order with this pending prescription."}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <p className="text-xs text-amber-800">

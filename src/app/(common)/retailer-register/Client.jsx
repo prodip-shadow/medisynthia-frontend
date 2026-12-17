@@ -214,6 +214,9 @@ export default function RetailerRegisterClient() {
           password: form.password,
         });
         if (loginRes.data?.success) {
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("pending_retailer_app");
+          }
           const { accessToken, refreshToken, user: loggedInUser } = loginRes.data;
           login({
             accessToken,

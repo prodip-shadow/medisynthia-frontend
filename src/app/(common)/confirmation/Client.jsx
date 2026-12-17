@@ -27,14 +27,13 @@ export default function ConfirmationClient() {
   const [orderDetails, setOrderDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [retryingPayment, setRetryingPayment] = useState(false);
+  const [guestPhoneInput, setGuestPhoneInput] = useState("");
   const { isAuthenticated: hasToken } = useAuth();
 
   const paramOrderId = searchParams?.get("orderId");
   const paymentStatusParam = searchParams?.get("payment");
   const reasonParam = searchParams?.get("reason");
   const messageParam = searchParams?.get("message");
-  const pendingRxParam = searchParams?.get("pendingRx");
-  const requiresRxParam = searchParams?.get("requiresPrescriptionVerification");
 
   const isPaymentError = paymentStatusParam === "error";
   const isPaymentCancelled = paymentStatusParam === "cancelled";
@@ -46,49 +45,110 @@ export default function ConfirmationClient() {
     orderDetails?.paymentStatus === "failed";
 
   useEffect(() => {
+    let cancelled = false;
     const loadDetails = async () => {
       // 1. Try sessionStorage first
+      let storedDetails = null;
       if (typeof window !== "undefined") {
         const stored = sessionStorage.getItem("confirmation_order_details");
         if (stored) {
           try {
-            const parsed = JSON.parse(stored);
-            setOrderDetails(parsed);
+            storedDetails = JSON.parse(stored);
+            if (!cancelled) {
+              setOrderDetails(storedDetails);
+              if (storedDetails?.guestPhone) {
+                setGuestPhoneInput(storedDetails.guestPhone);
+              }
+            }
           } catch (e) {}
         }
       }
 
-      // 2. If orderId is in URL, fetch latest status from backend
+      // 2. If orderId is in URL, fetch latest status from backend and merge safely
       if (paramOrderId) {
         try {
           const res = await axiosClient.get(`/order/track/${paramOrderId}`);
-          if (res.data?.success && res.data.order) {
+          if (!cancelled && res.data?.success && res.data.order) {
             const ord = res.data.order;
-            setOrderDetails({
-              orderId: ord.orderId,
-              totalAmount: ord.totalAmount,
-              shippingAddress: ord.shippingAddress,
-              paymentMethod: ord.paymentMethod,
-              paymentStatus: ord.paymentStatus,
-              transactionId: ord.transactionId || ord.bankTranId,
-              items: ord.items,
-              isGuest: ord.isGuestOrder,
-              prescriptionVerificationStatus: ord.prescriptionVerificationStatus,
-              requiresPrescriptionVerification: ord.requiresPrescriptionVerification,
+            setOrderDetails((prev) => {
+              const base = prev || storedDetails || {};
+              const hasTrackAddress = Boolean(
+                ord.shippingAddress &&
+                  (ord.shippingAddress.street || ord.shippingAddress.city || ord.shippingAddress.state)
+              );
+              const mergedAddress = hasTrackAddress
+                ? { ...(base.shippingAddress || {}), ...ord.shippingAddress }
+                : base.shippingAddress;
+
+              const mergedItems =
+                Array.isArray(ord.items) && ord.items.length > 0
+                  ? ord.items.map((item, idx) => {
+                      const prevItem =
+                        base.items?.find(
+                          (p) =>
+                            (p.productId && item.productId && String(p.productId) === String(item.productId)) ||
+                            p.name === item.name
+                        ) || base.items?.[idx];
+                      return {
+                        ...(prevItem || {}),
+                        ...item,
+                        image: item.image || prevItem?.image || "",
+                      };
+                    })
+                  : base.items || [];
+
+              const resolvedGuestPhone =
+                ord.guestInfo?.phone || ord.guestPhone || base.guestPhone || "";
+              if (resolvedGuestPhone) {
+                setGuestPhoneInput((curr) => curr || resolvedGuestPhone);
+              }
+
+              return {
+                ...base,
+                orderId: ord.orderId || base.orderId,
+                orderStatus: ord.orderStatus ?? base.orderStatus,
+                totalAmount: ord.totalAmount ?? base.totalAmount,
+                shippingAddress: mergedAddress,
+                paymentMethod: ord.paymentMethod || base.paymentMethod,
+                paymentStatus: ord.paymentStatus || base.paymentStatus,
+                transactionId: ord.transactionId || ord.bankTranId || base.transactionId,
+                items: mergedItems,
+                isGuest: ord.isGuestOrder ?? base.isGuest,
+                guestPhone: resolvedGuestPhone || undefined,
+                prescriptionVerificationStatus:
+                  ord.prescriptionVerificationStatus ?? base.prescriptionVerificationStatus,
+                requiresPrescriptionVerification:
+                  ord.requiresPrescriptionVerification ?? base.requiresPrescriptionVerification,
+              };
             });
           }
         } catch (fetchErr) {
           console.warn("Could not fetch order from track endpoint:", fetchErr);
         }
       }
-      setLoading(false);
+      if (!cancelled) {
+        setLoading(false);
+      }
     };
 
     loadDetails();
+    return () => {
+      cancelled = true;
+    };
   }, [paramOrderId]);
 
+  const canPayOnline = Boolean(
+    orderDetails &&
+      orderDetails.paymentMethod &&
+      orderDetails.paymentMethod !== "cash_on_delivery" &&
+      orderDetails.paymentStatus !== "completed" &&
+      orderDetails.orderStatus !== "Cancelled" &&
+      orderDetails.prescriptionVerificationStatus !== "pending" &&
+      orderDetails.prescriptionVerificationStatus !== "rejected"
+  );
+
   useEffect(() => {
-    if (!orderDetails || isPaymentIssue) return;
+    if (!orderDetails || isPaymentIssue || canPayOnline) return;
     const timer = setTimeout(() => {
       router.replace(hasToken ? "/profile?tab=orders" : "/");
     }, 30000);
@@ -107,7 +167,15 @@ export default function ConfirmationClient() {
       clearTimeout(timer);
       clearInterval(countdownInterval);
     };
-  }, [router, orderDetails, isPaymentIssue, hasToken]);
+  }, [router, orderDetails, isPaymentIssue, canPayOnline, hasToken]);
+
+  const isGuestOrder = Boolean(orderDetails?.isGuest || orderDetails?.isGuestOrder || !hasToken);
+  const resolvedGuestPhone = (
+    guestPhoneInput ||
+    orderDetails?.guestPhone ||
+    orderDetails?.shippingAddress?.phone ||
+    ""
+  ).trim();
 
   const handleRetryPayment = async () => {
     const targetOrderId = orderDetails?.orderId || paramOrderId;
@@ -116,9 +184,15 @@ export default function ConfirmationClient() {
       return;
     }
 
+    if (isGuestOrder && !resolvedGuestPhone) {
+      toast.error("Please enter your guest mobile number to continue payment.");
+      return;
+    }
+
     try {
       setRetryingPayment(true);
-      const res = await axiosClient.post(`/payment/sslcommerz/init/${targetOrderId}`);
+      const payload = isGuestOrder ? { phone: resolvedGuestPhone } : {};
+      const res = await axiosClient.post(`/payment/sslcommerz/init/${targetOrderId}`, payload);
       if (res.data?.success && res.data.paymentUrl) {
         toast.success("Redirecting to SSLCOMMERZ...");
         window.location.href = res.data.paymentUrl;
@@ -174,13 +248,24 @@ export default function ConfirmationClient() {
           )}
           <div className="flex flex-col gap-3">
             {isPaymentIssue && paramOrderId && (
-              <button
-                onClick={handleRetryPayment}
-                disabled={retryingPayment}
-                className="w-full py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition font-medium text-sm"
-              >
-                {retryingPayment ? "Connecting..." : "Retry Payment"}
-              </button>
+              <>
+                {!hasToken && (
+                  <input
+                    type="tel"
+                    value={guestPhoneInput}
+                    onChange={(e) => setGuestPhoneInput(e.target.value)}
+                    placeholder="Guest mobile number (01XXXXXXXXX)"
+                    className="w-full h-10 px-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                )}
+                <button
+                  onClick={handleRetryPayment}
+                  disabled={retryingPayment}
+                  className="w-full py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition font-medium text-sm"
+                >
+                  {retryingPayment ? "Connecting..." : "Retry Payment"}
+                </button>
+              </>
             )}
             {hasToken ? (
               <button
@@ -208,12 +293,10 @@ export default function ConfirmationClient() {
 
   const isPaymentSuccess = !isPaymentIssue && (paymentStatus === "completed" || paymentStatusParam === "success");
   const isPaymentFailed = isPaymentIssue;
+  const rxStatus = orderDetails?.prescriptionVerificationStatus;
   const isPendingRx =
-    pendingRxParam === "1" ||
-    requiresRxParam === "1" ||
-    requiresRxParam === "true" ||
-    orderDetails?.requiresPrescriptionVerification === true ||
-    orderDetails?.prescriptionVerificationStatus === "pending";
+    rxStatus === "pending" ||
+    (!rxStatus && orderDetails?.requiresPrescriptionVerification === true);
   const failureTitle = isPaymentError
     ? "Payment Processing Error"
     : isPaymentCancelled
@@ -228,7 +311,7 @@ export default function ConfirmationClient() {
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] py-8 md:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
         {/* Payment Status Notification Banner */}
-        {isPaymentFailed ? (
+        {isPaymentFailed && canPayOnline ? (
           <div className="mb-6 p-4 rounded-[12px] bg-[#fef2f2] border border-[#dc2626]/20 text-[#991b1b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3">
               <XCircle className="w-5 h-5 text-[#dc2626] shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.75} />
@@ -239,14 +322,25 @@ export default function ConfirmationClient() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={handleRetryPayment}
-              disabled={retryingPayment}
-              className="h-9 px-4 bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${retryingPayment ? "animate-spin" : ""}`} />
-              {retryingPayment ? "Connecting..." : "Retry Payment"}
-            </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+              {isGuestOrder && !orderDetails?.guestPhone && (
+                <input
+                  type="tel"
+                  value={guestPhoneInput}
+                  onChange={(e) => setGuestPhoneInput(e.target.value)}
+                  placeholder="Mobile (01XXXXXXXXX)"
+                  className="h-9 px-3 bg-white border border-[#dc2626]/30 rounded-[8px] text-[13px] text-[#111827] outline-none focus:border-[#047857]"
+                />
+              )}
+              <button
+                onClick={handleRetryPayment}
+                disabled={retryingPayment}
+                className="h-9 px-4 bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${retryingPayment ? "animate-spin" : ""}`} />
+                {retryingPayment ? "Connecting..." : "Retry Payment"}
+              </button>
+            </div>
           </div>
         ) : isPendingRx ? (
           <div className="mb-6 p-4 rounded-[12px] bg-[#fffbeb] border border-[#d97706]/25 text-[#92400e] flex items-start gap-3">
@@ -256,6 +350,37 @@ export default function ConfirmationClient() {
               <p className="text-[12.5px] text-[#b45309] mt-0.5">
                 Your order includes prescription-required medicine and is currently awaiting pharmacist verification before payment and dispatch.
               </p>
+            </div>
+          </div>
+        ) : canPayOnline ? (
+          <div className="mb-6 p-4 rounded-[12px] bg-[#eff6ff] border border-[#2563eb]/20 text-[#1e3a8a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <CreditCard className="w-5 h-5 text-[#2563eb] shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.75} />
+              <div>
+                <h3 className="font-semibold text-[14px]">Online Payment Pending</h3>
+                <p className="text-[12.5px] text-[#1d4ed8] mt-0.5">
+                  Complete your SSLCOMMERZ payment to confirm and dispatch order #{orderId}.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+              {isGuestOrder && !orderDetails?.guestPhone && (
+                <input
+                  type="tel"
+                  value={guestPhoneInput}
+                  onChange={(e) => setGuestPhoneInput(e.target.value)}
+                  placeholder="Mobile (01XXXXXXXXX)"
+                  className="h-9 px-3 bg-white border border-[#2563eb]/30 rounded-[8px] text-[13px] text-[#111827] outline-none focus:border-[#047857]"
+                />
+              )}
+              <button
+                onClick={handleRetryPayment}
+                disabled={retryingPayment}
+                className="h-9 px-4 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors duration-150 cursor-pointer shrink-0"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                {retryingPayment ? "Connecting..." : "Pay Now"}
+              </button>
             </div>
           </div>
         ) : isPaymentSuccess ? (

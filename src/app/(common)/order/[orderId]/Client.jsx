@@ -42,6 +42,9 @@ export default function OrderDetailsClient({ orderId }) {
   const { isAuthenticated: hasToken, isInitialized } = useAuth();
   const [loadingInvoice, setLoadingInvoice] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [retryingPayment, setRetryingPayment] = useState(false);
+  const [guestPhone, setGuestPhone] = useState("");
+  const [invoicePhone, setInvoicePhone] = useState("");
 
   const [isAddressEditing, setIsAddressEditing] = useState(false);
   const [isItemsEditing, setIsItemsEditing] = useState(false);
@@ -91,60 +94,87 @@ export default function OrderDetailsClient({ orderId }) {
     }
   };
 
-  const fetchOrderDetails = async () => {
-    try {
-      setLoading(true);
-      let res;
-      try {
-        if (hasToken) {
-          res = await axiosClient.get(`/order/orders/${orderId}`);
-        } else {
-          res = await axiosClient.get(`/order/track/${orderId}`);
-        }
-      } catch (firstErr) {
-        // Fallback to public order tracking endpoint for guest or shared order link
-        res = await axiosClient.get(`/order/track/${orderId}`);
-      }
-
-      if (res?.data?.success) {
-        setOrder(res.data.order);
-        setEditData({
-          street: res.data.order.shippingAddress?.street || "",
-          city: res.data.order.shippingAddress?.city || "",
-          state: res.data.order.shippingAddress?.state || "",
-          zipCode: res.data.order.shippingAddress?.zipCode || "",
-          country: res.data.order.shippingAddress?.country || "",
-        });
-        setEditItems(
-          res.data.order.items?.map((item) => ({
-            _id: item._id,
-            productId: item.productId,
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-            image: item.image,
-          })) || [],
-        );
-      } else {
-        toast.error(res?.data?.message || "Failed to fetch order details");
-      }
-    } catch (err) {
-      if (err.response?.status === 404) {
-        toast.error("Order not found");
-      } else {
-        toast.error("Failed to load order details");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (!isInitialized) return;
-    const timer = setTimeout(() => {
-      fetchOrderDetails();
-    }, 0);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+
+    const fetchOrderDetails = async () => {
+      try {
+        setLoading(true);
+        let res;
+        try {
+          if (hasToken) {
+            res = await axiosClient.get(`/order/orders/${orderId}`);
+          } else {
+            res = await axiosClient.get(`/order/track/${orderId}`);
+          }
+        } catch (firstErr) {
+          const status = firstErr?.response?.status;
+          if (!hasToken || status === 401 || status === 403) {
+            res = await axiosClient.get(`/order/track/${orderId}`);
+          } else {
+            throw firstErr;
+          }
+        }
+
+        if (cancelled) return;
+
+        if (res?.data?.success) {
+          const ord = res.data.order;
+          setOrder(ord);
+          const storedGuestPhone = (() => {
+            if (typeof window === "undefined") return "";
+            try {
+              const raw = sessionStorage.getItem("confirmation_order_details");
+              const parsed = raw ? JSON.parse(raw) : null;
+              return parsed?.orderId === ord.orderId ? parsed?.guestPhone || "" : "";
+            } catch {
+              return "";
+            }
+          })();
+          const resolvedPhone = ord.guestInfo?.phone || ord.guestPhone || storedGuestPhone || "";
+          if (resolvedPhone) {
+            setGuestPhone((prev) => prev || resolvedPhone);
+          }
+
+          setEditData({
+            street: ord.shippingAddress?.street || "",
+            city: ord.shippingAddress?.city || "",
+            state: ord.shippingAddress?.state || "",
+            zipCode: ord.shippingAddress?.zipCode || "",
+            country: ord.shippingAddress?.country || "",
+          });
+          setEditItems(
+            ord.items?.map((item) => ({
+              _id: item._id,
+              productId: item.productId,
+              name: item.name,
+              quantity: item.quantity,
+              price: item.price,
+              image: item.image,
+            })) || [],
+          );
+        } else {
+          toast.error(res?.data?.message || "Failed to fetch order details");
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err.response?.status === 404) {
+          toast.error("Order not found");
+        } else {
+          toast.error(err.response?.data?.message || "Failed to load order details");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchOrderDetails();
+    return () => {
+      cancelled = true;
+    };
   }, [orderId, isInitialized, hasToken]);
 
   const handleCancelOrder = async () => {
@@ -306,11 +336,62 @@ export default function OrderDetailsClient({ orderId }) {
     hasToken && !order?.isGuestOrder && order?.orderStatus?.toLowerCase() === "pending"
   );
 
+  const isGuestOrder = Boolean(order?.isGuestOrder || !hasToken);
+  const effectiveGuestPhone = (
+    guestPhone ||
+    order?.guestInfo?.phone ||
+    order?.guestPhone ||
+    ""
+  ).trim();
+
+  const canPayOnline = Boolean(
+    order &&
+      order.paymentMethod &&
+      order.paymentMethod !== "cash_on_delivery" &&
+      order.paymentStatus !== "completed" &&
+      order.orderStatus !== "Cancelled" &&
+      order.orderStatus?.toLowerCase() !== "cancelled" &&
+      order.prescriptionVerificationStatus !== "pending" &&
+      order.prescriptionVerificationStatus !== "rejected"
+  );
+
+  const handleRetryPayment = async () => {
+    if (!order?.orderId) return;
+    if (isGuestOrder && !effectiveGuestPhone) {
+      toast.error("Please enter your guest mobile number to pay.");
+      return;
+    }
+
+    try {
+      setRetryingPayment(true);
+      const body = isGuestOrder ? { phone: effectiveGuestPhone } : {};
+      const res = await axiosClient.post(`/payment/sslcommerz/init/${order.orderId}`, body);
+      if (res.data?.success && res.data.paymentUrl) {
+        toast.success("Redirecting to SSLCOMMERZ...");
+        window.location.href = res.data.paymentUrl;
+      } else {
+        toast.error(res.data?.message || "Failed to initialize SSLCOMMERZ gateway");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Payment initialization failed. Please try again.");
+    } finally {
+      setRetryingPayment(false);
+    }
+  };
+
   const fetchInvoiceHtml = async () => {
-    if (invoiceHtml) return invoiceHtml;
-    const res = await axiosClient.get(`/order/orders/${orderId}/invoice`);
+    if (isGuestOrder && !effectiveGuestPhone) {
+      throw new Error("GUEST_PHONE_REQUIRED");
+    }
+    const cacheKey = isGuestOrder ? effectiveGuestPhone : "__auth__";
+    if (invoiceHtml && invoicePhone === cacheKey) return invoiceHtml;
+    const url = isGuestOrder
+      ? `/order/orders/${orderId}/invoice?phone=${encodeURIComponent(effectiveGuestPhone)}`
+      : `/order/orders/${orderId}/invoice`;
+    const res = await axiosClient.get(url);
     const html = res.data?.invoiceHtml || "";
     setInvoiceHtml(html);
+    setInvoicePhone(cacheKey);
     return html;
   };
 
@@ -320,7 +401,11 @@ export default function OrderDetailsClient({ orderId }) {
       await fetchInvoiceHtml();
       setShowInvoiceModal(true);
     } catch (error) {
-      toast.error("Failed to load invoice preview");
+      if (error?.message === "GUEST_PHONE_REQUIRED") {
+        toast.error("Please enter your guest mobile number to view the invoice.");
+      } else {
+        toast.error(error.response?.data?.message || "Failed to load invoice preview");
+      }
     } finally {
       setLoadingInvoice(false);
     }
@@ -372,8 +457,12 @@ export default function OrderDetailsClient({ orderId }) {
         }
       }
     } catch (error) {
-      console.error("PDF generation failed:", error);
-      toast.error("Failed to download PDF invoice");
+      if (error?.message === "GUEST_PHONE_REQUIRED") {
+        toast.error("Please enter your guest mobile number to download the invoice.");
+      } else {
+        console.error("PDF generation failed:", error);
+        toast.error(error.response?.data?.message || "Failed to download PDF invoice");
+      }
     } finally {
       setDownloadingPdf(false);
     }
@@ -477,29 +566,34 @@ export default function OrderDetailsClient({ orderId }) {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                {hasToken && !order.isGuestOrder && (
-                  <>
-                    <button
-                      onClick={handleViewInvoice}
-                      disabled={loadingInvoice}
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
-                      title="View A4 Invoice"
-                    >
-                      <Eye className="w-4 h-4 text-[#4b5565]" strokeWidth={1.75} />
-                      <span>{loadingInvoice ? "Loading..." : "View Invoice"}</span>
-                    </button>
-
-                    <button
-                      onClick={handleDownloadInvoice}
-                      disabled={downloadingPdf}
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
-                      title="Download A4 PDF Invoice"
-                    >
-                      <Download className="w-4 h-4" strokeWidth={1.75} />
-                      <span>{downloadingPdf ? "Generating PDF..." : "Download PDF"}</span>
-                    </button>
-                  </>
+                {isGuestOrder && !(order.guestInfo?.phone || order.guestPhone) && (
+                  <input
+                    type="tel"
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                    placeholder="Guest mobile (01XXXXXXXXX)"
+                    className="h-9 px-3 bg-white border border-[#111827]/[0.14] rounded-[8px] text-[13px] text-[#111827] outline-none focus:border-[#047857]"
+                  />
                 )}
+                <button
+                  onClick={handleViewInvoice}
+                  disabled={loadingInvoice}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
+                  title="View A4 Invoice"
+                >
+                  <Eye className="w-4 h-4 text-[#4b5565]" strokeWidth={1.75} />
+                  <span>{loadingInvoice ? "Loading..." : "View Invoice"}</span>
+                </button>
+
+                <button
+                  onClick={handleDownloadInvoice}
+                  disabled={downloadingPdf}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
+                  title="Download A4 PDF Invoice"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.75} />
+                  <span>{downloadingPdf ? "Generating PDF..." : "Download PDF"}</span>
+                </button>
 
                 {canEdit && (
                   <button
@@ -1010,6 +1104,42 @@ export default function OrderDetailsClient({ orderId }) {
                         ৳{order.totalAmount?.toFixed(2)}
                       </span>
                     </div>
+                    {order.paymentStatus && (
+                      <div className="flex justify-between items-center pt-1">
+                        <span>Payment Status:</span>
+                        <span className="font-medium text-[#111827] capitalize">
+                          {order.paymentStatus}
+                        </span>
+                      </div>
+                    )}
+                    {canPayOnline && (
+                      <div className="pt-3 border-t border-[#111827]/[0.08] space-y-2.5">
+                        {isGuestOrder && !(order.guestInfo?.phone || order.guestPhone) && (
+                          <input
+                            type="tel"
+                            value={guestPhone}
+                            onChange={(e) => setGuestPhone(e.target.value)}
+                            placeholder="Enter guest mobile (01XXXXXXXXX)"
+                            className="w-full h-9 px-3 bg-white border border-[#111827]/[0.14] rounded-[8px] text-[13px] text-[#111827] outline-none focus:border-[#047857]"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleRetryPayment}
+                          disabled={retryingPayment}
+                          className="w-full h-9 px-4 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                        >
+                          <CreditCard className="w-4 h-4" strokeWidth={1.75} />
+                          <span>
+                            {retryingPayment
+                              ? "Connecting to SSLCOMMERZ..."
+                              : order.paymentStatus === "failed"
+                              ? "Retry Payment"
+                              : "Pay Now"}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

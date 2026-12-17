@@ -34,6 +34,7 @@ export default function ContactClient() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isInitialized) return;
     setLoading(true);
     setError("");
 
@@ -221,10 +222,10 @@ export default function ContactClient() {
                 </div>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !isInitialized}
                   className="h-10 px-5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[14px] font-medium transition-colors duration-150 disabled:opacity-50 cursor-pointer"
                 >
-                  {loading ? "Sending..." : "Send message"}
+                  {loading ? "Sending..." : !isInitialized ? "Loading..." : "Send message"}
                 </button>
               </form>
           </div>
