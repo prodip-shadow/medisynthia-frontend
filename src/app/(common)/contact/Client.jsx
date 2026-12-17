@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import axiosClient from "../../../api/axiosClient";
+import { useAuth } from "../../../context/AuthContext";
 import {
   Phone,
   Mail,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 export default function ContactClient() {
+  const { isAuthenticated, user } = useAuth();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -35,18 +37,13 @@ export default function ContactClient() {
     setLoading(true);
     setError("");
 
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-
     try {
-      let userId = null;
-      if (token && token !== "null" && token !== "undefined") {
+      let userId = isAuthenticated ? (user?._id || user?.id || null) : null;
+      if (isAuthenticated && !userId) {
         try {
-          const payload = JSON.parse(atob(token.split(".")[1]));
-          userId = payload.id || null;
-        } catch (decodeErr) {
-          console.warn("Could not decode token:", decodeErr);
-        }
+          const profileRes = await axiosClient.get("/user/profile");
+          userId = profileRes.data?.data?._id || null;
+        } catch {}
       }
 
       const payload = {

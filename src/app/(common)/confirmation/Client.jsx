@@ -86,8 +86,7 @@ export default function ConfirmationClient() {
   useEffect(() => {
     if (!orderDetails || isPaymentIssue) return;
     const timer = setTimeout(() => {
-      const storedToken = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-      router.replace(storedToken ? "/profile?tab=orders" : "/");
+      router.replace(hasToken ? "/profile?tab=orders" : "/");
     }, 30000);
 
     const countdownInterval = setInterval(() => {
@@ -104,7 +103,7 @@ export default function ConfirmationClient() {
       clearTimeout(timer);
       clearInterval(countdownInterval);
     };
-  }, [router, orderDetails, isPaymentIssue]);
+  }, [router, orderDetails, isPaymentIssue, hasToken]);
 
   const handleRetryPayment = async () => {
     const targetOrderId = orderDetails?.orderId || paramOrderId;

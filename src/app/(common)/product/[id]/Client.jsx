@@ -6,6 +6,7 @@ import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import ProductCard from "@/components/ProductCard";
 import { confirmAction } from "@/utils/confirmAlert";
 import {
@@ -90,11 +91,11 @@ export default function ProductDetailsClient({ id, initialProduct = null }) {
   const [currentUser, setCurrentUser] = useState(null);
 
   const { addToCart } = useCart();
+  const { isAuthenticated } = useAuth();
 
   const checkAuth = useCallback(async () => {
     if (typeof window === "undefined") return;
-    const token = localStorage.getItem("accessToken");
-    if (token) {
+    if (isAuthenticated) {
       try {
         const res = await axiosClient.get("/user/profile");
         if (res.data.success) {
@@ -103,8 +104,10 @@ export default function ProductDetailsClient({ id, initialProduct = null }) {
       } catch {
         setCurrentUser(null);
       }
+    } else {
+      setCurrentUser(null);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const fetchReviews = useCallback(
     async (realProdId) => {

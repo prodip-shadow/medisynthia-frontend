@@ -94,10 +94,9 @@ export default function OrderDetailsClient({ orderId }) {
   const fetchOrderDetails = async () => {
     try {
       setLoading(true);
-      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
       let res;
       try {
-        if (token) {
+        if (hasToken) {
           res = await axiosClient.get(`/order/orders/${orderId}`);
         } else {
           res = await axiosClient.get(`/order/track/${orderId}`);

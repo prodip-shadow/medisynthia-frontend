@@ -105,24 +105,24 @@ export default function CheckoutClient() {
     const fetchUserInfo = async () => {
       try {
         if (typeof window === "undefined") return;
-        const token = localStorage.getItem("accessToken");
-        if (!token) {
-          setIsGuest(true);
-          setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
-          setLoadingUser(false);
-          return;
-        }
-        setIsGuest(false);
         const res = await axiosClient.get("/user/profile");
         if (res.data.success && res.data.data) {
+          setIsGuest(false);
           const user = res.data.data;
           setUserInfo(user);
-          
+
           if (user.deliveryAddress && user.deliveryAddress.street) {
             setSelectedAddress(user.deliveryAddress);
           } else if (user.address && user.address.street) {
             setSelectedAddress(user.address);
           }
+
+          try {
+            const loyaltyRes = await axiosClient.get("/user-loyalty/my-status");
+            if (loyaltyRes.data?.success) {
+              setLoyalty(loyaltyRes.data.loyalty);
+            }
+          } catch (e) {}
         }
       } catch (err) {
         if (err.response?.status === 401) {
@@ -136,18 +136,6 @@ export default function CheckoutClient() {
       }
     };
     fetchUserInfo();
-
-    const fetchLoyalty = async () => {
-      try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-        if (!token) return;
-        const res = await axiosClient.get("/user-loyalty/my-status");
-        if (res.data?.success) {
-          setLoyalty(res.data.loyalty);
-        }
-      } catch (e) {}
-    };
-    fetchLoyalty();
   }, []);
 
   const hasPrescriptionRequired = selectedItems.some(
@@ -156,9 +144,7 @@ export default function CheckoutClient() {
 
   useEffect(() => {
     const fetchPrescriptions = async () => {
-      if (isGuest || !hasPrescriptionRequired) return;
-      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-      if (!token) return;
+      if (loadingUser || isGuest || !hasPrescriptionRequired) return;
       try {
         setLoadingPrescriptions(true);
         const res = await axiosClient.get("/prescription/get-prescription");
@@ -176,16 +162,25 @@ export default function CheckoutClient() {
       }
     };
     fetchPrescriptions();
-  }, [isGuest, hasPrescriptionRequired, selectedPrescriptionId]);
+  }, [loadingUser, isGuest, hasPrescriptionRequired, selectedPrescriptionId]);
 
   const handleInlinePrescriptionUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const guestPhone = guestInfo.phone?.trim() || newAddress.phone?.trim() || "";
+    if (isGuest && !guestPhone) {
+      toast.error("Please enter your contact mobile number before uploading a prescription.");
+      e.target.value = "";
+      return;
+    }
     try {
       setUploadingPrescription(true);
       const formData = new FormData();
       formData.append("file", file);
       formData.append("notes", "Uploaded at checkout");
+      if (isGuest) {
+        formData.append("guestPhone", guestPhone);
+      }
       const uploadEndpoint = isGuest ? "/prescription/guest/upload" : "/prescription/upload";
       const res = await axiosClient.post(uploadEndpoint, formData, {
         headers: { "Content-Type": "multipart/form-data" },
@@ -194,7 +189,11 @@ export default function CheckoutClient() {
       if (res.data?.success && created?._id) {
         setPrescriptions((prev) => [created, ...prev]);
         setSelectedPrescriptionId(created._id);
-        toast.success("Prescription uploaded and attached");
+        toast.success(
+          isGuest
+            ? "Prescription uploaded (pending pharmacist review)"
+            : "Prescription uploaded and attached"
+        );
       } else {
         toast.error(res.data?.message || "Failed to upload prescription");
       }
@@ -274,12 +273,8 @@ export default function CheckoutClient() {
     if (!validateNewAddress()) return;
 
     try {
-      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-      
       await axiosClient.put("/user/profile", {
         deliveryAddress: newAddress
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
       });
 
       setUserInfo({...userInfo, deliveryAddress: newAddress});
@@ -304,13 +299,10 @@ export default function CheckoutClient() {
     if (!validateNewAddress()) return;
 
     try {
-      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
       const isDeliveryAddress = editingAddress === userInfo?.deliveryAddress;
       
       await axiosClient.put("/user/profile", {
         [isDeliveryAddress ? "deliveryAddress" : "address"]: newAddress
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
       });
 
       if (isDeliveryAddress) {
@@ -329,8 +321,7 @@ export default function CheckoutClient() {
   };
 
   const handlePlaceOrderClick = () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    const currentIsGuest = isGuest || !token;
+    const currentIsGuest = isGuest;
 
     if (currentIsGuest) {
       if (!guestInfo.name.trim()) {
@@ -352,15 +343,9 @@ export default function CheckoutClient() {
       }
     }
 
-    if (hasPrescriptionRequired) {
-      if (currentIsGuest) {
-        toast.error("Please sign in and attach a prescription for prescription-required items.");
-        return;
-      }
-      if (!selectedPrescriptionId) {
-        toast.error("Please select or upload a prescription before placing this order.");
-        return;
-      }
+    if (hasPrescriptionRequired && !selectedPrescriptionId) {
+      toast.error("Please select or upload a prescription before placing this order.");
+      return;
     }
 
     if (paymentMethod === "cash_on_delivery") {
@@ -371,8 +356,7 @@ export default function CheckoutClient() {
   };
 
   const handlePlaceOrder = async () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    const currentIsGuest = isGuest || !token;
+    const currentIsGuest = isGuest;
 
     if (currentIsGuest) {
       if (!guestInfo.name.trim()) {
@@ -394,15 +378,9 @@ export default function CheckoutClient() {
       }
     }
 
-    if (hasPrescriptionRequired) {
-      if (currentIsGuest) {
-        toast.error("Please sign in and attach a prescription for prescription-required items.");
-        return;
-      }
-      if (!selectedPrescriptionId) {
-        toast.error("Please select or upload a prescription before placing this order.");
-        return;
-      }
+    if (hasPrescriptionRequired && !selectedPrescriptionId) {
+      toast.error("Please select or upload a prescription before placing this order.");
+      return;
     }
 
     setPlacingOrder(true);
@@ -444,6 +422,7 @@ export default function CheckoutClient() {
           paymentMethod: paymentMethod,
           items: orderItems,
           couponCode: appliedCoupon?.code || undefined,
+          prescriptionId: selectedPrescriptionId || null,
         });
       } else {
         if (showNewAddressForm && newAddress.street) {
@@ -458,8 +437,6 @@ export default function CheckoutClient() {
             
             await axiosClient.put("/user/profile", {
               deliveryAddress: addressToSave
-            }, {
-              headers: { Authorization: `Bearer ${token}` }
             });
           } catch (addressErr) {
             toast("Address not saved to profile, but order will proceed");
@@ -485,8 +462,6 @@ export default function CheckoutClient() {
           paymentMethod: paymentMethod,
           couponCode: appliedCoupon?.code || undefined,
           prescriptionId: selectedPrescriptionId || undefined,
-        }, {
-          headers: { Authorization: `Bearer ${token}` }
         });
       }
 
@@ -511,6 +486,12 @@ export default function CheckoutClient() {
         }
         
         setShowConfirm(false);
+
+        if (res.data?.requiresPrescriptionVerification) {
+          toast.success("Order placed! Awaiting prescription verification before payment.");
+          router.push(`/confirmation?orderId=${encodeURIComponent(orderDetails.orderId)}`);
+          return;
+        }
 
         // If SSLCommerz returned payment gateway URL, redirect to SSLCommerz
         if (res.data.paymentUrl) {
@@ -656,58 +637,55 @@ export default function CheckoutClient() {
                   </div>
                 </div>
 
-                {isGuest ? (
-                  <div className="bg-white/80 rounded-xl p-3 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                    <span>Please sign in to select or upload a prescription.</span>
-                    <button
-                      type="button"
-                      onClick={() => router.push("/login")}
-                      className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition"
-                    >
-                      Sign In
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {loadingPrescriptions ? (
-                      <p className="text-xs text-amber-800">Loading your prescriptions...</p>
-                    ) : prescriptions.length > 0 ? (
-                      <div>
-                        <label className="block text-xs font-medium text-amber-900 mb-1.5">
-                          Select an uploaded prescription
-                        </label>
-                        <select
-                          value={selectedPrescriptionId}
-                          onChange={(e) => setSelectedPrescriptionId(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                        >
-                          <option value="">-- Select Prescription --</option>
-                          {prescriptions.map((p) => (
-                            <option key={p._id} value={p._id}>
-                              {p.title || p.notes || `Prescription (${new Date(p.createdAt).toLocaleDateString()})`} — {p.status || "Pending"}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                <div className="space-y-3">
+                  {isGuest ? (
+                    selectedPrescriptionId ? (
+                      <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 font-medium">
+                        Prescription uploaded (pending pharmacist review).
+                      </p>
                     ) : (
                       <p className="text-xs text-amber-800">
-                        No prescriptions found on your account yet. Upload one below to continue.
+                        Please enter your mobile number above and upload a valid prescription to continue.
                       </p>
-                    )}
+                    )
+                  ) : loadingPrescriptions ? (
+                    <p className="text-xs text-amber-800">Loading your prescriptions...</p>
+                  ) : prescriptions.length > 0 ? (
+                    <div>
+                      <label className="block text-xs font-medium text-amber-900 mb-1.5">
+                        Select an uploaded prescription
+                      </label>
+                      <select
+                        value={selectedPrescriptionId}
+                        onChange={(e) => setSelectedPrescriptionId(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      >
+                        <option value="">-- Select Prescription --</option>
+                        {prescriptions.map((p) => (
+                          <option key={p._id} value={p._id}>
+                            {p.title || p.notes || `Prescription (${new Date(p.createdAt).toLocaleDateString()})`} — {p.status || "Pending"}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-amber-800">
+                      No prescriptions found on your account yet. Upload one below to continue.
+                    </p>
+                  )}
 
-                    <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-amber-300 rounded-lg text-xs font-medium text-amber-900 hover:bg-amber-100 cursor-pointer transition">
-                      <Upload className="w-3.5 h-3.5" />
-                      {uploadingPrescription ? "Uploading..." : "Upload New Prescription"}
-                      <input
-                        type="file"
-                        accept="image/*,.pdf"
-                        onChange={handleInlinePrescriptionUpload}
-                        disabled={uploadingPrescription}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                )}
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-amber-300 rounded-lg text-xs font-medium text-amber-900 hover:bg-amber-100 cursor-pointer transition">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingPrescription ? "Uploading..." : "Upload New Prescription"}
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleInlinePrescriptionUpload}
+                      disabled={uploadingPrescription}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
             )}
 

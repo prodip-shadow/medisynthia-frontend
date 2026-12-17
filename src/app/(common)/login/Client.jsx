@@ -44,6 +44,13 @@ export default function LoginClient() {
     if (savedRetailer) {
       try {
         const parsed = JSON.parse(savedRetailer);
+        if (!parsed.nidNo) {
+          toast("Please re-enter your NID to submit your pharmacy application.", {
+            duration: 5000,
+          });
+          router.replace("/retailer-register");
+          return;
+        }
         axiosClient
           .post("/retailer/apply", {
             sellerType: parsed.sellerType || "retailer",

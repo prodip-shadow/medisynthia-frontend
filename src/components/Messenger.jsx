@@ -241,24 +241,12 @@ export default function Messenger({
       setUserId(id);
     };
 
-    const getAdminId = async () => {
-      try {
-        const adminToken =
-          typeof window !== "undefined"
-            ? localStorage.getItem("adminToken")
-            : null;
-        if (adminToken) {
-          const payload = decodeJwtPayload(adminToken);
-          const id = payload?.id || payload?._id || payload?.userId;
-          if (id) {
-            setAdminId(id);
-            return;
-          }
-        }
-        setAdminId("admin");
-      } catch (error) {
-        setAdminId("admin");
+    const getAdminId = () => {
+      if (isAuthenticated && user?.role === "admin") {
+        setAdminId(user?._id || user?.id || "admin");
+        return;
       }
+      setAdminId("admin");
     };
 
     getUserId();

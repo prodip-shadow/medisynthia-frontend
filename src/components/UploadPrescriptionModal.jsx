@@ -5,8 +5,10 @@ import Image from "next/image";
 import { X, Upload, FileText, CheckCircle2, AlertCircle } from "lucide-react";
 import axiosClient from "../api/axiosClient";
 import { toast } from "react-hot-toast";
+import { useAuth } from "../context/AuthContext";
 
 export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
+  const { isAuthenticated } = useAuth();
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
@@ -109,6 +111,11 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
       return;
     }
 
+    if (!isAuthenticated) {
+      toast.error("Please sign in to upload a prescription");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -116,12 +123,9 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
       formData.append("file", file);
       formData.append("notes", notes.trim());
 
-      const token =
-        typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
       const res = await axiosClient.post("/prescription/upload", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 

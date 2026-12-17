@@ -148,8 +148,8 @@ export function buildInterestQueryParams() {
  */
 export async function syncInterestsWithBackend() {
   if (typeof window === "undefined") return null;
-  const token = window.localStorage?.getItem("accessToken");
-  if (!token) return null;
+  const userEmail = window.localStorage?.getItem("userEmail");
+  if (!userEmail) return null;
 
   try {
     const local = getTrackedInterests();

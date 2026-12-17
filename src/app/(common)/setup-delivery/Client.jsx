@@ -17,7 +17,7 @@ import { toast } from "react-hot-toast";
 
 export default function SetupDeliveryClient() {
   const router = useRouter();
-  const { user, login } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
 
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -115,20 +115,14 @@ export default function SetupDeliveryClient() {
       const res = await axiosClient.put("/user/profile", payload);
 
       if (res.data?.success) {
-        if (typeof window !== "undefined") {
-          const accessToken = localStorage.getItem("accessToken");
-          const refreshToken = localStorage.getItem("refreshToken");
-          if (accessToken && user) {
-            login({
-              accessToken,
-              refreshToken,
-              email: user.email,
-              username: res.data.data?.username || user.username,
-              photoURL: res.data.data?.photoURL || user.photoURL,
-              _id: user._id,
-              role: user.role,
-            });
-          }
+        if (isAuthenticated && user) {
+          login({
+            email: user.email,
+            username: res.data.data?.username || user.username,
+            photoURL: res.data.data?.photoURL || user.photoURL,
+            _id: user._id,
+            role: user.role,
+          });
         }
         toast.success("Delivery address saved! You're ready for express checkout.");
         router.replace("/");
