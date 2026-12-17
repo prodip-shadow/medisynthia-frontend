@@ -123,12 +123,14 @@ export default function CheckoutClient() {
               setLoyalty(loyaltyRes.data.loyalty);
             }
           } catch (e) {}
-        }
-      } catch (err) {
-        if (err.response?.status === 401) {
+        } else {
           setIsGuest(true);
           setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
-        } else {
+        }
+      } catch (err) {
+        setIsGuest(true);
+        setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
+        if (err.response?.status !== 401) {
           toast.error("Failed to load profile. Please try refreshing.");
         }
       } finally {
@@ -477,6 +479,8 @@ export default function CheckoutClient() {
           paymentMethod: paymentMethod,
           items: selectedItems,
           isGuest: currentIsGuest,
+          requiresPrescriptionVerification: Boolean(res.data?.requiresPrescriptionVerification),
+          prescriptionVerificationStatus: res.data?.order?.prescriptionVerificationStatus,
         };
         
         if (typeof window !== "undefined") {
@@ -489,7 +493,7 @@ export default function CheckoutClient() {
 
         if (res.data?.requiresPrescriptionVerification) {
           toast.success("Order placed! Awaiting prescription verification before payment.");
-          router.push(`/confirmation?orderId=${encodeURIComponent(orderDetails.orderId)}`);
+          router.push(`/confirmation?orderId=${encodeURIComponent(orderDetails.orderId)}&pendingRx=1`);
           return;
         }
 

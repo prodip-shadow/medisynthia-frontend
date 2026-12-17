@@ -33,6 +33,8 @@ export default function ConfirmationClient() {
   const paymentStatusParam = searchParams?.get("payment");
   const reasonParam = searchParams?.get("reason");
   const messageParam = searchParams?.get("message");
+  const pendingRxParam = searchParams?.get("pendingRx");
+  const requiresRxParam = searchParams?.get("requiresPrescriptionVerification");
 
   const isPaymentError = paymentStatusParam === "error";
   const isPaymentCancelled = paymentStatusParam === "cancelled";
@@ -71,6 +73,8 @@ export default function ConfirmationClient() {
               transactionId: ord.transactionId || ord.bankTranId,
               items: ord.items,
               isGuest: ord.isGuestOrder,
+              prescriptionVerificationStatus: ord.prescriptionVerificationStatus,
+              requiresPrescriptionVerification: ord.requiresPrescriptionVerification,
             });
           }
         } catch (fetchErr) {
@@ -204,6 +208,12 @@ export default function ConfirmationClient() {
 
   const isPaymentSuccess = !isPaymentIssue && (paymentStatus === "completed" || paymentStatusParam === "success");
   const isPaymentFailed = isPaymentIssue;
+  const isPendingRx =
+    pendingRxParam === "1" ||
+    requiresRxParam === "1" ||
+    requiresRxParam === "true" ||
+    orderDetails?.requiresPrescriptionVerification === true ||
+    orderDetails?.prescriptionVerificationStatus === "pending";
   const failureTitle = isPaymentError
     ? "Payment Processing Error"
     : isPaymentCancelled
@@ -238,6 +248,16 @@ export default function ConfirmationClient() {
               {retryingPayment ? "Connecting..." : "Retry Payment"}
             </button>
           </div>
+        ) : isPendingRx ? (
+          <div className="mb-6 p-4 rounded-[12px] bg-[#fffbeb] border border-[#d97706]/25 text-[#92400e] flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-[#d97706] shrink-0 mt-0.5" strokeWidth={1.75} />
+            <div>
+              <h3 className="font-semibold text-[14px]">Awaiting Pharmacist Prescription Verification</h3>
+              <p className="text-[12.5px] text-[#b45309] mt-0.5">
+                Your order includes prescription-required medicine and is currently awaiting pharmacist verification before payment and dispatch.
+              </p>
+            </div>
+          </div>
         ) : isPaymentSuccess ? (
           <div className="mb-6 p-4 rounded-[12px] bg-[#ecfdf5] border border-[#047857]/20 text-[#065f46] flex items-center gap-3">
             <ShieldCheck className="w-5 h-5 text-[#047857] shrink-0" strokeWidth={1.75} />
@@ -270,10 +290,12 @@ export default function ConfirmationClient() {
                 <CheckCircle className="w-7 h-7 text-[#047857]" strokeWidth={1.75} />
               </div>
               <h1 className="text-[24px] md:text-[30px] font-semibold tracking-[-0.02em] text-[#111827]">
-                Order Confirmed
+                {isPendingRx ? "Order Received — Pending Verification" : "Order Confirmed"}
               </h1>
               <p className="text-[#4b5565] text-[14px] max-w-md mx-auto mt-1.5">
-                Thank you for shopping with MediSynthia. Your order has been placed and is being processed.
+                {isPendingRx
+                  ? "Thank you for shopping with MediSynthia. Your order is awaiting pharmacist prescription verification before payment and dispatch."
+                  : "Thank you for shopping with MediSynthia. Your order has been placed and is being processed."}
               </p>
               <div className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#111827]/[0.08] text-[#4b5565] rounded-full text-[12px] font-medium tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
@@ -344,6 +366,10 @@ export default function ConfirmationClient() {
                   ) : isPaymentFailed ? (
                     <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#fef2f2] border border-[#dc2626]/20 text-[#dc2626] text-[11.5px] rounded-[6px] font-medium">
                       Payment Failed
+                    </span>
+                  ) : isPendingRx ? (
+                    <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#fffbeb] border border-[#d97706]/20 text-[#b45309] text-[11.5px] rounded-[6px] font-medium">
+                      Awaiting Rx Verification
                     </span>
                   ) : paymentMethod === "sslcommerz" ? (
                     <span className="inline-block mt-2 px-2.5 py-0.5 bg-[#eff6ff] border border-[#2563eb]/20 text-[#1d4ed8] text-[11.5px] rounded-[6px] font-medium">

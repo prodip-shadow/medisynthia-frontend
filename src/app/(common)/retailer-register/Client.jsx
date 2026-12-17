@@ -50,15 +50,44 @@ export default function RetailerRegisterClient() {
   const [registeredEmail, setRegisteredEmail] = useState("");
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const rawDraft = sessionStorage.getItem("pending_retailer_app");
+    if (!rawDraft) return;
+    try {
+      const draft = JSON.parse(rawDraft);
+      const timer = setTimeout(() => {
+        setForm((prev) => ({
+          ...prev,
+          sellerType: draft.sellerType || prev.sellerType,
+          storeName: draft.storeName || prev.storeName,
+          ownerName: draft.ownerName || prev.ownerName,
+          phone: draft.phone || prev.phone,
+          contactPhone: draft.contactPhone || draft.phone || prev.contactPhone,
+          tradeLicenseNo: draft.tradeLicenseNo || prev.tradeLicenseNo,
+          drugLicenseNo: draft.drugLicenseNo || prev.drugLicenseNo,
+          street: draft.street || prev.street,
+          city: draft.city || prev.city,
+          state: draft.state || prev.state,
+          postalCode: draft.postalCode || prev.postalCode,
+          nidNo: "",
+        }));
+      }, 0);
+      return () => clearTimeout(timer);
+    } catch {
+      sessionStorage.removeItem("pending_retailer_app");
+    }
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
     const timer = setTimeout(() => {
       setForm((prev) => ({
         ...prev,
-        fullName: user.username || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        ownerName: user.username || prev.ownerName,
-        contactPhone: user.phone || prev.contactPhone,
+        fullName: user.username || prev.fullName,
+        email: user.email || prev.email,
+        phone: prev.phone || user.phone || "",
+        ownerName: prev.ownerName || user.username || "",
+        contactPhone: prev.contactPhone || user.phone || "",
       }));
     }, 0);
     return () => clearTimeout(timer);
@@ -151,6 +180,9 @@ export default function RetailerRegisterClient() {
       const res = await axiosClient.post("/retailer/apply", payload);
 
       if (res.data?.success) {
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("pending_retailer_app");
+        }
         toast.success(res.data.message || "Pharmacy partner application submitted");
         await refreshRetailerStatus();
         router.push("/dashboard");

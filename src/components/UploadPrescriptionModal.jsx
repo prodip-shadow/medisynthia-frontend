@@ -8,7 +8,7 @@ import { toast } from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 
 export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isInitialized } = useAuth();
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
@@ -108,6 +108,11 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
 
     if (!validateForm()) {
       toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (!isInitialized) {
+      toast.error("Checking your session, please wait a moment...");
       return;
     }
 
@@ -362,7 +367,7 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
           <button
             type="submit"
             form="prescription-drawer-form"
-            disabled={submitting}
+            disabled={submitting || !isInitialized}
             className="flex-1 h-10 px-4 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <Upload className="w-4 h-4" strokeWidth={1.5} />

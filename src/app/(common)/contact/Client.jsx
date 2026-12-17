@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 export default function ContactClient() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isInitialized, user } = useAuth();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -38,8 +38,8 @@ export default function ContactClient() {
     setError("");
 
     try {
-      let userId = isAuthenticated ? (user?._id || user?.id || null) : null;
-      if (isAuthenticated && !userId) {
+      let userId = isInitialized && isAuthenticated ? (user?._id || user?.id || null) : null;
+      if (isInitialized && isAuthenticated && !userId) {
         try {
           const profileRes = await axiosClient.get("/user/profile");
           userId = profileRes.data?.data?._id || null;

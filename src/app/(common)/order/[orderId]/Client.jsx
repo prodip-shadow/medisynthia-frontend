@@ -39,7 +39,7 @@ export default function OrderDetailsClient({ orderId }) {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [invoiceHtml, setInvoiceHtml] = useState("");
-  const { isAuthenticated: hasToken } = useAuth();
+  const { isAuthenticated: hasToken, isInitialized } = useAuth();
   const [loadingInvoice, setLoadingInvoice] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -140,11 +140,12 @@ export default function OrderDetailsClient({ orderId }) {
   };
 
   useEffect(() => {
+    if (!isInitialized) return;
     const timer = setTimeout(() => {
       fetchOrderDetails();
     }, 0);
     return () => clearTimeout(timer);
-  }, [orderId]);
+  }, [orderId, isInitialized, hasToken]);
 
   const handleCancelOrder = async () => {
     try {
