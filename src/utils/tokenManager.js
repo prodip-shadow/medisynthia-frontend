@@ -27,23 +27,10 @@ export const setupTokenRefresh = (onFailure) => {
   if (typeof window === "undefined") return;
   clearTokenRefresh();
 
-  const refreshToken = localStorage.getItem("refreshToken");
-  if (!refreshToken) return;
-
   refreshTimeout = setTimeout(async () => {
-    const currentRefreshToken = localStorage.getItem("refreshToken");
-    if (!currentRefreshToken) {
-      clearTokenRefresh();
-      return;
-    }
-
     try {
-      const res = await authApi.refreshUserToken(currentRefreshToken);
-      if (res.data?.success && res.data?.accessToken) {
-        localStorage.setItem("accessToken", res.data.accessToken);
-        if (res.data.refreshToken) {
-          localStorage.setItem("refreshToken", res.data.refreshToken);
-        }
+      const res = await authApi.refreshUserToken();
+      if (res.data?.success) {
         setupTokenRefresh(onFailure);
       } else {
         clearTokenRefresh();
@@ -60,38 +47,6 @@ export const setupTokenRefresh = (onFailure) => {
   }, TOKEN_EXPIRY_TIME - REFRESH_BEFORE_TIME);
 };
 
-export const isTokenExpiringSoon = () => {
-  if (typeof window === "undefined") return true;
-  const token = localStorage.getItem("accessToken");
-  if (!token) return true;
+export const isTokenExpiringSoon = () => false;
 
-  try {
-    const payload = decodeJwtPayload(token);
-    if (!payload?.exp) return true;
-    const expirationTime = payload.exp * 1000;
-    const timeUntilExpiry = expirationTime - Date.now();
-    return timeUntilExpiry < 2 * 60 * 1000;
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.warn("Error decoding token:", error);
-    }
-    return true;
-  }
-};
-
-export const getTokenExpiryTime = () => {
-  if (typeof window === "undefined") return null;
-  const token = localStorage.getItem("accessToken");
-  if (!token) return null;
-
-  try {
-    const payload = decodeJwtPayload(token);
-    if (!payload?.exp) return null;
-    return new Date(payload.exp * 1000);
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.warn("Error decoding token:", error);
-    }
-    return null;
-  }
-};
+export const getTokenExpiryTime = () => null;

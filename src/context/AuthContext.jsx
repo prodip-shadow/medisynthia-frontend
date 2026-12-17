@@ -15,8 +15,8 @@ export const AuthProvider = ({ children }) => {
   const [retailerData, setRetailerData] = useState(null);
   const [retailerStatus, setRetailerStatus] = useState(null); // 'approved' | 'pending' | 'rejected' | null
 
-  const checkRetailerStatus = useCallback(async (token) => {
-    if (!token) {
+  const checkRetailerStatus = useCallback(async (authenticated = true) => {
+    if (!authenticated) {
       setIsRetailer(false);
       setRetailerData(null);
       setRetailerStatus(null);
@@ -64,52 +64,101 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     let isMounted = true;
 
-    Promise.resolve().then(() => {
-      if (!isMounted) return;
-      if (typeof window !== "undefined") {
-        const token = localStorage.getItem("accessToken");
-        if (token) {
+    const clearLegacyTokens = () => {
+      if (typeof window === "undefined") return;
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("token");
+    };
+
+    const initAuth = async () => {
+      if (!isMounted || typeof window === "undefined") return;
+      clearLegacyTokens();
+
+      const cachedEmail = localStorage.getItem("userEmail");
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        try {
+          const parsed = JSON.parse(userStr);
+          setUser(parsed);
+          if (parsed.role === "retailer") {
+            setIsRetailer(true);
+          }
+        } catch (e) {
+          if (process.env.NODE_ENV !== "production") {
+            console.error("Failed to parse user data", e);
+          }
+        }
+      }
+
+      if (cachedEmail || userStr) {
+        const cachedStatus = localStorage.getItem("retailerStatus");
+        const cachedData = localStorage.getItem("retailerData");
+        if (cachedStatus) {
+          setRetailerStatus(cachedStatus);
+          if (cachedStatus === "approved") {
+            setIsRetailer(true);
+          }
+        }
+        if (cachedData) {
+          try {
+            setRetailerData(JSON.parse(cachedData));
+          } catch (e) {}
+        }
+      }
+
+      try {
+        const res = await axiosClient.get("/user/profile", { withCredentials: true });
+        if (!isMounted) return;
+        const profileUser = res.data?.data || res.data?.user;
+        if (res.data?.success && profileUser) {
+          const userInfo = {
+            _id: profileUser._id || profileUser.id,
+            email: profileUser.email,
+            username: profileUser.username,
+            role: profileUser.role,
+            photoURL: profileUser.photoURL,
+            phone: profileUser.phone,
+            sellerType: profileUser.sellerType,
+          };
           setIsAuthenticated(true);
-          const userStr = localStorage.getItem("user");
-          if (userStr) {
-            try {
-              const parsed = JSON.parse(userStr);
-              setUser(parsed);
-              if (parsed.role === "retailer") {
-                setIsRetailer(true);
-              }
-            } catch (e) {
-              if (process.env.NODE_ENV !== "production") {
-                console.error("Failed to parse user data", e);
-              }
-            }
+          setUser(userInfo);
+          if (userInfo.email) localStorage.setItem("userEmail", userInfo.email);
+          if (userInfo.role) localStorage.setItem("userRole", userInfo.role);
+          localStorage.setItem("user", JSON.stringify(userInfo));
+          if (userInfo.role === "retailer") {
+            setIsRetailer(true);
           }
-
-          // Restore cached retailer info immediately to avoid flash of registration form
-          const cachedStatus = localStorage.getItem("retailerStatus");
-          const cachedData = localStorage.getItem("retailerData");
-          if (cachedStatus) {
-            setRetailerStatus(cachedStatus);
-            if (cachedStatus === "approved") {
-              setIsRetailer(true);
-            }
-          }
-          if (cachedData) {
-            try {
-              setRetailerData(JSON.parse(cachedData));
-            } catch (e) {}
-          }
-
-          checkRetailerStatus(token);
+          checkRetailerStatus(true);
           setupTokenRefresh(() => {
             clearTokenRefresh();
           });
         } else {
+          setIsAuthenticated(false);
+          setUser(null);
           setLoadingRetailerStatus(false);
         }
+      } catch {
+        if (!isMounted) return;
+        setIsAuthenticated(false);
+        setUser(null);
+        setIsRetailer(false);
+        setRetailerData(null);
+        setRetailerStatus(null);
+        setLoadingRetailerStatus(false);
+        localStorage.removeItem("userEmail");
+        localStorage.removeItem("userRole");
+        localStorage.removeItem("user");
+        localStorage.removeItem("retailerStatus");
+        localStorage.removeItem("retailerData");
+      } finally {
+        if (isMounted) {
+          setIsInitialized(true);
+        }
       }
-      setIsInitialized(true);
-    });
+    };
+
+    initAuth();
 
     const handleAuthExpired = () => {
       clearTokenRefresh();
@@ -135,22 +184,27 @@ export const AuthProvider = ({ children }) => {
   }, [checkRetailerStatus]);
 
   const login = (userData) => {
-    const { accessToken, refreshToken, ...restUserData } = userData;
-    if (accessToken) {
-      localStorage.setItem("accessToken", accessToken);
-    }
-    if (refreshToken) {
-      localStorage.setItem("refreshToken", refreshToken);
-    }
+    const { accessToken: _accessToken, refreshToken: _refreshToken, ...restUserData } = userData || {};
     const userInfo = { ...restUserData };
-    localStorage.setItem("user", JSON.stringify(userInfo));
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("token");
+      if (userInfo.email) {
+        localStorage.setItem("userEmail", userInfo.email);
+      }
+      if (userInfo.role) {
+        localStorage.setItem("userRole", userInfo.role);
+      }
+      localStorage.setItem("user", JSON.stringify(userInfo));
+    }
     setIsAuthenticated(true);
     setUser(userInfo);
     if (userInfo.role === "retailer") {
       setIsRetailer(true);
     }
     setLoadingRetailerStatus(true);
-    checkRetailerStatus(accessToken);
+    checkRetailerStatus(true);
     setupTokenRefresh(() => {
       clearTokenRefresh();
     });
@@ -160,29 +214,17 @@ export const AuthProvider = ({ children }) => {
     clearTokenRefresh();
 
     if (typeof window !== "undefined") {
-      const accessToken = localStorage.getItem("accessToken");
-      const refreshToken = localStorage.getItem("refreshToken");
-
-      if (accessToken || refreshToken) {
-        try {
-          await axiosClient.post(
-            "/user/logout",
-            refreshToken ? { refreshToken } : {},
-            {
-              headers: {
-                ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-                ...(refreshToken ? { "x-refresh-token": refreshToken } : {}),
-              },
-            }
-          );
-        } catch (err) {
-          // Best-effort backend session revocation; always clear local state
-        }
+      try {
+        await axiosClient.post("/user/logout", {}, { withCredentials: true });
+      } catch (err) {
+        // Best-effort backend session revocation; always clear local state
       }
 
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
       localStorage.removeItem("token");
+      localStorage.removeItem("userEmail");
+      localStorage.removeItem("userRole");
       localStorage.removeItem("user");
       localStorage.removeItem("retailerStatus");
       localStorage.removeItem("retailerData");
@@ -197,8 +239,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const refreshRetailerStatus = () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    return checkRetailerStatus(token);
+    return checkRetailerStatus(isAuthenticated);
   };
 
   const value = {

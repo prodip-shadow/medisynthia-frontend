@@ -21,7 +21,6 @@ import {
 import axiosClient, { chatApi } from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 import { confirmAction } from "../utils/confirmAlert";
-import { decodeJwtPayload } from "../utils/tokenManager";
 import { useAuth } from "../context/AuthContext";
 import { getBackendUrl } from "../utils/seoUrls";
 
@@ -56,21 +55,15 @@ export default function Messenger({
   const onNewMessageRef = useRef(onNewMessage);
   const isOpenRef = useRef(isOpen);
   const socketRef = useRef(null);
-  const { isAuthenticated } = useAuth();
-  const [token, setToken] = useState(null);
+  const { isAuthenticated, user } = useAuth();
 
   useEffect(() => {
     let isMounted = true;
     Promise.resolve().then(() => {
       if (!isMounted || typeof window === "undefined") return;
-      const storedToken = isAuthenticated ? localStorage.getItem("accessToken") : null;
-      setToken(storedToken);
-      if (storedToken) {
-        try {
-          const payload = decodeJwtPayload(storedToken);
-          const id = payload?.id || payload?._id || payload?.userId;
-          if (id) setUserId(id);
-        } catch (e) {}
+      const resolvedUserId = isAuthenticated ? (user?._id || user?.id || user?.userId || "") : "";
+      if (isAuthenticated && resolvedUserId) {
+        setUserId(resolvedUserId);
       } else {
         setUserId("");
         setMessages([]);
@@ -91,7 +84,7 @@ export default function Messenger({
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user]);
 
   useEffect(() => {
     onChatOpenRef.current = onChatOpen;
@@ -201,23 +194,17 @@ export default function Messenger({
   }, []);
 
   const initializeSocket = useCallback(() => {
-    if (!isOpen || !token) return;
+    if (!isOpen || !isAuthenticated) return;
 
-    let currentUserId = userId;
-    if (!currentUserId && token) {
-      try {
-        const payload = decodeJwtPayload(token);
-        const id = payload?.id || payload?._id || payload?.userId;
-        if (id) {
-          currentUserId = id;
-          setUserId(id);
-        }
-      } catch (e) {}
+    const currentUserId = userId || user?._id || user?.id || user?.userId || "";
+    if (currentUserId && !userId) {
+      setUserId(currentUserId);
     }
 
     const BACKEND_URL = getBackendUrl();
 
     const newSocket = io(BACKEND_URL, {
+      withCredentials: true,
       transports: ["polling", "websocket"],
       reconnection: true,
       reconnectionAttempts: 5,
@@ -226,7 +213,6 @@ export default function Messenger({
       timeout: 20000,
       forceNew: false,
       autoConnect: true,
-      auth: { token },
     });
 
     newSocket.on("connect", () => {
@@ -251,19 +237,8 @@ export default function Messenger({
     });
 
     const getUserId = () => {
-      try {
-        if (token) {
-          const payload = decodeJwtPayload(token);
-          const id = payload?.id || payload?._id || payload?.userId;
-          if (id) {
-            setUserId(id);
-            return;
-          }
-        }
-        setUserId("");
-      } catch (error) {
-        setUserId("");
-      }
+      const id = user?._id || user?.id || user?.userId || "";
+      setUserId(id);
     };
 
     const getAdminId = async () => {
@@ -398,10 +373,10 @@ export default function Messenger({
         socketRef.current = null;
       }
     };
-  }, [isOpen, token, userId, sendQueuedMessages]);
+  }, [isOpen, isAuthenticated, user, userId, sendQueuedMessages]);
 
   const loadPreviousMessages = useCallback(async () => {
-    if (!token || !userId) return;
+    if (!isAuthenticated || !userId) return;
     setIsLoadingHistory(true);
     try {
       const response = await chatApi.getMessages(isOpen);
@@ -457,7 +432,7 @@ export default function Messenger({
     } finally {
       setIsLoadingHistory(false);
     }
-  }, [token, userId, isOpen]);
+  }, [isAuthenticated, userId, isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -519,7 +494,7 @@ export default function Messenger({
       const messageText = newMessage.trim();
       if (!messageText) return;
 
-      if (!userId || !token) {
+      if (!userId || !isAuthenticated) {
         toast.error("Please login to send messages");
         return;
       }
@@ -548,7 +523,7 @@ export default function Messenger({
       setMessages((prev) => [...prev, tempMsg]);
       setNewMessage("");
     },
-    [newMessage, socket, userId, token, isConnected, adminId],
+    [newMessage, socket, userId, isAuthenticated, isConnected, adminId],
   );
 
   const clearChat = async () => {
@@ -638,7 +613,7 @@ export default function Messenger({
 
   if (!isOpen) return null;
 
-  if (!token || !userId) {
+  if (!isAuthenticated || !userId) {
     return (
       <div className="fixed bottom-20 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[390px] h-[72vh] max-h-[540px] bg-white rounded-[16px] shadow-[0_12px_36px_rgba(17,24,39,0.16)] flex flex-col overflow-hidden z-50 border border-[#111827]/[0.1] animate-slide-up">
         <div className="bg-white px-4 py-3.5 border-b border-[#111827]/[0.08] flex items-center justify-between gap-2">

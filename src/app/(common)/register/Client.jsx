@@ -80,21 +80,17 @@ export default function RegisterClient() {
       }
 
       const {
-        accessToken,
-        refreshToken,
         message,
         user: backendUser,
       } = res.data;
 
-      if (!accessToken || !refreshToken) {
-        toast.error("Invalid token response from server");
+      if (!backendUser) {
+        toast.error("Invalid response from server");
         setGoogleLoading(false);
         return;
       }
 
       login({
-        accessToken,
-        refreshToken,
         email: backendUser?.email,
         username: backendUser?.username,
         photoURL: backendUser?.photoURL,
@@ -319,15 +315,11 @@ export default function RegisterClient() {
         await animateOtpBorders("success");
 
         const {
-          accessToken,
-          refreshToken,
           user: verifiedUser,
         } = response?.data || {};
 
-        if (accessToken && refreshToken) {
+        if (verifiedUser || response?.data?.success) {
           login({
-            accessToken,
-            refreshToken,
             email: verifiedUser?.email || registeredEmail,
             username: verifiedUser?.username,
             photoURL: verifiedUser?.photoURL,
@@ -346,7 +338,7 @@ export default function RegisterClient() {
         setResendCooldown(0);
         setIsOtpModalOpen(false);
         setTimeout(
-          () => router.replace(accessToken ? "/setup-delivery" : "/login"),
+          () => router.replace(response?.data?.success ? "/setup-delivery" : "/login"),
           900
         );
       } catch (error) {

@@ -1,7 +1,15 @@
+'use client';
+
 import Link from "next/link";
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Mail, Phone, MapPin, ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+
+const DRUG_LICENSE_NO =
+  process.env.NEXT_PUBLIC_DRUG_LICENSE_NO || "DGDA-REG-PENDING";
 
 export default function Footer() {
+  const { t } = useLanguage();
+
   return (
     <footer className="bg-[#065f46] border-t border-[#047857] text-white pt-12 pb-8">
       <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 2xl:px-20">
@@ -14,19 +22,25 @@ export default function Footer() {
               MediSynthia
             </Link>
             <p className="text-[13px] sm:text-[14px] leading-5 text-white/80 max-w-xs">
-              Your trusted online pharmacy delivering authentic medicines and healthcare essentials right to your doorstep.
+              {t("footerTagline")}
             </p>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-white/10 border border-white/15 text-[12px] font-mono text-white/90">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>
+                {t("drugLicenseLabel")}: {DRUG_LICENSE_NO}
+              </span>
+            </div>
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-[14px] font-medium text-white">Quick links</h2>
+            <h2 className="text-[14px] font-medium text-white">{t("quickLinks")}</h2>
             <ul className="space-y-2 text-[13px] sm:text-[14px] text-white/80">
               <li>
                 <Link
                   href="/"
                   className="hover:text-white transition-colors duration-150"
                 >
-                  Home
+                  {t("home")}
                 </Link>
               </li>
               <li>
@@ -34,7 +48,7 @@ export default function Footer() {
                   href="/aboutUs"
                   className="hover:text-white transition-colors duration-150"
                 >
-                  About us
+                  {t("aboutUs")}
                 </Link>
               </li>
               <li>
@@ -42,7 +56,7 @@ export default function Footer() {
                   href="/contact"
                   className="hover:text-white transition-colors duration-150"
                 >
-                  Contact
+                  {t("contact")}
                 </Link>
               </li>
               <li>
@@ -50,7 +64,7 @@ export default function Footer() {
                   href="/products"
                   className="hover:text-white transition-colors duration-150"
                 >
-                  Shop
+                  {t("shop")}
                 </Link>
               </li>
               <li>
@@ -58,7 +72,7 @@ export default function Footer() {
                   href="/faqs"
                   className="hover:text-white transition-colors duration-150"
                 >
-                  FAQs
+                  {t("faqs")}
                 </Link>
               </li>
               <li>
@@ -66,14 +80,30 @@ export default function Footer() {
                   href="/privacy-policy"
                   className="hover:text-white transition-colors duration-150"
                 >
-                  Privacy policy
+                  {t("privacyPolicy")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="hover:text-white transition-colors duration-150"
+                >
+                  {t("termsConditions")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/refund-policy"
+                  className="hover:text-white transition-colors duration-150"
+                >
+                  {t("refundPolicy")}
                 </Link>
               </li>
             </ul>
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-[14px] font-medium text-white">Contact</h2>
+            <h2 className="text-[14px] font-medium text-white">{t("contact")}</h2>
             <ul className="space-y-2.5 text-[13px] sm:text-[14px] text-white/80">
               <li className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-white/75 shrink-0" strokeWidth={1.5} />
@@ -101,9 +131,9 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-[14px] font-medium text-white">About our pharmacy</h2>
+            <h2 className="text-[14px] font-medium text-white">{t("aboutPharmacy")}</h2>
             <p className="text-[13px] sm:text-[14px] leading-5 text-white/80">
-              MediSynthia is your reliable health partner. We supply genuine medicines, wellness essentials, and baby care products with fast delivery and transparent pricing.
+              {t("aboutPharmacyDesc")}
             </p>
           </div>
         </div>
@@ -124,7 +154,7 @@ export default function Footer() {
           </div>
 
           <p className="font-mono text-[12px] text-white/80 tabular-nums">
-            © {new Date().getFullYear()} MediSynthia. All rights reserved.
+            © {new Date().getFullYear()} MediSynthia. {t("allRightsReserved")}
           </p>
         </div>
       </div>

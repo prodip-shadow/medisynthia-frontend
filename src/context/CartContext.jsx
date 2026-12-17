@@ -47,8 +47,7 @@ export const CartProvider = ({ children }) => {
   const fetchCart = useCallback(async () => {
     try {
       if (typeof window === "undefined") return;
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
+      if (!isAuthenticated) {
         // Load guest cart
         const guestItems = getGuestCart();
         setCart(guestItems);
@@ -84,7 +83,7 @@ export const CartProvider = ({ children }) => {
         setTotalPrice(+total.toFixed(2));
       }
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -95,7 +94,6 @@ export const CartProvider = ({ children }) => {
 
   const addToCart = async (product) => {
     if (typeof window === "undefined") return;
-    const token = localStorage.getItem("accessToken");
     const pId = String(product.productId?._id || product.productId || product._id || "");
     const addQty = Number(product.quantity) || 1;
     const itemName = product.name || product.productName || "Medicine";
@@ -133,7 +131,7 @@ export const CartProvider = ({ children }) => {
     };
 
     // Guest cart fallback
-    if (!token) {
+    if (!isAuthenticated) {
       const updated = buildUpdated(getGuestCart());
       saveGuestCart(updated);
       toast.success(`${itemName} added to cart!`);
@@ -171,8 +169,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const removeFromCart = async (itemId) => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    if (!token) {
+    if (!isAuthenticated) {
       const updated = getGuestCart().filter((it) => it._id !== itemId && it.productId !== itemId);
       saveGuestCart(updated);
       toast.success("Item removed from cart");
@@ -207,8 +204,7 @@ export const CartProvider = ({ children }) => {
 
   const updateQuantity = async (itemId, quantity) => {
     if (quantity < 1) return;
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    if (!token) {
+    if (!isAuthenticated) {
       const updated = getGuestCart().map((it) =>
         it._id === itemId || it.productId === itemId ? { ...it, quantity } : it
       );
@@ -250,8 +246,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const clearCart = async () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    if (!token) {
+    if (!isAuthenticated) {
       if (typeof window !== "undefined") localStorage.removeItem(GUEST_CART_KEY);
       setCart([]);
       setTotalPrice(0);

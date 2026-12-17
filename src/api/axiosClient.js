@@ -15,6 +15,8 @@ const clearAuthStorage = () => {
   localStorage.removeItem("accessToken");
   localStorage.removeItem("refreshToken");
   localStorage.removeItem("token");
+  localStorage.removeItem("userEmail");
+  localStorage.removeItem("userRole");
   localStorage.removeItem("user");
   localStorage.removeItem("retailerStatus");
   localStorage.removeItem("retailerData");
@@ -48,13 +50,6 @@ const axiosClient = axios.create({
 });
 
 axiosClient.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("accessToken");
-    if (token && !config.headers.Authorization) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-
   // If sending FormData, delete preset Content-Type so browser sets boundary correctly
   if (typeof FormData !== "undefined" && config.data instanceof FormData) {
     delete config.headers["Content-Type"];
@@ -81,8 +76,7 @@ axiosClient.interceptors.response.use(
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
+        }).then(() => {
           return axiosClient(originalRequest);
         });
       }
@@ -91,32 +85,17 @@ axiosClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const refreshToken = localStorage.getItem("refreshToken");
-
-        if (!refreshToken) {
-          clearAuthStorage();
-          processQueue(error, null);
-          notifyAuthExpired();
-          return Promise.reject(error);
-        }
-
         const response = await axios.post(
           `${BASE_URL}/user/refresh-token`,
-          { refreshToken },
+          {},
           {
             headers: { "Content-Type": "application/json" },
             withCredentials: true,
           }
         );
 
-        if (response.data?.success && response.data?.accessToken) {
-          const newAccessToken = response.data.accessToken;
-          localStorage.setItem("accessToken", newAccessToken);
-          if (response.data.refreshToken) {
-            localStorage.setItem("refreshToken", response.data.refreshToken);
-          }
-          processQueue(null, newAccessToken);
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        if (response.data?.success) {
+          processQueue(null, true);
           return axiosClient(originalRequest);
         }
 
@@ -146,10 +125,10 @@ export const chatApi = {
 };
 
 export const authApi = {
-  refreshUserToken: (refreshToken) =>
+  refreshUserToken: () =>
     axios.post(
       `${BASE_URL}/user/refresh-token`,
-      { refreshToken },
+      {},
       {
         headers: { "Content-Type": "application/json" },
         withCredentials: true,

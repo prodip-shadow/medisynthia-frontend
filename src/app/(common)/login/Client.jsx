@@ -120,18 +120,16 @@ export default function LoginClient() {
         return;
       }
 
-      const { accessToken, refreshToken, user: backendUser } = res.data;
+      const { user: backendUser } = res.data;
 
-      if (!accessToken || !refreshToken) {
+      if (!backendUser) {
         toast.error("Invalid response from server");
         setLoading(false);
         return;
       }
 
       login({
-        accessToken,
-        refreshToken,
-        email: data.email.trim(),
+        email: backendUser?.email || data.email.trim(),
         role: backendUser?.role,
         _id: backendUser?.id || backendUser?._id,
         username: backendUser?.username,
@@ -205,17 +203,15 @@ export default function LoginClient() {
         return;
       }
 
-      const { accessToken, refreshToken, user: backendUser } = res.data;
+      const { user: backendUser } = res.data;
 
-      if (!accessToken || !refreshToken) {
-        toast.error("Invalid token response from server");
+      if (!backendUser) {
+        toast.error("Invalid response from server");
         setGoogleLoading(false);
         return;
       }
 
       login({
-        accessToken,
-        refreshToken,
         email: backendUser?.email,
         username: backendUser?.username,
         photoURL: backendUser?.photoURL,

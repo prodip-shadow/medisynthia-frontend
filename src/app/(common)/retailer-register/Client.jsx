@@ -75,9 +75,7 @@ export default function RetailerRegisterClient() {
     setLoading(true);
 
     try {
-      let token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-
-      if (!token) {
+      if (!isAuthenticated) {
         if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim() || !form.password) {
           toast.error("Please provide your account email, phone, and password to register");
           setLoading(false);
@@ -125,7 +123,8 @@ export default function RetailerRegisterClient() {
         }
 
         toast.success("Pharmacy application submitted. An OTP verification code has been sent to your email.");
-        sessionStorage.setItem("pending_retailer_app", JSON.stringify(form));
+        const { password: _password, confirmPassword: _confirmPassword, nidNo: _nidNo, ...safeDraft } = form;
+        sessionStorage.setItem("pending_retailer_app", JSON.stringify(safeDraft));
         setRegisteredEmail(form.email.trim().toLowerCase());
         setStep(2);
         setLoading(false);
@@ -182,7 +181,7 @@ export default function RetailerRegisterClient() {
           email: registeredEmail,
           password: form.password,
         });
-        if (loginRes.data?.success && loginRes.data?.accessToken && loginRes.data?.refreshToken) {
+        if (loginRes.data?.success) {
           const { accessToken, refreshToken, user: loggedInUser } = loginRes.data;
           login({
             accessToken,

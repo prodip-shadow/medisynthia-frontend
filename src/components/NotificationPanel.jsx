@@ -15,10 +15,12 @@ import axiosClient from "@/api/axiosClient";
 import { getBackendUrl } from "@/utils/seoUrls";
 import { toast } from "react-hot-toast";
 import { io } from "socket.io-client";
+import { useAuth } from "@/context/AuthContext";
 
 const BACKEND_URL = getBackendUrl();
 
 export default function NotificationPanel() {
+  const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -27,11 +29,7 @@ export default function NotificationPanel() {
 
   const fetchUnreadCount = useCallback(async () => {
     try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("accessToken")
-          : null;
-      if (!token) return;
+      if (!isAuthenticated) return;
       const res = await axiosClient.get("/notification/unread-count");
       if (res.data?.success) {
         setUnreadCount(res.data.unreadCount || 0);
@@ -39,15 +37,11 @@ export default function NotificationPanel() {
     } catch (e) {
       // silent
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("accessToken")
-          : null;
-      if (!token) return;
+      if (!isAuthenticated) return;
       setLoading(true);
       const res = await axiosClient.get("/notification?page=1&limit=20");
       if (res.data?.success) {
@@ -62,29 +56,19 @@ export default function NotificationPanel() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   // Socket live notifications
   useEffect(() => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("accessToken")
-        : null;
-    const userStr =
-      typeof window !== "undefined" ? localStorage.getItem("user") : null;
-    if (!token || !userStr) return;
+    if (!isAuthenticated || !user) return;
 
-    let userId = null;
-    try {
-      const parsed = JSON.parse(userStr);
-      userId = parsed._id || parsed.id;
-    } catch (e) {}
+    const userId = user._id || user.id;
 
     const socketUrl = BACKEND_URL.replace(/\/api\/?$/, "");
     const socket = io(socketUrl, {
+      withCredentials: true,
       transports: ["websocket", "polling"],
       autoConnect: true,
-      auth: { token },
     });
 
     socket.on("connect", () => {
@@ -117,7 +101,7 @@ export default function NotificationPanel() {
       clearInterval(interval);
       socket.disconnect();
     };
-  }, [fetchUnreadCount]);
+  }, [fetchUnreadCount, isAuthenticated, user]);
 
   // Fetch full list when opening panel
   useEffect(() => {

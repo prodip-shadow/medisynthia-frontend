@@ -22,6 +22,7 @@ import UploadPrescriptionModal from "./UploadPrescriptionModal";
 import NotificationPanel from "./NotificationPanel";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { trackSearch } from "@/utils/interestTracker";
 import { getCategoryPath, getProductPath } from "@/utils/seoUrls";
 
@@ -29,6 +30,7 @@ export default function Navbar() {
   const router = useRouter();
   const { cart } = useCart();
   const { isAuthenticated, logout, user, isRetailer } = useAuth();
+  const { lang, toggleLanguage, t } = useLanguage();
   const hasRetailerAccess =
     isRetailer ||
     user?.role === "retailer" ||
@@ -559,7 +561,7 @@ export default function Navbar() {
                   }}
                   onKeyDown={handleSearchKeyDown}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Search medicines, generics, or brands"
+                  placeholder={t("searchPlaceholder")}
                   className="w-full h-full px-2.5 text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-transparent outline-none"
                 />
                 <kbd className="hidden lg:inline-flex items-center gap-0.5 mr-2 px-1.5 py-0.5 font-mono text-[11px] leading-4 text-[#4b5565] bg-white border border-[#111827]/[0.14] rounded-[4px] shrink-0 select-none">
@@ -567,10 +569,10 @@ export default function Navbar() {
                 </kbd>
                 <button
                   type="submit"
-                  aria-label="Search"
+                  aria-label={t("searchBtn")}
                   className="h-full px-4 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border-l border-[#111827]/[0.12] text-[13px] font-medium transition-colors duration-150 cursor-pointer shrink-0"
                 >
-                  Search
+                  {t("searchBtn")}
                 </button>
               </form>
               {renderSuggestionsDropdown()}
@@ -578,6 +580,21 @@ export default function Navbar() {
 
             {/* Right Controls */}
             <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleLanguage}
+                aria-label="Toggle language"
+                className="inline-flex items-center h-9 px-2.5 rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] hover:bg-[#eceff4] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                <span className={lang === "en" ? "text-[#047857] font-semibold" : "text-[#6b7487]"}>
+                  EN
+                </span>
+                <span className="mx-1 text-[#9ca3af]">|</span>
+                <span className={lang === "bn" ? "text-[#047857] font-semibold" : "text-[#6b7487]"}>
+                  বাংলা
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -591,28 +608,28 @@ export default function Navbar() {
                 className="inline-flex items-center gap-2 h-9 px-3.5 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 <FileUp className="w-4 h-4" strokeWidth={1.5} />
-                <span>Upload prescription</span>
+                <span>{t("uploadPrescription")}</span>
               </button>
 
               {isAuthenticated && hasRetailerAccess && (
                 <Link
                   href="/dashboard"
                   className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium transition-colors duration-150 whitespace-nowrap"
-                  title="Retailer dashboard"
+                  title={t("retailerDashboard")}
                 >
                   <Store className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
-                  <span>Dashboard</span>
+                  <span>{t("dashboard")}</span>
                 </Link>
               )}
 
               <Link
                 href="/cart"
                 className="relative h-9 px-3 inline-flex items-center gap-2 rounded-[8px] bg-[#eceff4] hover:bg-[#e2e7ef] border border-[#111827]/[0.18] text-[#111827] text-[13px] font-medium transition-colors duration-150 shrink-0"
-                title="Cart"
-                aria-label="Cart"
+                title={t("cart")}
+                aria-label={t("cart")}
               >
                 <ShoppingCart className="w-[18px] h-[18px] text-[#047857]" strokeWidth={1.75} />
-                <span>Cart</span>
+                <span>{t("cart")}</span>
                 <span
                   className={`font-mono text-[11px] font-medium tabular-nums min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full ${
                     cart.length > 0
@@ -651,10 +668,10 @@ export default function Navbar() {
                     type="button"
                     onClick={handleLogout}
                     className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#111827]/[0.14] hover:border-[#dc2626]/40 text-[#111827] hover:text-[#dc2626] hover:bg-[#fef2f2] text-[13px] font-medium transition-colors duration-150 cursor-pointer"
-                    title="Logout"
+                    title={t("logout")}
                   >
                     <LogOut className="w-4 h-4" strokeWidth={1.5} />
-                    <span>Logout</span>
+                    <span>{t("logout")}</span>
                   </button>
                 </div>
               ) : (
@@ -662,7 +679,7 @@ export default function Navbar() {
                   href="/login"
                   className="h-9 px-4 inline-flex items-center justify-center rounded-[8px] bg-[#111827] hover:bg-[#1f2937] text-white text-[13px] font-medium transition-colors duration-150"
                 >
-                  Login
+                  {t("login")}
                 </Link>
               )}
             </div>
@@ -788,9 +805,24 @@ export default function Navbar() {
           </Link>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              aria-label="Toggle language"
+              className="h-8 px-2 inline-flex items-center rounded-[8px] border border-[#111827]/[0.14] bg-[#f5f7fa] text-[11px] font-medium"
+            >
+              <span className={lang === "en" ? "text-[#047857] font-semibold" : "text-[#6b7487]"}>
+                EN
+              </span>
+              <span className="mx-0.5 text-[#9ca3af]">|</span>
+              <span className={lang === "bn" ? "text-[#047857] font-semibold" : "text-[#6b7487]"}>
+                বাংলা
+              </span>
+            </button>
+
             <Link
               href="/cart"
-              aria-label="Cart"
+              aria-label={t("cart")}
               className="relative h-8 px-2 inline-flex items-center gap-1.5 rounded-[8px] bg-[#eceff4] border border-[#111827]/[0.16] text-[#111827]"
             >
               <ShoppingCart className="w-[17px] h-[17px] text-[#047857]" strokeWidth={1.75} />
@@ -824,7 +856,7 @@ export default function Navbar() {
                 href="/login"
                 className="h-8 px-3 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white inline-flex items-center justify-center text-[13px] font-medium transition-colors duration-150"
               >
-                Login
+                {t("login")}
               </Link>
             )}
           </div>
@@ -850,15 +882,15 @@ export default function Navbar() {
               }}
               onKeyDown={handleSearchKeyDown}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search medicines"
+              placeholder={t("searchShortPlaceholder")}
               className="w-full h-full px-2.5 text-[14px] text-[#111827] placeholder:text-[#6b7487] bg-transparent outline-none"
             />
             <button
               type="submit"
-              aria-label="Search"
+              aria-label={t("searchBtn")}
               className="h-full px-3 bg-[#eceff4] text-[#111827] border-l border-[#111827]/[0.12] text-[13px] font-medium shrink-0"
             >
-              Go
+              {t("goBtn")}
             </button>
           </form>
           {renderSuggestionsDropdown()}
@@ -908,11 +940,11 @@ export default function Navbar() {
               className="w-full h-10 px-3 mb-4 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150"
             >
               <FileUp className="w-4 h-4" strokeWidth={1.5} />
-              Upload prescription
+              {t("uploadPrescription")}
             </button>
 
             <p className="text-[12px] font-medium text-[#6b7487] px-2 mb-2">
-              Categories
+              {t("categories")}
             </p>
 
             <nav className="flex-1 space-y-1">
@@ -988,7 +1020,7 @@ export default function Navbar() {
                     className="flex items-center gap-2.5 px-3 h-9 text-[13px] font-medium text-[#111827] bg-[#eceff4] hover:bg-[#e2e7ef] rounded-[8px] transition-colors duration-150"
                   >
                     <Store className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
-                    <span>Retailer dashboard</span>
+                    <span>{t("retailerDashboard")}</span>
                   </Link>
                 )}
                 <Link
@@ -1005,7 +1037,7 @@ export default function Navbar() {
                     unoptimized={typeof profileAvatar === "string" && (profileAvatar.startsWith("data:") || profileAvatar.startsWith("blob:"))}
                     className="w-5 h-5 rounded-full border border-[#111827]/[0.15] object-cover"
                   />
-                  <span>My profile</span>
+                  <span>{t("myProfile")}</span>
                 </Link>
                 <button
                   type="button"
@@ -1016,7 +1048,7 @@ export default function Navbar() {
                   className="w-full flex items-center gap-2.5 px-3 h-9 text-[13px] font-medium text-[#dc2626] hover:bg-[#fef2f2] rounded-[8px] transition-colors duration-150"
                 >
                   <LogOut className="w-4 h-4" strokeWidth={1.5} />
-                  <span>Logout</span>
+                  <span>{t("logout")}</span>
                 </button>
               </div>
             ) : (
@@ -1026,7 +1058,7 @@ export default function Navbar() {
                   onClick={() => setMobileMenu(false)}
                   className="w-full h-10 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] inline-flex items-center justify-center rounded-[8px] font-medium text-[14px] transition-colors duration-150"
                 >
-                  Login / Register
+                  {t("loginRegister")}
                 </Link>
               </div>
             )}
