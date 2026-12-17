@@ -11,10 +11,11 @@ import { getProductPath } from "../utils/seoUrls.js";
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
 function ProductImage({ src, alt, className }) {
-  const [imgSrc, setImgSrc] = useState(src);
+  const [imgSrc, setImgSrc] = useState(src || "/assets/products1.png");
   const tried = useRef(new Set());
 
   const handleError = () => {
+    if (!src || imgSrc === "/assets/products1.png") return;
     if (tried.current.has(src)) {
       const baseName = src?.replace(/\.[^/.]+$/, '') || '';
       const extensions = ['.png', '.jpg', '.jpeg', '.webp'];
@@ -29,6 +30,7 @@ function ProductImage({ src, alt, className }) {
           return;
         }
       }
+      setImgSrc("/assets/products1.png");
       return;
     }
 
@@ -60,6 +62,15 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
   const effectivePrice = prodDisc > 0 ? +(price * (1 - prodDisc / 100)).toFixed(2) : price;
   const isOnSale = prodDisc > 0 && !isCallForPrice;
   const productHref = getProductPath(product);
+  const genericLabel =
+    typeof product.productGeneric === "object"
+      ? product.productGeneric?.name
+      : product.productGeneric;
+  const imgUrl = product.productImgUrl
+    ? product.productImgUrl.startsWith("http")
+      ? product.productImgUrl
+      : `${BACKEND_URL}${product.productImgUrl}`
+    : "/assets/products1.png";
 
   const handleAddToCart = (e) => {
     e.preventDefault();
@@ -69,8 +80,9 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
       quantity: 1,
       price: effectivePrice,
       name: product.productName,
-      image: product.productImgUrl,
-      sellingUnit: product.sellingUnit || ""
+      image: product.productImgUrl || "",
+      sellingUnit: product.sellingUnit || "",
+      prescriptionRequired: Boolean(product.prescriptionRequired),
     });
   };
 
@@ -82,7 +94,8 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
       >
         <div className="relative overflow-hidden bg-[#f5f7fa] border-b border-[#111827]/[0.06]">
           <ProductImage
-            src={product.productImgUrl?.startsWith('http') ? product.productImgUrl : `${BACKEND_URL}${product.productImgUrl}`}
+            key={imgUrl}
+            src={imgUrl}
             alt={product.productName}
             className="w-full aspect-[4/3] object-cover block"
           />
@@ -118,9 +131,9 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
               {product.productName}
             </h3>
           </Link>
-          {(product.productGeneric || product.productSuplier) && (
+          {(genericLabel || product.productSuplier) && (
             <p className="text-[#6b7487] text-[12px] sm:text-[13px] leading-[16px] sm:leading-[18px] line-clamp-1">
-              {product.productGeneric || product.productSuplier}
+              {genericLabel || product.productSuplier}
             </p>
           )}
         </div>
@@ -175,7 +188,7 @@ export default function ProductCard({ product, showDiscountBadge = true }) {
 
           {isCallForPrice ? (
             <a
-              href="tel:+8801800633479"
+              href="tel:+8801714153444"
               onClick={(e) => e.stopPropagation()}
               className="w-full h-9 sm:h-10 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] text-[13px] sm:text-[14px] font-medium px-2.5 sm:px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
               title="Call hotline to inquire price and order"

@@ -15,6 +15,14 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
+    return () => {
+      if (filePreview) {
+        URL.revokeObjectURL(filePreview);
+      }
+    };
+  }, [filePreview]);
+
+  useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && !submitting) {
@@ -74,6 +82,9 @@ export default function UploadPrescriptionModal({ open, onClose, onSuccess }) {
   };
 
   const removeFile = () => {
+    if (filePreview) {
+      URL.revokeObjectURL(filePreview);
+    }
     setFile(null);
     setFilePreview(null);
   };

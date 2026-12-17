@@ -22,12 +22,31 @@ export default function CartClient() {
   const router = useRouter();
 
   useEffect(() => {
-    fetchCart();
+    const timer = setTimeout(() => {
+      fetchCart();
+      if (typeof window !== "undefined") {
+        const storedCoupon = sessionStorage.getItem("applied_coupon");
+        if (storedCoupon) {
+          try {
+            const parsed = JSON.parse(storedCoupon);
+            if (parsed?.code) {
+              setAppliedCoupon({ code: parsed.code });
+              setCouponDiscount(Number(parsed.discountAmount) || 0);
+              setCouponCode(parsed.code);
+            }
+          } catch (e) {}
+        }
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchCart]);
 
   useEffect(() => {
     if (cart && cart.length > 0) {
-      setSelected(new Set(cart.map((it) => it._id || it.id)));
+      const timer = setTimeout(() => {
+        setSelected(new Set(cart.map((it) => it._id || it.id)));
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [cart]);
 
@@ -51,38 +70,51 @@ export default function CartClient() {
       toast.error("Please enter a coupon code");
       return;
     }
+    if (subtotal <= 0) {
+      toast.error("Please select items before applying a coupon");
+      return;
+    }
     try {
       setApplyingCoupon(true);
-      const res = await axiosClient.post("/cart/apply-coupon", {
-        code: couponCode.trim(),
+      const res = await axiosClient.post("/coupon/apply", {
+        code: couponCode.trim().toUpperCase(),
+        subtotal,
       });
       if (res.data?.success) {
-        setAppliedCoupon(res.data.appliedCoupon);
-        setCouponDiscount(Number(res.data.discountAmount || 0));
-        toast.success(res.data.message || "Coupon applied");
+        const discountAmt = Number(res.data.discountAmount || 0);
+        const applied = res.data.coupon || { code: couponCode.trim().toUpperCase() };
+        setAppliedCoupon(applied);
+        setCouponDiscount(discountAmt);
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem(
+            "applied_coupon",
+            JSON.stringify({
+              code: applied.code,
+              discountAmount: discountAmt,
+            })
+          );
+        }
+        toast.success(
+          res.data.message || `Coupon '${applied.code}' applied! Saved ৳${discountAmt.toFixed(2)}`
+        );
+      } else {
+        toast.error(res.data?.message || "Invalid coupon");
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to apply coupon");
+      toast.error(err.response?.data?.message || "Invalid or expired coupon code");
     } finally {
       setApplyingCoupon(false);
     }
   };
 
-  const handleRemoveCoupon = async () => {
-    try {
-      setApplyingCoupon(true);
-      const res = await axiosClient.delete("/cart/remove-coupon");
-      if (res.data?.success) {
-        setAppliedCoupon(null);
-        setCouponDiscount(0);
-        setCouponCode("");
-        toast.success(res.data.message || "Coupon removed");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to remove coupon");
-    } finally {
-      setApplyingCoupon(false);
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponDiscount(0);
+    setCouponCode("");
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("applied_coupon");
     }
+    toast.success("Coupon removed");
   };
 
   const toggleSelected = (itemId) => {

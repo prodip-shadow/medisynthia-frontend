@@ -20,7 +20,7 @@ import {
 
 export default function RetailerRegisterClient() {
   const router = useRouter();
-  const { user, isAuthenticated, isRetailer, retailerData, retailerStatus, refreshRetailerStatus } = useAuth();
+  const { user, isAuthenticated, isRetailer, retailerData, retailerStatus, refreshRetailerStatus, login } = useAuth();
 
   const [form, setForm] = useState({
     fullName: "",
@@ -50,7 +50,8 @@ export default function RetailerRegisterClient() {
   const [registeredEmail, setRegisteredEmail] = useState("");
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const timer = setTimeout(() => {
       setForm((prev) => ({
         ...prev,
         fullName: user.username || "",
@@ -59,7 +60,8 @@ export default function RetailerRegisterClient() {
         ownerName: user.username || prev.ownerName,
         contactPhone: user.phone || prev.contactPhone,
       }));
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [user]);
 
   const handleSubmit = async (e) => {
@@ -180,9 +182,17 @@ export default function RetailerRegisterClient() {
           email: registeredEmail,
           password: form.password,
         });
-        if (loginRes.data?.success) {
-          localStorage.setItem("accessToken", loginRes.data.accessToken);
-          localStorage.setItem("refreshToken", loginRes.data.refreshToken);
+        if (loginRes.data?.success && loginRes.data?.accessToken && loginRes.data?.refreshToken) {
+          const { accessToken, refreshToken, user: loggedInUser } = loginRes.data;
+          login({
+            accessToken,
+            refreshToken,
+            email: loggedInUser?.email || registeredEmail,
+            username: loggedInUser?.username || form.fullName.trim(),
+            photoURL: loggedInUser?.photoURL,
+            _id: loggedInUser?.id || loggedInUser?._id,
+            role: loggedInUser?.role || "user",
+          });
           await refreshRetailerStatus();
           toast(
             () => (

@@ -107,9 +107,11 @@ export default function AllCategoriesClient() {
                 <div className="w-24 h-24 rounded-full overflow-hidden bg-[#f5f7fa] border border-[#111827]/[0.08] mb-3">
                   <Image
                     src={
-                      cat.imageUrl?.startsWith("http")
-                        ? cat.imageUrl
-                        : `${BACKEND_URL}${cat.imageUrl}`
+                      cat.imageUrl
+                        ? cat.imageUrl.startsWith("http")
+                          ? cat.imageUrl
+                          : `${BACKEND_URL}${cat.imageUrl}`
+                        : "/assets/catagory1.jpeg"
                     }
                     alt={cat.name}
                     width={96}

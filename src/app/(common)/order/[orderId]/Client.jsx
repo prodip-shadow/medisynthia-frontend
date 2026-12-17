@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
+import { useAuth } from "@/context/AuthContext";
 import { toast } from "react-hot-toast";
-import PrivateRoute from "@/components/PrivateRoute";
 import {
   ArrowLeft,
   Package,
@@ -39,6 +39,7 @@ export default function OrderDetailsClient({ orderId }) {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [invoiceHtml, setInvoiceHtml] = useState("");
+  const { isAuthenticated: hasToken } = useAuth();
   const [loadingInvoice, setLoadingInvoice] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -140,7 +141,10 @@ export default function OrderDetailsClient({ orderId }) {
   };
 
   useEffect(() => {
-    fetchOrderDetails();
+    const timer = setTimeout(() => {
+      fetchOrderDetails();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [orderId]);
 
   const handleCancelOrder = async () => {
@@ -176,10 +180,9 @@ export default function OrderDetailsClient({ orderId }) {
       !editData.street ||
       !editData.city ||
       !editData.state ||
-      !editData.zipCode ||
       !editData.country
     ) {
-      toast.error("All address fields are required");
+      toast.error("Please fill in all required address fields");
       return;
     }
 
@@ -299,7 +302,9 @@ export default function OrderDetailsClient({ orderId }) {
     }
   };
 
-  const canEdit = order?.orderStatus?.toLowerCase() === "pending";
+  const canEdit = Boolean(
+    hasToken && !order?.isGuestOrder && order?.orderStatus?.toLowerCase() === "pending"
+  );
 
   const fetchInvoiceHtml = async () => {
     if (invoiceHtml) return invoiceHtml;
@@ -345,23 +350,27 @@ export default function OrderDetailsClient({ orderId }) {
       if (styleEl) container.appendChild(styleEl.cloneNode(true));
       container.appendChild(invoiceCard.cloneNode(true));
       document.body.appendChild(container);
+      try {
+        const html2pdf = (await import("html2pdf.js")).default;
+        const targetEl = container.querySelector(".invoice-card") || container;
 
-      const html2pdf = (await import("html2pdf.js")).default;
-      const targetEl = container.querySelector(".invoice-card") || container;
+        await html2pdf()
+          .set({
+            margin: [8, 8, 8, 8],
+            filename: `Invoice-${orderId}.pdf`,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          })
+          .from(targetEl)
+          .save();
 
-      await html2pdf()
-        .set({
-          margin: [8, 8, 8, 8],
-          filename: `Invoice-${orderId}.pdf`,
-          image: { type: "jpeg", quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        })
-        .from(targetEl)
-        .save();
-
-      document.body.removeChild(container);
-      toast.success("Invoice PDF downloaded (A4)");
+        toast.success("Invoice PDF downloaded (A4)");
+      } finally {
+        if (container.parentNode) {
+          container.parentNode.removeChild(container);
+        }
+      }
     } catch (error) {
       console.error("PDF generation failed:", error);
       toast.error("Failed to download PDF invoice");
@@ -372,7 +381,7 @@ export default function OrderDetailsClient({ orderId }) {
 
   if (loading) {
     return (
-      <div className="pt-[var(--navbar-height)] min-h-screen bg-[#f5f7fa] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#f5f7fa] flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#047857]/20 border-t-[#047857] mx-auto mb-3"></div>
           <p className="text-[#4b5565] text-[14px]">
@@ -383,9 +392,27 @@ export default function OrderDetailsClient({ orderId }) {
     );
   }
 
-  if (!order) return null;
-
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+  if (!order) {
+    return (
+      <div className="min-h-screen bg-[#f5f7fa] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-[14px] border border-[#111827]/[0.08] p-8 text-center shadow-sm">
+          <Package className="w-12 h-12 text-[#9ca3af] mx-auto mb-4" strokeWidth={1.5} />
+          <h1 className="text-[20px] font-semibold text-[#111827] mb-2">Order Not Found</h1>
+          <p className="text-[13.5px] text-[#4b5565] mb-6">
+            We couldn&apos;t find order <span className="font-mono font-medium">{orderId}</span> or you don&apos;t have permission to view it.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              onClick={() => router.push(hasToken ? "/profile?tab=orders" : "/")}
+              className="h-10 px-5 bg-[#047857] hover:bg-[#065f46] text-white rounded-[8px] text-[13.5px] font-medium transition-colors cursor-pointer"
+            >
+              {hasToken ? "Go to My Orders" : "Back to Home"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const deliverySteps = [
     { title: "Order Placed", desc: "Received", statusKey: "pending" },
@@ -410,15 +437,15 @@ export default function OrderDetailsClient({ orderId }) {
   const currentStep = getStepIndex(order.orderStatus);
 
   return (
-    <div className="pt-[var(--navbar-height)] min-h-screen bg-[#f5f7fa] text-[#111827] py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-4 sm:mb-5 flex items-center justify-between gap-3">
           <button
-            onClick={() => router.push(token ? "/profile?tab=orders" : "/")}
+            onClick={() => router.push(hasToken ? "/profile?tab=orders" : "/")}
             className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4b5565] hover:text-[#047857] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-            {token ? "Back to My Orders" : "Back to Home"}
+            {hasToken ? "Back to My Orders" : "Back to Home"}
           </button>
 
           {order.isGuestOrder && (
@@ -450,25 +477,29 @@ export default function OrderDetailsClient({ orderId }) {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={handleViewInvoice}
-                  disabled={loadingInvoice}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
-                  title="View A4 Invoice"
-                >
-                  <Eye className="w-4 h-4 text-[#4b5565]" strokeWidth={1.75} />
-                  <span>{loadingInvoice ? "Loading..." : "View Invoice"}</span>
-                </button>
+                {hasToken && !order.isGuestOrder && (
+                  <>
+                    <button
+                      onClick={handleViewInvoice}
+                      disabled={loadingInvoice}
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
+                      title="View A4 Invoice"
+                    >
+                      <Eye className="w-4 h-4 text-[#4b5565]" strokeWidth={1.75} />
+                      <span>{loadingInvoice ? "Loading..." : "View Invoice"}</span>
+                    </button>
 
-                <button
-                  onClick={handleDownloadInvoice}
-                  disabled={downloadingPdf}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
-                  title="Download A4 PDF Invoice"
-                >
-                  <Download className="w-4 h-4" strokeWidth={1.75} />
-                  <span>{downloadingPdf ? "Generating PDF..." : "Download PDF"}</span>
-                </button>
+                    <button
+                      onClick={handleDownloadInvoice}
+                      disabled={downloadingPdf}
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors disabled:opacity-60 cursor-pointer"
+                      title="Download A4 PDF Invoice"
+                    >
+                      <Download className="w-4 h-4" strokeWidth={1.75} />
+                      <span>{downloadingPdf ? "Generating PDF..." : "Download PDF"}</span>
+                    </button>
+                  </>
+                )}
 
                 {canEdit && (
                   <button
@@ -622,7 +653,7 @@ export default function OrderDetailsClient({ orderId }) {
                       </a>
                     ) : null}
                     <a
-                      href="tel:+8801800633479"
+                      href="tel:+8801714153444"
                       className="h-8 px-3 bg-[#f5f7fa] hover:bg-[#eceff4] text-[#111827] border border-[#111827]/[0.08] rounded-[6px] text-[12px] font-medium flex items-center justify-center transition-colors"
                       title="Call Delivery Support"
                     >
@@ -642,7 +673,7 @@ export default function OrderDetailsClient({ orderId }) {
           )}
 
           {/* Delivery Confirmation OTP & Courier Security Code (#23) */}
-          {order.deliveryOtp && order.orderStatus !== "Cancelled" && (
+          {order.deliveryOtp && order.orderStatus?.toLowerCase() !== "cancelled" && (
             <div className="p-5 sm:px-6 bg-[#ecfdf5]/60 border-b border-[#047857]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-[8px] bg-[#047857] text-white flex items-center justify-center shrink-0">
@@ -717,9 +748,11 @@ export default function OrderDetailsClient({ orderId }) {
                           <div className="flex items-center gap-3 min-w-0">
                             <Image
                               src={
-                                item.image?.startsWith("http")
-                                  ? item.image
-                                  : `${BACKEND_URL}${item.image}`
+                                item.image
+                                  ? item.image.startsWith("http")
+                                    ? item.image
+                                    : `${BACKEND_URL}${item.image}`
+                                  : "/assets/products1.png"
                               }
                               alt={item.name || "Item"}
                               width={44}
@@ -808,9 +841,11 @@ export default function OrderDetailsClient({ orderId }) {
                         <div className="flex items-center gap-3 min-w-0">
                           <Image
                             src={
-                              item.image?.startsWith("http")
-                                ? item.image
-                                : `${BACKEND_URL}${item.image}`
+                              item.image
+                                ? item.image.startsWith("http")
+                                  ? item.image
+                                  : `${BACKEND_URL}${item.image}`
+                                : "/assets/products1.png"
                             }
                             alt={item.name || "Item"}
                             width={48}
@@ -1027,6 +1062,7 @@ export default function OrderDetailsClient({ orderId }) {
                     id="a4-invoice-iframe"
                     title={`Invoice ${order.orderId}`}
                     srcDoc={invoiceHtml}
+                    sandbox="allow-same-origin"
                     className="w-[210mm] min-h-[297mm] bg-white shadow-lg border border-gray-200 rounded"
                   />
                 </div>

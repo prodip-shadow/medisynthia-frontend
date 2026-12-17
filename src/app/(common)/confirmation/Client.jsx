@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import axiosClient from "@/api/axiosClient";
+import { useAuth } from "@/context/AuthContext";
 import { toast } from "react-hot-toast";
 import {
   CheckCircle,
@@ -26,9 +27,21 @@ export default function ConfirmationClient() {
   const [orderDetails, setOrderDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [retryingPayment, setRetryingPayment] = useState(false);
+  const { isAuthenticated: hasToken } = useAuth();
 
   const paramOrderId = searchParams?.get("orderId");
   const paymentStatusParam = searchParams?.get("payment");
+  const reasonParam = searchParams?.get("reason");
+  const messageParam = searchParams?.get("message");
+
+  const isPaymentError = paymentStatusParam === "error";
+  const isPaymentCancelled = paymentStatusParam === "cancelled";
+  const isPaymentFailedParam = paymentStatusParam === "failed";
+  const isPaymentIssue =
+    isPaymentError ||
+    isPaymentCancelled ||
+    isPaymentFailedParam ||
+    orderDetails?.paymentStatus === "failed";
 
   useEffect(() => {
     const loadDetails = async () => {
@@ -71,11 +84,10 @@ export default function ConfirmationClient() {
   }, [paramOrderId]);
 
   useEffect(() => {
-    if (!orderDetails) return;
-    setCountdown(30);
+    if (!orderDetails || isPaymentIssue) return;
     const timer = setTimeout(() => {
-      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-      router.replace(token ? "/profile?tab=orders" : "/");
+      const storedToken = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+      router.replace(storedToken ? "/profile?tab=orders" : "/");
     }, 30000);
 
     const countdownInterval = setInterval(() => {
@@ -92,7 +104,7 @@ export default function ConfirmationClient() {
       clearTimeout(timer);
       clearInterval(countdownInterval);
     };
-  }, [router, orderDetails]);
+  }, [router, orderDetails, isPaymentIssue]);
 
   const handleRetryPayment = async () => {
     const targetOrderId = orderDetails?.orderId || paramOrderId;
@@ -117,8 +129,6 @@ export default function ConfirmationClient() {
     }
   };
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -134,13 +144,42 @@ export default function ConfirmationClient() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="text-center max-w-md bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-          <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-gray-800 mb-2">Order Confirmed!</h2>
-          <p className="text-gray-500 text-sm mb-6">
-            Your order has been recorded. You can view it anytime in your order history.
-          </p>
+          {isPaymentIssue ? (
+            <>
+              <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+              <h2 className="text-xl font-bold text-gray-900 mb-2">
+                {isPaymentError
+                  ? "Payment Error"
+                  : isPaymentCancelled
+                  ? "Payment Cancelled"
+                  : "Payment Failed"}
+              </h2>
+              <p className="text-gray-600 text-sm mb-6">
+                {messageParam ||
+                  reasonParam ||
+                  "We could not complete your payment. Please check your order history or try again."}
+              </p>
+            </>
+          ) : (
+            <>
+              <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+              <h2 className="text-xl font-bold text-gray-800 mb-2">Order Confirmed!</h2>
+              <p className="text-gray-500 text-sm mb-6">
+                Your order has been recorded. You can view it anytime in your order history.
+              </p>
+            </>
+          )}
           <div className="flex flex-col gap-3">
-            {token ? (
+            {isPaymentIssue && paramOrderId && (
+              <button
+                onClick={handleRetryPayment}
+                disabled={retryingPayment}
+                className="w-full py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition font-medium text-sm"
+              >
+                {retryingPayment ? "Connecting..." : "Retry Payment"}
+              </button>
+            )}
+            {hasToken ? (
               <button
                 onClick={() => router.push("/profile?tab=orders")}
                 className="w-full py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition font-medium text-sm"
@@ -164,11 +203,20 @@ export default function ConfirmationClient() {
   const { orderId, totalAmount, shippingAddress, paymentMethod, paymentStatus, transactionId, items } = orderDetails;
   const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
 
-  const isPaymentSuccess = paymentStatus === "completed" || paymentStatusParam === "success";
-  const isPaymentFailed = paymentStatus === "failed" || paymentStatusParam === "failed" || paymentStatusParam === "cancelled";
+  const isPaymentSuccess = !isPaymentIssue && (paymentStatus === "completed" || paymentStatusParam === "success");
+  const isPaymentFailed = isPaymentIssue;
+  const failureTitle = isPaymentError
+    ? "Payment Processing Error"
+    : isPaymentCancelled
+    ? "Online Payment Cancelled"
+    : "Online Payment Failed";
+  const failureDescription =
+    messageParam ||
+    reasonParam ||
+    `Your order #${orderId} is saved as pending. You can retry paying now via SSLCOMMERZ.`;
 
   return (
-    <div className="pt-[var(--navbar-height)] min-h-screen bg-[#f5f7fa] text-[#111827] py-8 md:py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f5f7fa] text-[#111827] py-8 md:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
         {/* Payment Status Notification Banner */}
         {isPaymentFailed ? (
@@ -176,9 +224,9 @@ export default function ConfirmationClient() {
             <div className="flex items-start sm:items-center gap-3">
               <XCircle className="w-5 h-5 text-[#dc2626] shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.75} />
               <div>
-                <h3 className="font-semibold text-[14px]">Online Payment Failed / Cancelled</h3>
+                <h3 className="font-semibold text-[14px]">{failureTitle}</h3>
                 <p className="text-[12.5px] text-[#b91c1c] mt-0.5">
-                  Your order <span className="font-mono font-medium">#{orderId}</span> is saved as pending. You can retry paying now via SSLCOMMERZ.
+                  {failureDescription}
                 </p>
               </div>
             </div>
@@ -205,19 +253,35 @@ export default function ConfirmationClient() {
 
         {/* Confirmation Header */}
         <div className="text-center mb-6 md:mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-[#ecfdf5] border border-[#047857]/20 rounded-[14px] mb-4">
-            <CheckCircle className="w-7 h-7 text-[#047857]" strokeWidth={1.75} />
-          </div>
-          <h1 className="text-[24px] md:text-[30px] font-semibold tracking-[-0.02em] text-[#111827]">
-            Order Confirmed
-          </h1>
-          <p className="text-[#4b5565] text-[14px] max-w-md mx-auto mt-1.5">
-            Thank you for shopping with MediSynthia. Your order has been placed and is being processed.
-          </p>
-          <div className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#111827]/[0.08] text-[#4b5565] rounded-full text-[12px] font-medium tabular-nums">
-            <Clock className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
-            Redirecting to order details in {countdown}s
-          </div>
+          {isPaymentFailed ? (
+            <>
+              <div className="inline-flex items-center justify-center w-14 h-14 bg-[#fef2f2] border border-[#dc2626]/20 rounded-[14px] mb-4">
+                <XCircle className="w-7 h-7 text-[#dc2626]" strokeWidth={1.75} />
+              </div>
+              <h1 className="text-[24px] md:text-[30px] font-semibold tracking-[-0.02em] text-[#111827]">
+                {failureTitle}
+              </h1>
+              <p className="text-[#4b5565] text-[14px] max-w-md mx-auto mt-1.5">
+                {failureDescription}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center justify-center w-14 h-14 bg-[#ecfdf5] border border-[#047857]/20 rounded-[14px] mb-4">
+                <CheckCircle className="w-7 h-7 text-[#047857]" strokeWidth={1.75} />
+              </div>
+              <h1 className="text-[24px] md:text-[30px] font-semibold tracking-[-0.02em] text-[#111827]">
+                Order Confirmed
+              </h1>
+              <p className="text-[#4b5565] text-[14px] max-w-md mx-auto mt-1.5">
+                Thank you for shopping with MediSynthia. Your order has been placed and is being processed.
+              </p>
+              <div className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#111827]/[0.08] text-[#4b5565] rounded-full text-[12px] font-medium tabular-nums">
+                <Clock className="w-3.5 h-3.5 text-[#047857]" strokeWidth={1.5} />
+                Redirecting to order details in {countdown}s
+              </div>
+            </>
+          )}
         </div>
 
         {/* Main Summary Card */}
@@ -306,7 +370,7 @@ export default function ConfirmationClient() {
                   <div key={idx} className="flex items-center justify-between p-3 sm:px-4 bg-white">
                     <div className="flex items-center gap-3 min-w-0">
                       <Image
-                        src={item.image?.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`}
+                        src={item.image ? (item.image.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`) : "/assets/products1.png"}
                         alt={item.name || "Item"}
                         width={44}
                         height={44}
@@ -339,7 +403,7 @@ export default function ConfirmationClient() {
             Track Order Status
             <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
           </button>
-          {token && (
+          {hasToken && (
             <button
               onClick={() => router.push("/profile?tab=orders")}
               className="w-full sm:w-auto h-10 px-5 bg-white hover:bg-[#f5f7fa] text-[#111827] border border-[#111827]/[0.14] rounded-[8px] transition-colors duration-150 font-medium text-[13.5px] inline-flex items-center justify-center cursor-pointer"

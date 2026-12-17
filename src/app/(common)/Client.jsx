@@ -57,7 +57,10 @@ export default function HomeClient() {
   };
 
   useEffect(() => {
-    fetchAds();
+    const timer = setTimeout(() => {
+      fetchAds();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -87,7 +90,10 @@ export default function HomeClient() {
   };
 
   useEffect(() => {
-    fetchCategories();
+    const timer = setTimeout(() => {
+      fetchCategories();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const router = useRouter();
@@ -147,11 +153,17 @@ export default function HomeClient() {
   }, []);
 
   useEffect(() => {
-    fetchRecentPicks();
+    const timer = setTimeout(() => {
+      fetchRecentPicks();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchRecentPicks]);
 
   useEffect(() => {
-    fetchProducts(page);
+    const timer = setTimeout(() => {
+      fetchProducts(page);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [page, fetchProducts]);
 
   const handlePageChange = (newPage) => {
@@ -186,12 +198,17 @@ export default function HomeClient() {
             <div className="w-full h-[220px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[500px] rounded-[12px] sm:rounded-[16px] bg-[#eceff4] border border-[#111827]/[0.08]" />
           ) : ads?.length > 0 ? (
             <div className="relative w-full h-[220px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[500px] overflow-hidden rounded-[12px] sm:rounded-[16px] border border-[#111827]/[0.08] bg-[#eceff4]">
+              <h1 className="sr-only">
+                MediSynthia — Online Pharmacy &amp; Healthcare Store in Bangladesh
+              </h1>
               {(() => {
                 const currentItem = ads[currentAd];
                 const rawImg = currentItem?.addImgUrl || "";
-                const imgSrc = rawImg.startsWith("http")
-                  ? rawImg
-                  : `${BACKEND_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`;
+                const imgSrc = rawImg
+                  ? rawImg.startsWith("http")
+                    ? rawImg
+                    : `${BACKEND_URL}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`
+                  : "/assets/ad1.jpg";
 
                 return (
                   <>
@@ -202,7 +219,7 @@ export default function HomeClient() {
                       priority
                       quality={95}
                       sizes="100vw"
-                      className="object-fill"
+                      className="object-cover"
                       unoptimized={imgSrc.startsWith("data:") || imgSrc.startsWith("blob:")}
                     />
                     <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
@@ -351,9 +368,11 @@ export default function HomeClient() {
                     <div className="w-[72px] h-[72px] min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white border border-[#111827]/[0.08] group-hover:border-[#047857]/50 group-focus-visible:ring-2 group-focus-visible:ring-[#047857]/40 shadow-[0_1px_2px_rgba(17,24,39,0.04)] mb-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
                       <Image
                         src={
-                          cat.imageUrl?.startsWith("http")
-                            ? cat.imageUrl
-                            : `${BACKEND_URL}${cat.imageUrl}`
+                          cat.imageUrl
+                            ? cat.imageUrl.startsWith("http")
+                              ? cat.imageUrl
+                              : `${BACKEND_URL}${cat.imageUrl}`
+                            : "/assets/catagory1.jpeg"
                         }
                         alt={cat.name}
                         width={96}

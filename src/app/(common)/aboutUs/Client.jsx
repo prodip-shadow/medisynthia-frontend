@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -13,12 +13,50 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+function getInitials(name) {
+  return name
+    .replace(/^(Dr\.|Mr\.|Ms\.|Mrs\.)\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
+function TeamAvatar({ name, img }) {
+  const [imgError, setImgError] = useState(false);
+
+  if (!img || imgError) {
+    return (
+      <div className="relative aspect-[4/3] bg-[#ecfdf5] border-b border-[#111827]/[0.06] flex items-center justify-center">
+        <div className="w-16 h-16 rounded-full bg-[#065f46] text-white flex items-center justify-center text-[20px] font-medium tracking-wide select-none">
+          {getInitials(name)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]">
+      <Image
+        src={img}
+        alt={name}
+        fill
+        quality={85}
+        sizes="(max-width: 1024px) 50vw, 25vw"
+        className="object-cover block"
+        onError={() => setImgError(true)}
+      />
+    </div>
+  );
+}
+
 export default function AboutUsClient() {
   const teamMembers = [
-    { name: "Dr. Ahsunul Ahmed", role: "Chief pharmacist", img: "/team1.jpg" },
-    { name: "Sara Khan", role: "Operations manager", img: "/team2.jpg" },
-    { name: "Rafiq Islam", role: "Logistics head", img: "/team3.jpg" },
-    { name: "Nadia Rahman", role: "Customer support lead", img: "/team4.jpg" },
+    { name: "Dr. Ahsunul Ahmed", role: "Chief pharmacist" },
+    { name: "Sara Khan", role: "Operations manager" },
+    { name: "Rafiq Islam", role: "Logistics head" },
+    { name: "Nadia Rahman", role: "Customer support lead" },
   ];
 
   const features = [
@@ -44,6 +82,7 @@ export default function AboutUsClient() {
     },
   ];
 
+  // TODO: replace with verified business metrics
   const statistics = [
     { label: "Medicines delivered", value: "12,000+" },
     { label: "Happy customers", value: "8,000+" },
@@ -66,6 +105,7 @@ export default function AboutUsClient() {
     },
   ];
 
+  // TODO: replace with verified business metrics
   const awards = [
     { title: "Best Online Pharmacy 2025", icon: Award },
     { title: "Certified Safe Delivery", icon: BadgeCheck },
@@ -179,16 +219,7 @@ export default function AboutUsClient() {
                 key={idx}
                 className="bg-white border border-[#111827]/[0.08] rounded-[14px] overflow-hidden"
               >
-                <div className="relative aspect-[4/3] bg-[#eceff4] border-b border-[#111827]/[0.06]">
-                  <Image
-                    src={member.img}
-                    alt={member.name}
-                    fill
-                    quality={85}
-                    sizes="(max-width: 1024px) 50vw, 25vw"
-                    className="object-cover block"
-                  />
-                </div>
+                <TeamAvatar name={member.name} img={member.img} />
                 <div className="p-4">
                   <h3 className="text-[15px] font-medium text-[#111827]">
                     {member.name}

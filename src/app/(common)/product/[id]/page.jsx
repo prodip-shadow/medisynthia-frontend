@@ -152,11 +152,12 @@ export default async function ProductDetailsPage({ params }) {
   const backendUrl = getBackendUrl();
   const siteUrl = getSiteUrl();
 
+  let product = null;
   let productJsonLd = null;
   let breadcrumbJsonLd = null;
 
   try {
-    const product = await fetchProductByParam(id);
+    product = await fetchProductByParam(id);
 
     if (product && (product.productName || product.name)) {
       const name = product.productName || product.name;
@@ -288,7 +289,7 @@ export default async function ProductDetailsPage({ params }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
         />
       )}
-      <ProductDetailsClient id={id} />
+      <ProductDetailsClient id={id} initialProduct={product} />
     </>
   );
 }

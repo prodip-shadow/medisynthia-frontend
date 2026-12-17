@@ -6,7 +6,6 @@ import Image from "next/image";
 import { toast } from "react-hot-toast";
 import { useCart } from "@/context/CartContext";
 import axiosClient from "@/api/axiosClient";
-import PrivateRoute from "@/components/PrivateRoute";
 import {
   Package,
   ShoppingBag,
@@ -25,6 +24,8 @@ import {
   Award,
   X,
   Smartphone,
+  FileText,
+  Upload,
 } from "lucide-react";
 
 const BACKEND_URL = axiosClient.defaults.baseURL || "http://localhost:8080";
@@ -63,9 +64,14 @@ export default function CheckoutClient() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [loyalty, setLoyalty] = useState(null);
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [selectedPrescriptionId, setSelectedPrescriptionId] = useState("");
+  const [loadingPrescriptions, setLoadingPrescriptions] = useState(false);
+  const [uploadingPrescription, setUploadingPrescription] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window === "undefined") return;
+    const timer = setTimeout(() => {
       const stored = sessionStorage.getItem("checkout_selected_items");
       if (stored) {
         try {
@@ -91,7 +97,8 @@ export default function CheckoutClient() {
           setCouponInput(parsed.code);
         } catch (e) {}
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [cart]);
 
   useEffect(() => {
@@ -101,7 +108,7 @@ export default function CheckoutClient() {
         const token = localStorage.getItem("accessToken");
         if (!token) {
           setIsGuest(true);
-          setSelectedAddress(newAddress);
+          setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
           setLoadingUser(false);
           return;
         }
@@ -118,7 +125,12 @@ export default function CheckoutClient() {
           }
         }
       } catch (err) {
-        setIsGuest(true);
+        if (err.response?.status === 401) {
+          setIsGuest(true);
+          setSelectedAddress({ street: "", city: "", state: "", zipCode: "", country: "Bangladesh" });
+        } else {
+          toast.error("Failed to load profile. Please try refreshing.");
+        }
       } finally {
         setLoadingUser(false);
       }
@@ -138,9 +150,68 @@ export default function CheckoutClient() {
     fetchLoyalty();
   }, []);
 
+  const hasPrescriptionRequired = selectedItems.some(
+    (item) => Boolean(item.prescriptionRequired || item.productId?.prescriptionRequired)
+  );
+
+  useEffect(() => {
+    const fetchPrescriptions = async () => {
+      if (isGuest || !hasPrescriptionRequired) return;
+      const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+      if (!token) return;
+      try {
+        setLoadingPrescriptions(true);
+        const res = await axiosClient.get("/prescription/get-prescription");
+        const list = res.data?.prescriptions || res.data?.data || [];
+        if (Array.isArray(list)) {
+          setPrescriptions(list);
+          if (list.length > 0 && !selectedPrescriptionId) {
+            const approved = list.find((p) => p.status === "Approved") || list[0];
+            setSelectedPrescriptionId(approved._id);
+          }
+        }
+      } catch (e) {
+      } finally {
+        setLoadingPrescriptions(false);
+      }
+    };
+    fetchPrescriptions();
+  }, [isGuest, hasPrescriptionRequired, selectedPrescriptionId]);
+
+  const handleInlinePrescriptionUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingPrescription(true);
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("notes", "Uploaded at checkout");
+      const res = await axiosClient.post("/prescription/upload", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const created = res.data?.prescription || res.data?.data;
+      if (res.data?.success && created?._id) {
+        setPrescriptions((prev) => [created, ...prev]);
+        setSelectedPrescriptionId(created._id);
+        toast.success("Prescription uploaded and attached");
+      } else {
+        toast.error(res.data?.message || "Failed to upload prescription");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to upload prescription");
+    } finally {
+      setUploadingPrescription(false);
+      e.target.value = "";
+    }
+  };
+
   const subtotal = selectedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shipping = 120;
-  const total = +(Math.max(0, subtotal - couponDiscount) + shipping).toFixed(2);
+  const loyaltyDiscount =
+    loyalty && loyalty.discountPercentage > 0
+      ? +(subtotal * (loyalty.discountPercentage / 100)).toFixed(2)
+      : 0;
+  const total = +(Math.max(0, subtotal - couponDiscount - loyaltyDiscount) + shipping).toFixed(2);
 
   const applyCheckoutCoupon = async () => {
     if (!couponInput.trim()) {
@@ -218,7 +289,7 @@ export default function CheckoutClient() {
     } catch (err) {
       setSelectedAddress(newAddress);
       setShowNewAddressForm(false);
-      toast.warning("Address saved locally but not synced to profile");
+      toast("Address saved locally but not synced to profile");
     }
   };
 
@@ -280,6 +351,17 @@ export default function CheckoutClient() {
       }
     }
 
+    if (hasPrescriptionRequired) {
+      if (currentIsGuest) {
+        toast.error("Please sign in and attach a prescription for prescription-required items.");
+        return;
+      }
+      if (!selectedPrescriptionId) {
+        toast.error("Please select or upload a prescription before placing this order.");
+        return;
+      }
+    }
+
     if (paymentMethod === "cash_on_delivery") {
       setShowConfirm(true);
     } else {
@@ -311,15 +393,27 @@ export default function CheckoutClient() {
       }
     }
 
+    if (hasPrescriptionRequired) {
+      if (currentIsGuest) {
+        toast.error("Please sign in and attach a prescription for prescription-required items.");
+        return;
+      }
+      if (!selectedPrescriptionId) {
+        toast.error("Please select or upload a prescription before placing this order.");
+        return;
+      }
+    }
+
     setPlacingOrder(true);
     
     try {
       const orderItems = selectedItems.map(item => {
-        if (!item.productId && !item._id) {
+        const resolvedProductId = item.productId?._id || item.productId || item._id;
+        if (!resolvedProductId) {
           throw new Error(`Item "${item.name}" is missing product ID`);
         }
         return {
-          productId: item._id || item.productId,
+          productId: resolvedProductId,
           quantity: item.quantity || 1,
           price: item.price || 0,
           name: item.name || "Unnamed Product",
@@ -367,7 +461,7 @@ export default function CheckoutClient() {
               headers: { Authorization: `Bearer ${token}` }
             });
           } catch (addressErr) {
-            toast.warning("Address not saved to profile, but order will proceed");
+            toast("Address not saved to profile, but order will proceed");
           }
         }
 
@@ -389,6 +483,7 @@ export default function CheckoutClient() {
           shippingAddress: finalShippingAddress,
           paymentMethod: paymentMethod,
           couponCode: appliedCoupon?.code || undefined,
+          prescriptionId: selectedPrescriptionId || undefined,
         }, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -401,7 +496,7 @@ export default function CheckoutClient() {
 
         const orderDetails = {
           orderId: res.data.order?.orderId || res.data.order?._id || `ORD${Date.now()}`,
-          totalAmount: total,
+          totalAmount: res.data.order?.totalAmount ?? total,
           shippingAddress: finalShippingAddress,
           paymentMethod: paymentMethod,
           items: selectedItems,
@@ -442,7 +537,7 @@ export default function CheckoutClient() {
   };
 
   const getImageUrl = (image) => {
-    if (!image) return null;
+    if (!image) return "/assets/products1.png";
     if (image.startsWith('http')) return image;
     return `${BACKEND_URL}${image}`;
   };
@@ -543,6 +638,75 @@ export default function CheckoutClient() {
                     />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {hasPrescriptionRequired && (
+              <div className="bg-amber-50 rounded-2xl p-6 shadow-sm border border-amber-200 space-y-3">
+                <div className="flex items-start gap-3">
+                  <FileText className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="text-base font-semibold text-amber-900">
+                      Prescription Required
+                    </h3>
+                    <p className="text-xs text-amber-800 mt-1">
+                      One or more items in your order require a valid prescription before dispatch.
+                    </p>
+                  </div>
+                </div>
+
+                {isGuest ? (
+                  <div className="bg-white/80 rounded-xl p-3 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                    <span>Please sign in to select or upload a prescription.</span>
+                    <button
+                      type="button"
+                      onClick={() => router.push("/login")}
+                      className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition"
+                    >
+                      Sign In
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {loadingPrescriptions ? (
+                      <p className="text-xs text-amber-800">Loading your prescriptions...</p>
+                    ) : prescriptions.length > 0 ? (
+                      <div>
+                        <label className="block text-xs font-medium text-amber-900 mb-1.5">
+                          Select an uploaded prescription
+                        </label>
+                        <select
+                          value={selectedPrescriptionId}
+                          onChange={(e) => setSelectedPrescriptionId(e.target.value)}
+                          className="w-full px-3 py-2 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                          <option value="">-- Select Prescription --</option>
+                          {prescriptions.map((p) => (
+                            <option key={p._id} value={p._id}>
+                              {p.title || p.notes || `Prescription (${new Date(p.createdAt).toLocaleDateString()})`} — {p.status || "Pending"}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-amber-800">
+                        No prescriptions found on your account yet. Upload one below to continue.
+                      </p>
+                    )}
+
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-amber-300 rounded-lg text-xs font-medium text-amber-900 hover:bg-amber-100 cursor-pointer transition">
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingPrescription ? "Uploading..." : "Upload New Prescription"}
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={handleInlinePrescriptionUpload}
+                        disabled={uploadingPrescription}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
             )}
 
@@ -868,7 +1032,7 @@ export default function CheckoutClient() {
                     <div key={idx} className="py-3 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <Image
-                          src={getImageUrl(item.image)}
+                          src={getImageUrl(item.image) || "/assets/products1.png"}
                           alt={item.name || "Item"}
                           width={48}
                           height={48}
@@ -953,6 +1117,12 @@ export default function CheckoutClient() {
                     <div className="flex justify-between text-emerald-600 font-semibold">
                       <span>Coupon Discount</span>
                       <span>-৳{couponDiscount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {loyaltyDiscount > 0 && (
+                    <div className="flex justify-between text-amber-700 font-semibold">
+                      <span>Loyalty Discount ({loyalty?.discountPercentage}%)</span>
+                      <span>-৳{loyaltyDiscount.toFixed(2)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">

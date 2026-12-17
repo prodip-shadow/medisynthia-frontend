@@ -54,7 +54,8 @@ function OrdersSection({ navigate, initialView = "orders" }) {
 
   useEffect(() => {
     if (initialView) {
-      setViewMode(initialView);
+      const timer = setTimeout(() => setViewMode(initialView), 0);
+      return () => clearTimeout(timer);
     }
   }, [initialView]);
 
@@ -73,7 +74,10 @@ function OrdersSection({ navigate, initialView = "orders" }) {
   };
 
   useEffect(() => {
-    fetchOrders();
+    const timer = setTimeout(() => {
+      fetchOrders();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const totalPages = Math.ceil(orders.length / ITEMS_PER_PAGE) || 1;
@@ -82,7 +86,8 @@ function OrdersSection({ navigate, initialView = "orders" }) {
 
   useEffect(() => {
     if (currentPage > totalPages) {
-      setCurrentPage(1);
+      const timer = setTimeout(() => setCurrentPage(1), 0);
+      return () => clearTimeout(timer);
     }
   }, [orders.length, totalPages, currentPage]);
 
@@ -151,7 +156,7 @@ function OrdersSection({ navigate, initialView = "orders" }) {
       const res = await axiosClient.post(`/payment/sslcommerz/init/${orderId}`);
       if (res.data?.success && res.data.paymentUrl) {
         toast.success("Redirecting to SSLCOMMERZ gateway...");
-        window.location.href = res.data.paymentUrl;
+        window.location.assign(res.data.paymentUrl);
       } else {
         toast.error(res.data?.message || "Failed to initialize payment");
       }
@@ -416,7 +421,7 @@ function OrdersSection({ navigate, initialView = "orders" }) {
       ) : (
         /* Mode 2: Order Cards View */
         <div className="divide-y divide-[#111827]/[0.08]">
-          {orders.map((order) => (
+          {currentOrders.map((order) => (
             <div
               key={order._id}
               onClick={() => navigate(`/order/${order.orderId}`)}
@@ -454,9 +459,11 @@ function OrdersSection({ navigate, initialView = "orders" }) {
                   <Image
                     key={idx}
                     src={
-                      item.image?.startsWith("http")
-                        ? item.image
-                        : `${BACKEND_URL}${item.image}`
+                      item.image
+                        ? item.image.startsWith("http")
+                          ? item.image
+                          : `${BACKEND_URL}${item.image}`
+                        : "/assets/products1.png"
                     }
                     alt={item.name || "Item"}
                     width={56}
@@ -724,7 +731,10 @@ function NotificationsSection() {
   };
 
   useEffect(() => {
-    fetchNotifs();
+    const timer = setTimeout(() => {
+      fetchNotifs();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const markAllRead = async () => {
@@ -882,7 +892,8 @@ export default function ProfileClient() {
   useEffect(() => {
     const tabParam = searchParams?.get("tab");
     if (tabParam) {
-      setActiveTab(tabParam);
+      const timer = setTimeout(() => setActiveTab(tabParam), 0);
+      return () => clearTimeout(timer);
     }
   }, [searchParams]);
 
@@ -891,12 +902,10 @@ export default function ProfileClient() {
 
   const handleLogout = async () => {
     try {
-      await axiosClient.post("/user/logout").catch(() => {});
-      logout();
+      await logout();
       toast.success("Logged out successfully");
       router.push("/login");
     } catch {
-      logout();
       router.push("/login");
       toast.error("Logged out");
     }
@@ -992,7 +1001,10 @@ export default function ProfileClient() {
   };
 
   useEffect(() => {
-    fetchProfile();
+    const timer = setTimeout(() => {
+      fetchProfile();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handlePhotoUpload = async (e) => {
@@ -1165,7 +1177,7 @@ export default function ProfileClient() {
 
       const deliveryToSave = useHomeAsDelivery ? editData.address : editData.deliveryAddress;
       const deliveryRes = await axiosClient.put(
-        "/user/deleveryaddress",
+        "/user/deliveryaddress",
         deliveryToSave
       );
       if (!deliveryRes.data.success) {
@@ -1796,7 +1808,10 @@ function PrescriptionsSection({ userId }) {
   };
 
   useEffect(() => {
-    fetchPrescriptions();
+    const timer = setTimeout(() => {
+      fetchPrescriptions();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [userId]);
 
   const handleDelete = async (id) => {

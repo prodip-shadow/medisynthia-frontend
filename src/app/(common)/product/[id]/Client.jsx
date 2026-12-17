@@ -67,11 +67,15 @@ function ProductDetailsSkeleton() {
   );
 }
 
-export default function ProductDetailsClient({ id }) {
-  const [product, setProduct] = useState(null);
-  const [currentCategory, setCurrentCategory] = useState(null);
-  const [currentSubCategory, setCurrentSubCategory] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function ProductDetailsClient({ id, initialProduct = null }) {
+  const [product, setProduct] = useState(initialProduct);
+  const [currentCategory, setCurrentCategory] = useState(
+    initialProduct?.category?._id || initialProduct?.category || null
+  );
+  const [currentSubCategory, setCurrentSubCategory] = useState(
+    initialProduct?.subCategory?._id || initialProduct?.subCategory || null
+  );
+  const [loading, setLoading] = useState(!initialProduct);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [selectedTab, setSelectedTab] = useState("specs");
@@ -120,12 +124,13 @@ export default function ProductDetailsClient({ id }) {
   const fetchProduct = useCallback(async () => {
     setLoading(true);
     setActiveImageIndex(0);
+    const encodedId = encodeURIComponent(id);
     try {
       let res;
       try {
-        res = await axiosClient.get(`/product/slug/${id}`);
+        res = await axiosClient.get(`/product/slug/${encodedId}`);
       } catch {
-        res = await axiosClient.get(`/product/getproduct/${id}`);
+        res = await axiosClient.get(`/product/getproduct/${encodedId}`);
       }
 
       if (res.data?.success && res.data.product) {
@@ -221,12 +226,31 @@ export default function ProductDetailsClient({ id }) {
   }, [product, currentCategory, currentSubCategory]);
 
   useEffect(() => {
-    checkAuth();
-    fetchProduct();
-  }, [checkAuth, fetchProduct]);
+    const timer = setTimeout(() => {
+      checkAuth();
+      if (initialProduct) {
+        const catId = initialProduct.category?._id || initialProduct.category;
+        const subId = initialProduct.subCategory?._id || initialProduct.subCategory;
+        trackCategoryView({ categoryId: catId, subCategoryId: subId });
+        trackProductView({
+          productId: initialProduct._id,
+          genericName: initialProduct.productGeneric,
+          categoryId: catId,
+          subCategoryId: subId,
+        });
+        fetchReviews(initialProduct._id);
+        return;
+      }
+      fetchProduct();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [checkAuth, fetchProduct, initialProduct, fetchReviews]);
 
   useEffect(() => {
-    fetchRelatedProducts();
+    const timer = setTimeout(() => {
+      fetchRelatedProducts();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [currentCategory, currentSubCategory, fetchRelatedProducts]);
 
   if (loading) return <ProductDetailsSkeleton />;
@@ -822,11 +846,11 @@ export default function ProductDetailsClient({ id }) {
                     </div>
 
                     <a
-                      href="tel:+8801800633479"
+                      href="tel:+8801714153444"
                       className="w-full h-11 bg-[#eceff4] hover:bg-[#e2e7ef] text-[#111827] border border-[#111827]/[0.08] font-medium px-4 rounded-[8px] transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center gap-2 text-[13.5px] sm:text-[14px]"
                     >
                       <Phone className="w-4 h-4 text-[#4b5565]" strokeWidth={1.5} />
-                      Call hotline: +880 1800-MEDISYNTHIA
+                      Call hotline: +880 1714-153444
                     </a>
                     <p className="font-mono text-[11.5px] sm:text-[12px] text-[#6b7487] text-center tabular-nums">
                       Available 9:00 AM – 11:00 PM for medical inquiries

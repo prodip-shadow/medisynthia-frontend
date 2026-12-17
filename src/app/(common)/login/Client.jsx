@@ -7,7 +7,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import axiosClient from "@/api/axiosClient";
-import { setupTokenRefresh, clearTokenRefresh } from "@/utils/tokenManager";
 import { useAuth } from "@/context/AuthContext";
 import { getGoogleAuthCode } from "@/utils/googleOAuth";
 
@@ -138,20 +137,6 @@ export default function LoginClient() {
         username: backendUser?.username,
       });
 
-      setupTokenRefresh(() => {
-        axiosClient
-          .post("/user/refresh-token", {
-            refreshToken:
-              typeof window !== "undefined"
-                ? localStorage.getItem("refreshToken")
-                : null,
-          })
-          .catch(() => {
-            clearTokenRefresh();
-            router.push("/login");
-          });
-      });
-
       handlePostLoginRedirect(backendUser);
     } catch (err) {
       if (
@@ -236,20 +221,6 @@ export default function LoginClient() {
         photoURL: backendUser?.photoURL,
         _id: backendUser?.id || backendUser?._id,
         role: backendUser?.role,
-      });
-
-      setupTokenRefresh(() => {
-        axiosClient
-          .post("/user/refresh-token", {
-            refreshToken:
-              typeof window !== "undefined"
-                ? localStorage.getItem("refreshToken")
-                : null,
-          })
-          .catch(() => {
-            clearTokenRefresh();
-            router.push("/login");
-          });
       });
 
       handlePostLoginRedirect(backendUser);

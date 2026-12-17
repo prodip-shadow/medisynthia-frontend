@@ -36,10 +36,11 @@ export default function SearchableSelect({
 
   useEffect(() => {
     if (open) {
-      setTimeout(() => inputRef.current?.focus(), 20);
-    } else {
-      setQuery("");
+      const timer = setTimeout(() => inputRef.current?.focus(), 20);
+      return () => clearTimeout(timer);
     }
+    const timer = setTimeout(() => setQuery(""), 0);
+    return () => clearTimeout(timer);
   }, [open]);
 
   const normalizedOptions = useMemo(

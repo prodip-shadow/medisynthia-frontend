@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import axiosClient from "../api/axiosClient";
 import { trackCartProduct } from "@/utils/interestTracker";
 import { toast } from "react-hot-toast";
+import { useAuth } from "./AuthContext";
 
 const CartContext = createContext();
 
@@ -18,6 +19,7 @@ const calcTotal = (items = []) => {
 };
 
 export const CartProvider = ({ children }) => {
+  const { isAuthenticated, user } = useAuth();
   const [cart, setCart] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
   const qtyTimersRef = useRef({});
@@ -84,7 +86,12 @@ export const CartProvider = ({ children }) => {
     }
   }, []);
 
-  useEffect(() => { fetchCart(); }, [fetchCart]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchCart();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchCart, isAuthenticated, user?._id]);
 
   const addToCart = async (product) => {
     if (typeof window === "undefined") return;
@@ -139,7 +146,6 @@ export const CartProvider = ({ children }) => {
     const optimistic = buildUpdated(prevCart);
     setCart(optimistic);
     setTotalPrice(calcTotal(optimistic));
-    toast.success(`${itemName} added to cart!`);
 
     try {
       const res = await axiosClient.post("/cart", {
@@ -150,10 +156,12 @@ export const CartProvider = ({ children }) => {
         setCart(res.data.cart.items);
         setTotalPrice(res.data.cart.totalPrice);
       }
+      toast.success(`${itemName} added to cart!`);
     } catch (err) {
       if (err.response?.status === 401) {
         const updated = buildUpdated(getGuestCart());
         saveGuestCart(updated);
+        toast.success(`${itemName} added to cart!`);
       } else {
         setCart(prevCart);
         setTotalPrice(prevTotal);

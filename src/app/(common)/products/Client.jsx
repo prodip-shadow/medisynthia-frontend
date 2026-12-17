@@ -107,15 +107,21 @@ export default function ProductsClient() {
   }, [page, category, subcategory, searchQuery, genericParam, isMedicineParam]);
 
   useEffect(() => {
-    fetchCategories();
-    fetchGenerics();
+    const timer = setTimeout(() => {
+      fetchCategories();
+      fetchGenerics();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchCategories, fetchGenerics]);
 
   useEffect(() => {
-    fetchProducts();
-    if (searchQuery && searchQuery.trim()) {
-      trackSearch(searchQuery.trim());
-    }
+    const timer = setTimeout(() => {
+      fetchProducts();
+      if (searchQuery && searchQuery.trim()) {
+        trackSearch(searchQuery.trim());
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchProducts, searchQuery]);
 
   const filteredProducts = products;
@@ -187,7 +193,9 @@ export default function ProductsClient() {
     return "Browse our complete collection of verified medicines and healthcare essentials";
   };
 
-  const hasFilters = Boolean(category || subcategory || searchQuery || genericParam);
+  const hasFilters = Boolean(
+    category || subcategory || searchQuery || genericParam || isMedicineParam === "true"
+  );
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-[#111827] pb-16" ref={productsTopRef}>
@@ -387,7 +395,7 @@ export default function ProductsClient() {
             <div className="flex items-center justify-between gap-2 mb-4">
               <p className="font-mono text-[12px] text-[#6b7487] tabular-nums">
                 Showing {filteredProducts.length > 0 ? startIndex + 1 : 0}–{endIndex} of{" "}
-                {filteredProducts.length}
+                {totalProducts || filteredProducts.length}
               </p>
               {totalPages > 1 && (
                 <span className="font-mono text-[12px] text-[#6b7487] tabular-nums">

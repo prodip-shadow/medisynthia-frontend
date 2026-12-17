@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import axiosClient from "@/api/axiosClient";
+import { setupTokenRefresh, clearTokenRefresh } from "@/utils/tokenManager";
 
 const AuthContext = createContext(null);
 
@@ -61,55 +62,87 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("accessToken");
-      if (token) {
-        setIsAuthenticated(true);
-        const userStr = localStorage.getItem("user");
-        if (userStr) {
-          try {
-            const parsed = JSON.parse(userStr);
-            setUser(parsed);
-            if (parsed.role === "retailer") {
+    let isMounted = true;
+
+    Promise.resolve().then(() => {
+      if (!isMounted) return;
+      if (typeof window !== "undefined") {
+        const token = localStorage.getItem("accessToken");
+        if (token) {
+          setIsAuthenticated(true);
+          const userStr = localStorage.getItem("user");
+          if (userStr) {
+            try {
+              const parsed = JSON.parse(userStr);
+              setUser(parsed);
+              if (parsed.role === "retailer") {
+                setIsRetailer(true);
+              }
+            } catch (e) {
+              if (process.env.NODE_ENV !== "production") {
+                console.error("Failed to parse user data", e);
+              }
+            }
+          }
+
+          // Restore cached retailer info immediately to avoid flash of registration form
+          const cachedStatus = localStorage.getItem("retailerStatus");
+          const cachedData = localStorage.getItem("retailerData");
+          if (cachedStatus) {
+            setRetailerStatus(cachedStatus);
+            if (cachedStatus === "approved") {
               setIsRetailer(true);
             }
-          } catch (e) {
-            console.error("Failed to parse user data", e);
           }
-        }
-
-        // Restore cached retailer info immediately to avoid flash of registration form
-        const cachedStatus = localStorage.getItem("retailerStatus");
-        const cachedData = localStorage.getItem("retailerData");
-        if (cachedStatus) {
-          setRetailerStatus(cachedStatus);
-          if (cachedStatus === "approved") {
-            setIsRetailer(true);
+          if (cachedData) {
+            try {
+              setRetailerData(JSON.parse(cachedData));
+            } catch (e) {}
           }
-        }
-        if (cachedData) {
-          try {
-            setRetailerData(JSON.parse(cachedData));
-          } catch (e) {}
-        }
 
-        checkRetailerStatus(token);
-      } else {
-        setLoadingRetailerStatus(false);
+          checkRetailerStatus(token);
+          setupTokenRefresh(() => {
+            clearTokenRefresh();
+          });
+        } else {
+          setLoadingRetailerStatus(false);
+        }
       }
+      setIsInitialized(true);
+    });
+
+    const handleAuthExpired = () => {
+      clearTokenRefresh();
+      setIsAuthenticated(false);
+      setUser(null);
+      setIsRetailer(false);
+      setRetailerData(null);
+      setRetailerStatus(null);
+      setLoadingRetailerStatus(false);
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("auth:expired", handleAuthExpired);
     }
-    setIsInitialized(true);
+
+    return () => {
+      isMounted = false;
+      clearTokenRefresh();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("auth:expired", handleAuthExpired);
+      }
+    };
   }, [checkRetailerStatus]);
 
   const login = (userData) => {
-    const { accessToken, refreshToken, email } = userData;
+    const { accessToken, refreshToken, ...restUserData } = userData;
     if (accessToken) {
       localStorage.setItem("accessToken", accessToken);
     }
     if (refreshToken) {
       localStorage.setItem("refreshToken", refreshToken);
     }
-    const userInfo = { email, ...userData };
+    const userInfo = { ...restUserData };
     localStorage.setItem("user", JSON.stringify(userInfo));
     setIsAuthenticated(true);
     setUser(userInfo);
@@ -118,15 +151,43 @@ export const AuthProvider = ({ children }) => {
     }
     setLoadingRetailerStatus(true);
     checkRetailerStatus(accessToken);
+    setupTokenRefresh(() => {
+      clearTokenRefresh();
+    });
   };
 
-  const logout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("retailerStatus");
-    localStorage.removeItem("retailerData");
+  const logout = async () => {
+    clearTokenRefresh();
+
+    if (typeof window !== "undefined") {
+      const accessToken = localStorage.getItem("accessToken");
+      const refreshToken = localStorage.getItem("refreshToken");
+
+      if (accessToken || refreshToken) {
+        try {
+          await axiosClient.post(
+            "/user/logout",
+            refreshToken ? { refreshToken } : {},
+            {
+              headers: {
+                ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+                ...(refreshToken ? { "x-refresh-token": refreshToken } : {}),
+              },
+            }
+          );
+        } catch (err) {
+          // Best-effort backend session revocation; always clear local state
+        }
+      }
+
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("retailerStatus");
+      localStorage.removeItem("retailerData");
+    }
+
     setIsAuthenticated(false);
     setUser(null);
     setIsRetailer(false);

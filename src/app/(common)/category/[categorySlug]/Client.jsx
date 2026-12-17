@@ -62,8 +62,11 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
   }, [subcategorySlug]);
 
   const [currentCategoryObj, setCurrentCategoryObj] = useState(null);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [subcategories, setSubcategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   // Filters & Sorting
@@ -96,6 +99,8 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
         }
       } catch {
         // silent
+      } finally {
+        setCategoriesLoaded(true);
       }
     };
     fetchCats();
@@ -121,27 +126,6 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     fetchSubs();
   }, [currentCategoryObj]);
 
-  // 3. Fetch products for this category/subcategory
-  const fetchProducts = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await axiosClient.get("/product/getproduct?page=1&limit=1000");
-      if (res.data?.success) {
-        setProducts(res.data.products || []);
-      } else {
-        setProducts([]);
-      }
-    } catch {
-      toast.error("Failed to load products");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
   const currentSubcategoryObj = useMemo(() => {
     if (!subcategorySlug || subcategories.length === 0) return null;
     const rawSub = decodeURIComponent(subcategorySlug).toLowerCase().trim();
@@ -157,57 +141,70 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
     );
   }, [subcategories, subcategorySlug, decodedSubcategory]);
 
-  // 4. Filter products matching current category and optional subcategory
-  const filteredProducts = useMemo(() => {
-    const rawCatSlug = decodeURIComponent(categorySlug || "").toLowerCase().trim();
-    const rawSubSlug = decodeURIComponent(subcategorySlug || "").toLowerCase().trim();
+  // 3. Fetch products for this category/subcategory server-side
+  const fetchProducts = useCallback(async () => {
+    if (!categoriesLoaded) return;
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("limit", String(ITEMS_PER_PAGE));
 
-    return products.filter((p) => {
-      const pCatName = p.category?.name || (typeof p.category === "string" ? p.category : "");
-      const pCatSlug = p.category?.slug || "";
-      const pCatId = p.category?._id || p.category;
-
-      const catMatches =
-        (currentCategoryObj && String(pCatId) === String(currentCategoryObj._id)) ||
-        (pCatSlug && pCatSlug.toLowerCase().trim() === rawCatSlug) ||
-        pCatName.toLowerCase().trim() === decodedCategory.toLowerCase().trim() ||
-        pCatName.toLowerCase().trim() === rawCatSlug;
-
-      if (!catMatches) return false;
+      const catParam =
+        currentCategoryObj?._id ||
+        decodeURIComponent(categorySlug || "").trim();
+      if (catParam) params.set("category", catParam);
 
       if (subcategorySlug) {
-        const pSubName =
-          p.subCategory?.name || (typeof p.subCategory === "string" ? p.subCategory : "");
-        const pSubSlug = p.subCategory?.slug || "";
-        const pSubId = p.subCategory?._id || p.subCategory;
-        const subMatches =
-          (currentSubcategoryObj && String(pSubId) === String(currentSubcategoryObj._id)) ||
-          (pSubSlug && pSubSlug.toLowerCase().trim() === rawSubSlug) ||
-          pSubName.toLowerCase().trim() === decodedSubcategory.toLowerCase().trim() ||
-          pSubName.toLowerCase().trim() === rawSubSlug;
-        if (!subMatches) return false;
+        const subParam =
+          currentSubcategoryObj?._id ||
+          decodeURIComponent(subcategorySlug).trim();
+        if (subParam) params.set("subCategory", subParam);
       }
 
-      if (inStockOnly && !p.isAvailable) {
-        return false;
+      if (inStockOnly) {
+        params.set("isAvailable", "true");
       }
 
-      return true;
-    });
+      const res = await axiosClient.get(`/product/getproduct?${params.toString()}`);
+      if (res.data?.success) {
+        const list = res.data.products || [];
+        const total = res.data.totalProducts ?? list.length;
+        setProducts(list);
+        setTotalProducts(total);
+        setTotalPages(
+          Math.max(1, res.data.totalPages || Math.ceil(total / ITEMS_PER_PAGE))
+        );
+      } else {
+        setProducts([]);
+        setTotalProducts(0);
+        setTotalPages(1);
+      }
+    } catch {
+      toast.error("Failed to load products");
+    } finally {
+      setLoading(false);
+    }
   }, [
-    products,
-    categorySlug,
-    subcategorySlug,
-    decodedCategory,
-    decodedSubcategory,
+    categoriesLoaded,
+    page,
     currentCategoryObj,
+    categorySlug,
     currentSubcategoryObj,
+    subcategorySlug,
     inStockOnly,
   ]);
 
-  // 5. Sorted Products
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchProducts();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchProducts]);
+
+  // 4. Sorted Products (current page)
   const sortedProducts = useMemo(() => {
-    const list = [...filteredProducts];
+    const list = [...products];
     if (sortBy === "price-low") {
       list.sort((a, b) => (Number(a.productPrice) || 0) - (Number(b.productPrice) || 0));
     } else if (sortBy === "price-high") {
@@ -218,14 +215,9 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
       list.sort((a, b) => a.productName.localeCompare(b.productName));
     }
     return list;
-  }, [filteredProducts, sortBy]);
+  }, [products, sortBy]);
 
-  // 6. Pagination
-  const totalPages = Math.ceil(sortedProducts.length / ITEMS_PER_PAGE) || 1;
-  const paginatedProducts = useMemo(() => {
-    const start = (page - 1) * ITEMS_PER_PAGE;
-    return sortedProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [sortedProducts, page]);
+  const paginatedProducts = sortedProducts;
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages || newPage === page) return;
@@ -328,8 +320,8 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
                 </h1>
                 {!loading && (
                   <span className="font-mono text-[13px] leading-5 text-[#6b7487] tabular-nums">
-                    {sortedProducts.length}{" "}
-                    {sortedProducts.length === 1 ? "item" : "items"}
+                    {totalProducts}{" "}
+                    {totalProducts === 1 ? "item" : "items"}
                   </span>
                 )}
               </div>
@@ -382,7 +374,10 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
                 <input
                   type="checkbox"
                   checked={inStockOnly}
-                  onChange={(e) => setInStockOnly(e.target.checked)}
+                  onChange={(e) => {
+                    setInStockOnly(e.target.checked);
+                    if (page !== 1) handlePageChange(1);
+                  }}
                   className="w-4 h-4 accent-[#047857] rounded-[4px] border-[#111827]/20 cursor-pointer"
                 />
                 <span className="inline-flex items-center gap-1.5">
@@ -404,9 +399,9 @@ export default function CategoryDetailsClient({ categorySlug, subcategorySlug })
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-4">
-              {!loading && sortedProducts.length > 0 && (
+              {!loading && totalProducts > 0 && (
                 <span className="font-mono text-[12px] leading-4 text-[#6b7487] tabular-nums">
-                  Showing {paginatedProducts.length} of {sortedProducts.length}
+                  Showing {paginatedProducts.length} of {totalProducts}
                 </span>
               )}
 

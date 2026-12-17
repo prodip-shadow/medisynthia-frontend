@@ -6,7 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axiosClient from "@/api/axiosClient";
-import { setupTokenRefresh, clearTokenRefresh } from "@/utils/tokenManager";
 import { useAuth } from "@/context/AuthContext";
 import { getGoogleAuthCode } from "@/utils/googleOAuth";
 
@@ -101,20 +100,6 @@ export default function RegisterClient() {
         photoURL: backendUser?.photoURL,
         _id: backendUser?.id || backendUser?._id,
         role: backendUser?.role,
-      });
-
-      setupTokenRefresh(() => {
-        axiosClient
-          .post("/user/refresh-token", {
-            refreshToken:
-              typeof window !== "undefined"
-                ? localStorage.getItem("refreshToken")
-                : null,
-          })
-          .catch(() => {
-            clearTokenRefresh();
-            router.push("/login");
-          });
       });
 
       toast.success(message || "Registration with Google successful");
@@ -348,20 +333,6 @@ export default function RegisterClient() {
             photoURL: verifiedUser?.photoURL,
             _id: verifiedUser?.id || verifiedUser?._id,
             role: verifiedUser?.role || "user",
-          });
-
-          setupTokenRefresh(() => {
-            axiosClient
-              .post("/user/refresh-token", {
-                refreshToken:
-                  typeof window !== "undefined"
-                    ? localStorage.getItem("refreshToken")
-                    : null,
-              })
-              .catch(() => {
-                clearTokenRefresh();
-                router.push("/login");
-              });
           });
         }
 

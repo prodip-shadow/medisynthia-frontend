@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { io } from "socket.io-client";
 import {
@@ -20,6 +21,9 @@ import {
 import axiosClient, { chatApi } from "../api/axiosClient";
 import { toast } from "react-hot-toast";
 import { confirmAction } from "../utils/confirmAlert";
+import { decodeJwtPayload } from "../utils/tokenManager";
+import { useAuth } from "../context/AuthContext";
+import { getBackendUrl } from "../utils/seoUrls";
 
 const STORAGE_KEY = "medisynthia_chat_messages";
 
@@ -29,6 +33,7 @@ export default function Messenger({
   onNewMessage,
   onChatOpen,
 }) {
+  const router = useRouter();
   const [socket, setSocket] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
@@ -49,83 +54,94 @@ export default function Messenger({
   const initialUnreadCountRef = useRef(null);
   const onChatOpenRef = useRef(onChatOpen);
   const onNewMessageRef = useRef(onNewMessage);
-
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+  const isOpenRef = useRef(isOpen);
+  const socketRef = useRef(null);
+  const { isAuthenticated } = useAuth();
+  const [token, setToken] = useState(null);
 
   useEffect(() => {
-    if (token) {
-      try {
-        const parts = token.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          const id = payload.id || payload._id || payload.userId;
+    let isMounted = true;
+    Promise.resolve().then(() => {
+      if (!isMounted || typeof window === "undefined") return;
+      const storedToken = isAuthenticated ? localStorage.getItem("accessToken") : null;
+      setToken(storedToken);
+      if (storedToken) {
+        try {
+          const payload = decodeJwtPayload(storedToken);
+          const id = payload?.id || payload?._id || payload?.userId;
           if (id) setUserId(id);
+        } catch (e) {}
+      } else {
+        setUserId("");
+        setMessages([]);
+        setUnreadMessages([]);
+        setOfflineQueue([]);
+        setIsLoadingHistory(false);
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem("medisynthia_unread_messages");
+        localStorage.removeItem("medisynthia_unread_count");
+        localStorage.removeItem("medisynthia_offline_queue");
+        if (socketRef.current) {
+          socketRef.current.disconnect();
+          socketRef.current = null;
+          setSocket(null);
         }
-      } catch (e) {}
-    } else if (typeof window !== "undefined") {
-      setUserId("");
-      setMessages([]);
-      setUnreadMessages([]);
-      setOfflineQueue([]);
-      setIsLoadingHistory(false);
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem("medisynthia_unread_messages");
-      localStorage.removeItem("medisynthia_unread_count");
-      localStorage.removeItem("medisynthia_offline_queue");
-      if (socket) {
-        socket.disconnect();
-        setSocket(null);
       }
-    }
-  }, [token, socket]);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     onChatOpenRef.current = onChatOpen;
     onNewMessageRef.current = onNewMessage;
-  }, [onChatOpen, onNewMessage]);
+    isOpenRef.current = isOpen;
+  }, [onChatOpen, onNewMessage, isOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const storedMessages = localStorage.getItem(STORAGE_KEY);
-    if (storedMessages) {
-      try {
-        setMessages(JSON.parse(storedMessages));
-      } catch (e) {}
-    }
+    Promise.resolve().then(() => {
+      const storedMessages = localStorage.getItem(STORAGE_KEY);
+      if (storedMessages) {
+        try {
+          setMessages(JSON.parse(storedMessages));
+        } catch (e) {}
+      }
 
-    const storedQueue = localStorage.getItem("medisynthia_offline_queue");
-    if (storedQueue) {
-      try {
-        setOfflineQueue(JSON.parse(storedQueue));
-      } catch (e) {}
-    }
+      const storedQueue = localStorage.getItem("medisynthia_offline_queue");
+      if (storedQueue) {
+        try {
+          setOfflineQueue(JSON.parse(storedQueue));
+        } catch (e) {}
+      }
 
-    const storedUnreadCount = localStorage.getItem("medisynthia_unread_count");
-    if (storedUnreadCount !== null) {
-      const parsedCount = Number(storedUnreadCount);
-      if (!Number.isNaN(parsedCount)) {
-        initialUnreadCountRef.current = parsedCount;
-        if (onNewMessageRef.current && !isOpen && parsedCount > 0) {
-          onNewMessageRef.current(parsedCount);
+      const storedUnreadCount = localStorage.getItem("medisynthia_unread_count");
+      if (storedUnreadCount !== null) {
+        const parsedCount = Number(storedUnreadCount);
+        if (!Number.isNaN(parsedCount)) {
+          initialUnreadCountRef.current = parsedCount;
+          if (onNewMessageRef.current && !isOpenRef.current && parsedCount > 0) {
+            onNewMessageRef.current(parsedCount);
+          }
         }
       }
-    }
-    const storedUnread = localStorage.getItem("medisynthia_unread_messages");
-    if (storedUnread) {
-      try {
-        const parsed = JSON.parse(storedUnread);
-        setUnreadMessages(parsed);
-        if (onNewMessageRef.current && !isOpen) {
-          onNewMessageRef.current(parsed.length);
+      const storedUnread = localStorage.getItem("medisynthia_unread_messages");
+      if (storedUnread) {
+        try {
+          const parsed = JSON.parse(storedUnread);
+          setUnreadMessages(parsed);
+          if (onNewMessageRef.current && !isOpenRef.current) {
+            onNewMessageRef.current(parsed.length);
+          }
+        } catch (e) {
+        } finally {
+          hasLoadedUnreadRef.current = true;
         }
-      } catch (e) {
-      } finally {
+      } else {
         hasLoadedUnreadRef.current = true;
       }
-    } else {
-      hasLoadedUnreadRef.current = true;
-    }
+    });
   }, []);
 
   useEffect(() => {
@@ -158,26 +174,48 @@ export default function Messenger({
     }
   }, [unreadMessages]);
 
+  const offlineQueueRef = useRef(offlineQueue);
+  useEffect(() => {
+    offlineQueueRef.current = offlineQueue;
+  }, [offlineQueue]);
+
+  const sendQueuedMessages = useCallback((socketInstance) => {
+    const queue = offlineQueueRef.current;
+    if (!socketInstance || queue.length === 0) return;
+
+    queue.forEach((msg, index) => {
+      setTimeout(() => {
+        socketInstance.emit("sendDirectMessage", msg);
+      }, index * 500);
+    });
+
+    setTimeout(
+      () => {
+        setOfflineQueue([]);
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("medisynthia_offline_queue");
+        }
+      },
+      queue.length * 500 + 500,
+    );
+  }, []);
+
   const initializeSocket = useCallback(() => {
     if (!isOpen || !token) return;
 
     let currentUserId = userId;
     if (!currentUserId && token) {
       try {
-        const parts = token.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1]));
-          const id = payload.id || payload._id || payload.userId;
-          if (id) {
-            currentUserId = id;
-            setUserId(id);
-          }
+        const payload = decodeJwtPayload(token);
+        const id = payload?.id || payload?._id || payload?.userId;
+        if (id) {
+          currentUserId = id;
+          setUserId(id);
         }
       } catch (e) {}
     }
 
-    const BACKEND_URL =
-      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
+    const BACKEND_URL = getBackendUrl();
 
     const newSocket = io(BACKEND_URL, {
       transports: ["polling", "websocket"],
@@ -215,14 +253,11 @@ export default function Messenger({
     const getUserId = () => {
       try {
         if (token) {
-          const parts = token.split(".");
-          if (parts.length === 3) {
-            const payload = JSON.parse(atob(parts[1]));
-            const id = payload.id || payload._id || payload.userId;
-            if (id) {
-              setUserId(id);
-              return;
-            }
+          const payload = decodeJwtPayload(token);
+          const id = payload?.id || payload?._id || payload?.userId;
+          if (id) {
+            setUserId(id);
+            return;
           }
         }
         setUserId("");
@@ -238,14 +273,11 @@ export default function Messenger({
             ? localStorage.getItem("adminToken")
             : null;
         if (adminToken) {
-          const parts = adminToken.split(".");
-          if (parts.length === 3) {
-            const payload = JSON.parse(atob(parts[1]));
-            const id = payload.id || payload._id || payload.userId;
-            if (id) {
-              setAdminId(id);
-              return;
-            }
+          const payload = decodeJwtPayload(adminToken);
+          const id = payload?.id || payload?._id || payload?.userId;
+          if (id) {
+            setAdminId(id);
+            return;
           }
         }
         setAdminId("admin");
@@ -350,6 +382,7 @@ export default function Messenger({
       setIsAdminOnline(status?.isOnline || false),
     );
 
+    socketRef.current = newSocket;
     setSocket(newSocket);
 
     return () => {
@@ -361,8 +394,11 @@ export default function Messenger({
       if (newSocket && newSocket.connected) {
         newSocket.disconnect();
       }
+      if (socketRef.current === newSocket) {
+        socketRef.current = null;
+      }
     };
-  }, [isOpen, token, userId]);
+  }, [isOpen, token, userId, sendQueuedMessages]);
 
   const loadPreviousMessages = useCallback(async () => {
     if (!token || !userId) return;
@@ -423,46 +459,27 @@ export default function Messenger({
     }
   }, [token, userId, isOpen]);
 
-  const sendQueuedMessages = useCallback(
-    (socketInstance) => {
-      if (!socketInstance || offlineQueue.length === 0) return;
-
-      offlineQueue.forEach((msg, index) => {
-        setTimeout(() => {
-          socketInstance.emit("sendDirectMessage", msg);
-        }, index * 500);
-      });
-
-      setTimeout(
-        () => {
-          setOfflineQueue([]);
-          if (typeof window !== "undefined") {
-            localStorage.removeItem("medisynthia_offline_queue");
-          }
-        },
-        offlineQueue.length * 500 + 500,
-      );
-    },
-    [offlineQueue],
-  );
-
   useEffect(() => {
     if (isOpen) {
-      initializeSocket();
-      setUnreadMessages([]);
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("medisynthia_unread_messages");
-        localStorage.removeItem("medisynthia_unread_count");
-      }
-      if (onNewMessageRef.current) {
-        onNewMessageRef.current(0);
-      }
+      Promise.resolve().then(() => {
+        initializeSocket();
+        setUnreadMessages([]);
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("medisynthia_unread_messages");
+          localStorage.removeItem("medisynthia_unread_count");
+        }
+        if (onNewMessageRef.current) {
+          onNewMessageRef.current(0);
+        }
+      });
     }
   }, [isOpen, initializeSocket]);
 
   useEffect(() => {
     if (userId) {
-      loadPreviousMessages();
+      Promise.resolve().then(() => {
+        loadPreviousMessages();
+      });
     }
   }, [isOpen, userId, loadPreviousMessages]);
 
@@ -531,7 +548,7 @@ export default function Messenger({
       setMessages((prev) => [...prev, tempMsg]);
       setNewMessage("");
     },
-    [newMessage, socket, userId, isConnected, adminId],
+    [newMessage, socket, userId, token, isConnected, adminId],
   );
 
   const clearChat = async () => {
@@ -676,8 +693,7 @@ export default function Messenger({
                 type="button"
                 onClick={() => {
                   onClose();
-                  if (typeof window !== "undefined")
-                    window.location.href = "/login";
+                  router.push("/login");
                 }}
                 className="h-9 px-4 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
               >

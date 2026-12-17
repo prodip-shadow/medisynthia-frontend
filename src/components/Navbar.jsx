@@ -126,7 +126,10 @@ export default function Navbar() {
   };
 
   useEffect(() => {
-    fetchCategories();
+    const timer = setTimeout(() => {
+      fetchCategories();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -146,16 +149,22 @@ export default function Navbar() {
 
   useEffect(() => {
     if (mobileMenu) {
-      setDrawerMounted(true);
+      const mountTimer = setTimeout(() => setDrawerMounted(true), 0);
       const raf = requestAnimationFrame(() => {
         requestAnimationFrame(() => setDrawerVisible(true));
       });
-      return () => cancelAnimationFrame(raf);
+      return () => {
+        clearTimeout(mountTimer);
+        cancelAnimationFrame(raf);
+      };
     }
 
-    setDrawerVisible(false);
+    const visTimer = setTimeout(() => setDrawerVisible(false), 0);
     const timer = setTimeout(() => setDrawerMounted(false), 280);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(visTimer);
+      clearTimeout(timer);
+    };
   }, [mobileMenu]);
 
   useEffect(() => {
@@ -571,7 +580,14 @@ export default function Navbar() {
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setShowUploadModal(true)}
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    toast.error("Please sign in to upload a prescription");
+                    router.push("/login");
+                    return;
+                  }
+                  setShowUploadModal(true);
+                }}
                 className="inline-flex items-center gap-2 h-9 px-3.5 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
               >
                 <FileUp className="w-4 h-4" strokeWidth={1.5} />
@@ -881,8 +897,13 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => {
-                setShowUploadModal(true);
                 setMobileMenu(false);
+                if (!isAuthenticated) {
+                  toast.error("Please sign in to upload a prescription");
+                  router.push("/login");
+                  return;
+                }
+                setShowUploadModal(true);
               }}
               className="w-full h-10 px-3 mb-4 rounded-[8px] bg-[#047857] hover:bg-[#065f46] text-white text-[14px] font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150"
             >

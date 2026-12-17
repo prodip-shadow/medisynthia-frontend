@@ -12,13 +12,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import axiosClient from "@/api/axiosClient";
+import { getBackendUrl } from "@/utils/seoUrls";
 import { toast } from "react-hot-toast";
 import { io } from "socket.io-client";
 
-const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL ||
-  axiosClient.defaults.baseURL ||
-  "http://localhost:8080";
+const BACKEND_URL = getBackendUrl();
 
 export default function NotificationPanel() {
   const [isOpen, setIsOpen] = useState(false);
@@ -86,6 +84,7 @@ export default function NotificationPanel() {
     const socket = io(socketUrl, {
       transports: ["websocket", "polling"],
       autoConnect: true,
+      auth: { token },
     });
 
     socket.on("connect", () => {
@@ -103,12 +102,18 @@ export default function NotificationPanel() {
     socket.on("receiveLiveNotification", handleLiveNotif);
     socket.on("new-notification", handleLiveNotif);
 
-    fetchUnreadCount();
+    let isActive = true;
+    Promise.resolve().then(() => {
+      if (isActive) {
+        fetchUnreadCount();
+      }
+    });
 
     // Polling fallback every 60s
     const interval = setInterval(fetchUnreadCount, 60000);
 
     return () => {
+      isActive = false;
       clearInterval(interval);
       socket.disconnect();
     };
@@ -117,7 +122,9 @@ export default function NotificationPanel() {
   // Fetch full list when opening panel
   useEffect(() => {
     if (isOpen) {
-      fetchNotifications();
+      Promise.resolve().then(() => {
+        fetchNotifications();
+      });
     }
   }, [isOpen, fetchNotifications]);
 

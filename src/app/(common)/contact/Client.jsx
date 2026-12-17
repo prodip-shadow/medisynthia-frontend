@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import React, { useState } from "react";
 import axiosClient from "../../../api/axiosClient";
 import {
   Phone,
@@ -27,16 +26,6 @@ export default function ContactClient() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("accessToken");
-      if (token && token !== "null" && token !== "undefined") {
-        setIsLoggedIn(true);
-      }
-    }
-  }, []);
 
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -48,19 +37,16 @@ export default function ContactClient() {
 
     const token =
       typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
-    if (!token) {
-      setError("Please login to send a message");
-      setLoading(false);
-      return;
-    }
 
     try {
       let userId = null;
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        userId = payload.id;
-      } catch (decodeErr) {
-        console.warn("Could not decode token:", decodeErr);
+      if (token && token !== "null" && token !== "undefined") {
+        try {
+          const payload = JSON.parse(atob(token.split(".")[1]));
+          userId = payload.id || null;
+        } catch (decodeErr) {
+          console.warn("Could not decode token:", decodeErr);
+        }
       }
 
       const payload = {
@@ -180,29 +166,7 @@ export default function ContactClient() {
               </div>
             )}
 
-            {!isLoggedIn ? (
-              <div className="bg-[#f5f7fa] border border-[#111827]/[0.08] rounded-[12px] p-6 text-center space-y-4">
-                <Mail className="w-8 h-8 text-[#6b7487] mx-auto" strokeWidth={1.5} />
-                <p className="text-[14px] text-[#4b5565]">
-                  Sign in to your MediSynthia account to send us a message.
-                </p>
-                <div className="flex gap-3 justify-center">
-                  <Link
-                    href="/login"
-                    className="h-9 px-4 bg-[#047857] hover:bg-[#065f46] text-white text-[13px] font-medium rounded-[8px] inline-flex items-center justify-center transition-colors"
-                  >
-                    Sign in
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="h-9 px-4 bg-white hover:bg-[#eceff4] border border-[#111827]/[0.14] text-[#111827] text-[13px] font-medium rounded-[8px] inline-flex items-center justify-center transition-colors"
-                  >
-                    Create account
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[13px] font-medium text-[#111827] mb-1">
@@ -266,7 +230,6 @@ export default function ContactClient() {
                   {loading ? "Sending..." : "Send message"}
                 </button>
               </form>
-            )}
           </div>
 
           {/* Departments */}

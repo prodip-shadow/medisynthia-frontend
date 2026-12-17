@@ -13,6 +13,7 @@ export default function ForgotPasswordClient() {
   const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: New Password, 4: Success
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -26,6 +27,7 @@ export default function ForgotPasswordClient() {
     setLoading(true);
     try {
       const res = await axiosClient.post(`/user/verifyotp/${encodeURIComponent(email)}`, { otp: codeToVerify });
+      setResetToken(res.data?.resetToken || "");
       toast.success(res.data.message || "OTP verified successfully!");
       setStep(3);
     } catch (err) {
@@ -164,7 +166,8 @@ export default function ForgotPasswordClient() {
     try {
       const res = await axiosClient.post(`/user/changepass/${encodeURIComponent(email)}`, {
         password: newPassword,
-        confirmPassword: confirmPassword
+        confirmPassword: confirmPassword,
+        resetToken,
       });
       toast.success(res.data.message || "Password changed successfully!");
       setStep(4);
@@ -186,19 +189,20 @@ export default function ForgotPasswordClient() {
     if (step > 1) {
       setStep(step - 1);
       setOtp("");
+      setResetToken("");
       setNewPassword("");
       setConfirmPassword("");
     }
   };
 
   return (
-    <div className="flex items-center justify-center py-20 bg-gradient-to-r from-emerald-400 via-emerald-600 to-emerald-400 animate-gradient-x">
-      <div className="bg-white bg-opacity-20 backdrop-blur-lg rounded-3xl shadow-2xl w-full max-w-5xl flex flex-col md:flex-row overflow-hidden">
+    <div className="min-h-[calc(100vh-var(--navbar-height,80px))] bg-[#f5f7fa] flex items-center justify-center py-8 sm:py-12 px-4">
+      <div className="bg-white border border-[#111827]/[0.08] rounded-2xl shadow-sm w-full max-w-5xl flex flex-col md:flex-row overflow-hidden">
         {/* Left Illustration */}
-        <div className="md:flex-1 hidden md:flex flex-col items-center justify-center p-10 bg-emerald-700">
+        <div className="md:flex-1 hidden md:flex flex-col items-center justify-center p-10 bg-[#047857]">
           <h1 className="text-4xl font-bold text-white mb-4 text-center">Reset Password</h1>
           <p className="text-white mb-6 text-center">
-            No worries! Enter your email and we'll help you reset your password.
+            No worries! Enter your email and we&apos;ll help you reset your password.
           </p>
           <Image src="/assets/l.png" alt="Password Reset Illustration" width={360} height={260} quality={90} className="rounded-xl shadow-lg w-auto h-auto" />
         </div>
@@ -258,7 +262,7 @@ export default function ForgotPasswordClient() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email address"
-                    className="w-full px-4 py-3 pl-12 rounded-xl border border-gray-300 bg-white bg-opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className="w-full px-4 py-3 pl-12 rounded-xl border border-gray-300 bg-white/50 focus:outline-none focus:ring-2 focus:ring-[#047857] transition"
                     autoComplete="email"
                   />
                 </div>
@@ -344,7 +348,7 @@ export default function ForgotPasswordClient() {
 
                 <div className="text-center">
                   <p className="text-gray-600 text-sm">
-                    Didn't receive the code?{" "}
+                    Didn&apos;t receive the code?{" "}
                     <button
                       type="button"
                       onClick={handleResendOtp}
@@ -369,7 +373,7 @@ export default function ForgotPasswordClient() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="New Password (min. 8 characters)"
-                    className="w-full px-4 py-3 pl-12 pr-12 rounded-xl border border-gray-300 bg-white bg-opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className="w-full px-4 py-3 pl-12 pr-12 rounded-xl border border-gray-300 bg-white/50 focus:outline-none focus:ring-2 focus:ring-[#047857] transition"
                     autoComplete="new-password"
                   />
                   <button
@@ -388,7 +392,7 @@ export default function ForgotPasswordClient() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm New Password"
-                    className="w-full px-4 py-3 pl-12 pr-12 rounded-xl border border-gray-300 bg-white bg-opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className="w-full px-4 py-3 pl-12 pr-12 rounded-xl border border-gray-300 bg-white/50 focus:outline-none focus:ring-2 focus:ring-[#047857] transition"
                     autoComplete="new-password"
                   />
                   <button
@@ -404,9 +408,9 @@ export default function ForgotPasswordClient() {
                 <div className="bg-gray-50 rounded-xl p-4 space-y-2">
                   <p className="text-sm font-medium text-gray-700">Password requirements:</p>
                   <ul className="text-sm text-gray-600 space-y-1">
-                    <li className={`flex items-center gap-2 ${newPassword.length >= 6 ? "text-green-600" : ""}`}>
-                      <CheckCircle className={`w-4 h-4 ${newPassword.length >= 6 ? "opacity-100" : "opacity-30"}`} />
-                      At least 6 characters
+                    <li className={`flex items-center gap-2 ${newPassword.length >= 8 ? "text-green-600" : ""}`}>
+                      <CheckCircle className={`w-4 h-4 ${newPassword.length >= 8 ? "opacity-100" : "opacity-30"}`} />
+                      At least 8 characters
                     </li>
                     <li className={`flex items-center gap-2 ${newPassword === confirmPassword && confirmPassword ? "text-green-600" : ""}`}>
                       <CheckCircle className={`w-4 h-4 ${newPassword === confirmPassword && confirmPassword ? "opacity-100" : "opacity-30"}`} />
@@ -491,7 +495,7 @@ export default function ForgotPasswordClient() {
                   <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                   <div className="text-sm text-amber-800">
                     <p className="font-medium mb-1">Having trouble?</p>
-                    <p>Make sure you enter the email address you used during registration. If the email doesn't arrive, check your spam folder.</p>
+                    <p>Make sure you enter the email address you used during registration. If the email doesn&apos;t arrive, check your spam folder.</p>
                   </div>
                 </div>
               </div>

@@ -50,7 +50,8 @@ function GenericSearchDropdown({
   const wrapperRef = useRef(null);
 
   useEffect(() => {
-    setQuery(value || "");
+    const timer = setTimeout(() => setQuery(value || ""), 0);
+    return () => clearTimeout(timer);
   }, [value]);
 
   useEffect(() => {
@@ -175,7 +176,8 @@ function MedicineSearchDropdown({
   const wrapperRef = useRef(null);
 
   useEffect(() => {
-    setQuery(value || "");
+    const timer = setTimeout(() => setQuery(value || ""), 0);
+    return () => clearTimeout(timer);
   }, [value]);
 
   useEffect(() => {
@@ -654,18 +656,21 @@ export default function RetailerDashboardClient() {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchCategories();
-      fetchGenerics();
-      fetchMedicinesList();
-      if (isRetailer) {
-        fetchMyRequisitions();
-        fetchOpenFeed();
-        fetchMyProducts();
-        fetchApprovedRetailers();
+    const timer = setTimeout(() => {
+      if (isAuthenticated) {
+        fetchCategories();
+        fetchGenerics();
+        fetchMedicinesList();
+        if (isRetailer) {
+          fetchMyRequisitions();
+          fetchOpenFeed();
+          fetchMyProducts();
+          fetchApprovedRetailers();
+        }
       }
-    }
-    setLoadingInitial(false);
+      setLoadingInitial(false);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isAuthenticated, isRetailer, fetchCategories, fetchGenerics, fetchMedicinesList, fetchApprovedRetailers, fetchMyRequisitions, fetchOpenFeed, fetchMyProducts]);
 
   // Handle Apply Form
@@ -2997,7 +3002,7 @@ export default function RetailerDashboardClient() {
                     Invoice #{String(selectedChallan.challan?.challanNumber || "").replace(/^CHAL-/i, "INV-")}
                   </p>
                   <p className="text-xs sm:text-sm text-[#6b7487] mt-0.5">
-                    Issued on: <span className="font-mono">{new Date(selectedChallan.challan?.createdAt || Date.now()).toLocaleDateString()}</span>
+                    Issued on: <span className="font-mono">{selectedChallan.challan?.createdAt ? new Date(selectedChallan.challan.createdAt).toLocaleDateString() : "—"}</span>
                   </p>
                 </div>
 

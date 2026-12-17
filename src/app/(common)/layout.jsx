@@ -16,25 +16,28 @@ export default function CommonLayout({ children }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const storedUnreadCount = localStorage.getItem("medisynthia_unread_count");
-      if (storedUnreadCount !== null) {
-        const parsedCount = Number(storedUnreadCount);
-        if (!Number.isNaN(parsedCount)) {
-          setUnreadCount(parsedCount);
-          return;
+    const timer = setTimeout(() => {
+      try {
+        const storedUnreadCount = localStorage.getItem("medisynthia_unread_count");
+        if (storedUnreadCount !== null) {
+          const parsedCount = Number(storedUnreadCount);
+          if (!Number.isNaN(parsedCount)) {
+            setUnreadCount(parsedCount);
+            return;
+          }
         }
-      }
-      const storedUnread = localStorage.getItem("medisynthia_unread_messages");
-      if (storedUnread) {
-        const parsed = JSON.parse(storedUnread);
-        if (Array.isArray(parsed)) {
-          setUnreadCount(parsed.length);
+        const storedUnread = localStorage.getItem("medisynthia_unread_messages");
+        if (storedUnread) {
+          const parsed = JSON.parse(storedUnread);
+          if (Array.isArray(parsed)) {
+            setUnreadCount(parsed.length);
+          }
         }
+      } catch (e) {
+        // Silent catch
       }
-    } catch (e) {
-      // Silent catch
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
